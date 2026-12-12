@@ -1,0 +1,32 @@
+package com.touhoumod;
+
+import com.touhoumod.character.PlayerCharacterData;
+import com.touhoumod.command.TouhouCommand;
+import com.touhoumod.event.ModEvents;
+import com.touhoumod.item.ModItemGroups;
+import com.touhoumod.item.ModItems;
+import com.touhoumod.skill.DashManager;
+import net.fabricmc.api.ModInitializer;
+import net.minecraft.resources.Identifier;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+public class TouhouMod implements ModInitializer {
+	public static final String MOD_ID = "touhoumod";
+	public static final Logger LOGGER = LoggerFactory.getLogger(MOD_ID);
+
+	@Override
+	public void onInitialize() {
+		PlayerCharacterData.init();
+		ModItems.register();
+		ModItemGroups.register();
+		ModEvents.register();
+		DashManager.register();
+		TouhouCommand.register();
+		LOGGER.info("TouhouMod initialized");
+	}
+
+	public static Identifier id(String path) {
+		return Identifier.fromNamespaceAndPath(MOD_ID, path);
+	}
+}

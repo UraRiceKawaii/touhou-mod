@@ -1,0 +1,22 @@
+{
+	"itemGroup.touhoumod.characters": "Touhou Characters",
+
+	"item.touhoumod.test_character": "Test Character",
+	"item.touhoumod.test_skill_1": "Test Skill 1 (Dash)",
+	"item.touhoumod.test_skill_2": "Test Skill 2 (Shockwave)",
+
+	"message.touhoumod.selected": "Selected %s",
+	"message.touhoumod.change_locked": "You can't change characters right now",
+
+	"tooltip.touhoumod.max_health": "Max Health: %s (%s hearts)",
+	"tooltip.touhoumod.attack": "Attack: %s",
+	"tooltip.touhoumod.speed": "Speed: ×%s",
+	"tooltip.touhoumod.select_hint": "Right-click to select",
+	"tooltip.touhoumod.basic_attack": "Basic Attack: %s",
+	"tooltip.touhoumod.basic_attack_none": "No basic attack",
+	"tooltip.touhoumod.skill_damage": "Skill Damage: %s",
+	"tooltip.touhoumod.cooldown": "Cooldown: %ss",
+
+	"command.touhoumod.lock.on": "Character change: locked",
+	"command.touhoumod.lock.off": "Character change: allowed"
+}

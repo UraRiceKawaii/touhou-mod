@@ -1,0 +1,70 @@
+package com.touhoumod.item;
+
+import com.touhoumod.TouhouMod;
+import com.touhoumod.character.CharacterDefinition;
+import com.touhoumod.character.Characters;
+import net.minecraft.core.Registry;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.world.entity.EquipmentSlotGroup;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.component.ItemAttributeModifiers;
+
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+import java.util.function.Function;
+
+/** {@link Characters}에 정의된 캐릭터마다 선택 아이템과 스킬 아이템을 자동으로 등록한다. */
+public final class ModItems {
+	/** 플레이어의 기본 공격력. 아이템 공격력 수정치는 이 값에 더해진다. */
+	private static final double PLAYER_BASE_ATTACK = 1.0;
+
+	private static final List<SkillItem> SKILL_ITEMS = new ArrayList<>();
+	private static final List<CharacterSelectItem> SELECT_ITEMS = new ArrayList<>();
+
+	private ModItems() {
+	}
+
+	public static void register() {
+		for (CharacterDefinition character : Characters.all()) {
+			CharacterSelectItem selectItem = register(character.id().getPath(),
+					props -> new CharacterSelectItem(props, character), new Item.Properties().stacksTo(1));
+
+			List<SkillItem> skillItems = new ArrayList<>();
+			for (CharacterDefinition.SkillSpec spec : character.skillSpecs()) {
+				Item.Properties props = new Item.Properties().stacksTo(1);
+				if (spec.stats().canBasicAttack()) {
+					double damage = character.attack() * spec.stats().attackMultiplier();
+					props.attributes(ItemAttributeModifiers.builder()
+							.add(Attributes.ATTACK_DAMAGE,
+									new AttributeModifier(Item.BASE_ATTACK_DAMAGE_ID, damage - PLAYER_BASE_ATTACK,
+											AttributeModifier.Operation.ADD_VALUE),
+									EquipmentSlotGroup.MAINHAND)
+							.build());
+				}
+				skillItems.add(register(spec.id(), p -> new SkillItem(p, character, spec.stats(), spec.skill()), props));
+			}
+
+			character.bindItems(selectItem, skillItems);
+			SELECT_ITEMS.add(selectItem);
+			SKILL_ITEMS.addAll(skillItems);
+		}
+	}
+
+	public static List<SkillItem> allSkillItems() {
+		return Collections.unmodifiableList(SKILL_ITEMS);
+	}
+
+	public static List<CharacterSelectItem> allSelectItems() {
+		return Collections.unmodifiableList(SELECT_ITEMS);
+	}
+
+	private static <T extends Item> T register(String path, Function<Item.Properties, T> factory, Item.Properties properties) {
+		ResourceKey<Item> key = ResourceKey.create(Registries.ITEM, TouhouMod.id(path));
+		return Registry.register(BuiltInRegistries.ITEM, key, factory.apply(properties.setId(key)));
+	}
+}

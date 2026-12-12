@@ -1,0 +1,187 @@
+package com.touhoumod.character;
+
+import com.touhoumod.TouhouMod;
+import com.touhoumod.item.ModItems;
+import com.touhoumod.item.SkillItem;
+import com.touhoumod.skill.DashManager;
+import net.minecraft.core.Holder;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.ai.attributes.Attribute;
+import net.minecraft.world.entity.ai.attributes.AttributeInstance;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.item.ItemCooldowns;
+import net.minecraft.world.item.ItemStack;
+
+import java.util.List;
+
+/** 캐릭터 선택, 해제, 스탯 적용을 담당한다. 모든 메서드는 서버에서만 호출한다. */
+public final class CharacterManager {
+	private static final Identifier MODIFIER_ID = TouhouMod.id("character");
+	private static final double VANILLA_MAX_HEALTH = 20.0;
+
+	private CharacterManager() {
+	}
+
+	/** 캐릭터 선택 아이템 우클릭 시 호출. 변경이 잠겨 있으면 false. */
+	public static boolean select(ServerPlayer player, CharacterDefinition character) {
+		if (!CharacterRules.isChangeAllowed()) {
+			player.sendOverlayMessage(Component.translatable("message.touhoumod.change_locked"));
+			return false;
+		}
+
+		DashManager.stop(player);
+		clearInventory(player);
+		giveSkillItems(player, character);
+		PlayerCharacterData.set(player, character);
+		applyStats(player, character);
+		player.setHealth(player.getMaxHealth());
+		resetAllCooldowns(player);
+		syncInventory(player);
+
+		player.sendOverlayMessage(Component.translatable("message.touhoumod.selected",
+				Component.translatable(character.selectItem().getDescriptionId())));
+		return true;
+	}
+
+	/** 캐릭터를 완전히 해제한다 (스킬 아이템, 스탯, 저장된 선택 제거). 대전 종료 등에 사용. */
+	public static void clear(ServerPlayer player) {
+		DashManager.stop(player);
+		removeSkillItems(player);
+		removeStats(player);
+		PlayerCharacterData.set(player, null);
+		resetAllCooldowns(player);
+		syncInventory(player);
+	}
+
+	/** 접속, 리스폰 시 저장된 캐릭터의 스탯을 다시 적용하고 빠진 스킬 아이템을 채운다. */
+	public static void restore(ServerPlayer player) {
+		CharacterDefinition character = PlayerCharacterData.get(player);
+		if (character == null) {
+			removeStats(player);
+			return;
+		}
+		applyStats(player, character);
+		ensureSkillItems(player, character);
+		syncInventory(player);
+	}
+
+	// ---------- 스탯 ----------
+
+	public static void applyStats(ServerPlayer player, CharacterDefinition character) {
+		setModifier(player, Attributes.MAX_HEALTH,
+				character.maxHealth() - VANILLA_MAX_HEALTH, AttributeModifier.Operation.ADD_VALUE);
+		setModifier(player, Attributes.MOVEMENT_SPEED,
+				character.speedMultiplier() - 1.0, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
+
+		if (player.getHealth() > player.getMaxHealth()) {
+			player.setHealth(player.getMaxHealth());
+		}
+	}
+
+	public static void removeStats(ServerPlayer player) {
+		removeModifier(player, Attributes.MAX_HEALTH);
+		removeModifier(player, Attributes.MOVEMENT_SPEED);
+		if (player.getHealth() > player.getMaxHealth()) {
+			player.setHealth(player.getMaxHealth());
+		}
+	}
+
+	private static void setModifier(ServerPlayer player, Holder<Attribute> attribute, double amount,
+			AttributeModifier.Operation operation) {
+		AttributeInstance instance = player.getAttribute(attribute);
+		if (instance == null) {
+			return;
+		}
+		instance.removeModifier(MODIFIER_ID);
+		if (amount != 0.0) {
+			// 접속, 리스폰 때마다 다시 적용하므로 저장되지 않는 임시 수정치로 충분하다.
+			instance.addTransientModifier(new AttributeModifier(MODIFIER_ID, amount, operation));
+		}
+	}
+
+	private static void removeModifier(ServerPlayer player, Holder<Attribute> attribute) {
+		AttributeInstance instance = player.getAttribute(attribute);
+		if (instance != null) {
+			instance.removeModifier(MODIFIER_ID);
+		}
+	}
+
+	// ---------- 쿨타임 ----------
+
+	/** 모든 캐릭터의 모든 스킬 아이템 쿨타임을 없앤다. */
+	public static void resetAllCooldowns(ServerPlayer player) {
+		ItemCooldowns cooldowns = player.getCooldowns();
+		for (SkillItem item : ModItems.allSkillItems()) {
+			cooldowns.removeCooldown(cooldowns.getCooldownGroup(new ItemStack(item)));
+		}
+	}
+
+	// ---------- 인벤토리 ----------
+
+	/** 인벤토리 전체와 커서에 들고 있는 스킬 아이템을 모두 지운다. */
+	private static void removeSkillItems(ServerPlayer player) {
+		Inventory inventory = player.getInventory();
+		for (int slot = 0; slot < inventory.getContainerSize(); slot++) {
+			if (SkillItem.isSkillItem(inventory.getItem(slot))) {
+				inventory.setItem(slot, ItemStack.EMPTY);
+			}
+		}
+		if (SkillItem.isSkillItem(player.containerMenu.getCarried())) {
+			player.containerMenu.setCarried(ItemStack.EMPTY);
+		}
+	}
+
+	/**
+	 * 인벤토리를 완전히 비운다: 핫바, 인벤토리 전체, 보조손, 방어구 칸, 커서에 들고 있는 아이템까지.
+	 * (캐릭터 선택 아이템도 함께 지워진다.)
+	 */
+	private static void clearInventory(ServerPlayer player) {
+		player.getInventory().clearContent();
+		player.containerMenu.setCarried(ItemStack.EMPTY);
+	}
+
+	/** 스킬 아이템을 핫바 1번 칸부터 지급한다. */
+	private static void giveSkillItems(ServerPlayer player, CharacterDefinition character) {
+		Inventory inventory = player.getInventory();
+		List<SkillItem> items = character.skillItems();
+		for (int i = 0; i < items.size(); i++) {
+			inventory.setItem(i, new ItemStack(items.get(i)));
+		}
+	}
+
+	/** 캐릭터의 스킬 아이템 중 인벤토리에 없는 것만 채워 넣는다. */
+	private static void ensureSkillItems(ServerPlayer player, CharacterDefinition character) {
+		Inventory inventory = player.getInventory();
+		List<SkillItem> items = character.skillItems();
+		for (int i = 0; i < items.size(); i++) {
+			SkillItem item = items.get(i);
+			if (hasItem(inventory, item)) {
+				continue;
+			}
+			ItemStack stack = new ItemStack(item);
+			if (inventory.getItem(i).isEmpty()) {
+				inventory.setItem(i, stack);
+			} else {
+				inventory.add(stack);
+			}
+		}
+	}
+
+	private static boolean hasItem(Inventory inventory, SkillItem item) {
+		for (int slot = 0; slot < inventory.getContainerSize(); slot++) {
+			if (inventory.getItem(slot).is(item)) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	private static void syncInventory(ServerPlayer player) {
+		player.getInventory().setChanged();
+		player.containerMenu.broadcastChanges();
+	}
+}
