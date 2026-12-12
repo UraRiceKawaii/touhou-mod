@@ -4,7 +4,6 @@ import com.touhoumod.character.CharacterManager;
 import com.touhoumod.item.SkillItem;
 import net.fabricmc.fabric.api.entity.event.v1.ServerPlayerEvents;
 import net.fabricmc.fabric.api.event.player.AttackEntityCallback;
-import net.fabricmc.fabric.api.event.player.UseEntityCallback;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.item.ItemStack;
 
@@ -23,10 +22,8 @@ public final class ModEvents {
 			return InteractionResult.PASS;
 		});
 
-		// 스킬 아이템을 든 채 엔티티 우클릭 시 엔티티 상호작용을 막는다 (아이템 액자, 알레이 등에 넣기 방지).
-		// FAIL이어도 바닐라는 이어서 아이템 우클릭(스킬)을 시도하므로 스킬은 정상 발동된다.
-		UseEntityCallback.EVENT.register((player, level, hand, entity, hit) ->
-				SkillItem.isSkillItem(player.getItemInHand(hand)) ? InteractionResult.FAIL : InteractionResult.PASS);
+		// 스킬 아이템을 든 채 엔티티를 우클릭할 때의 처리는 PlayerMixin#interactOn이 한다.
+		// (여기서 UseEntityCallback으로 FAIL을 돌려주면 Fabric이 우클릭 처리 전체를 취소해 스킬까지 막힌다.)
 
 		// 접속, 리스폰 시 저장된 캐릭터의 스탯을 다시 적용하고 스킬 아이템을 채워 준다.
 		ServerPlayerEvents.JOIN.register(CharacterManager::restore);

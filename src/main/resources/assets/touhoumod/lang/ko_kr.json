@@ -5,6 +5,15 @@
 	"item.touhoumod.test_skill_1": "테스트 스킬 1 (대시)",
 	"item.touhoumod.test_skill_2": "테스트 스킬 2 (충격파)",
 
+	"item.touhoumod.youmu": "콘파쿠 요우무",
+	"item.touhoumod.youmu_roukanken": "누관검",
+	"item.touhoumod.youmu_hakurouken": "백루검",
+	"item.touhoumod.youmu_joubutsu": "성불득탈참",
+
+	"effect.touhoumod.rooted": "고정됨",
+	"effect.touhoumod.guard": "방어 자세",
+	"effect.touhoumod.skill_lock": "스킬 봉인",
+
 	"message.touhoumod.selected": "%s 선택됨",
 	"message.touhoumod.change_locked": "지금은 캐릭터를 바꿀 수 없습니다",
 

@@ -1,9 +1,11 @@
 package com.touhoumod.skill;
 
+import com.touhoumod.effect.ModEffects;
+import com.touhoumod.skill.fx.FxShapes;
+import com.touhoumod.skill.fx.ParticleFx;
 import net.fabricmc.fabric.api.entity.event.v1.ServerPlayerEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -16,9 +18,10 @@ import java.util.HashMap;
 import java.util.Iterator;
 import java.util.Map;
 import java.util.UUID;
+import java.util.function.Consumer;
 
 /**
- * 진행 중인 대시를 매 서버 틱마다 이동시킨다.
+ * 진행 중인 대시(돌진)를 매 서버 틱마다 이동시킨다.
  * 대시 중에는 중력을 끄고 정해진 직선 경로를 따라 움직이며, 끝나면 속도 0에서 자연스럽게 떨어진다.
  */
 public final class DashManager {
@@ -29,21 +32,22 @@ public final class DashManager {
 	private DashManager() {
 	}
 
+	/** 대시 요청. onFinish는 대시가 정상적으로 끝나면(목표 도달 또는 벽에 막힘) 도착 위치(발 위치)와 함께 호출된다. */
+	public record Request(Vec3 direction, double distance, double blocksPerTick, ParticleFx trail,
+			Consumer<Vec3> onFinish) {
+	}
+
 	private static final class DashState {
 		final ServerLevel level;
-		final Vec3 direction;
-		final double speedPerTick;
+		final Request request;
 		Vec3 position; // 대시 경로상 현재 위치 (클라이언트 입력에 흔들리지 않도록 서버가 직접 관리)
 		double remaining;
-		int ticksLeft;
 
-		DashState(ServerLevel level, Vec3 direction, Vec3 start, double distance, int durationTicks) {
+		DashState(ServerLevel level, Request request, Vec3 start) {
 			this.level = level;
-			this.direction = direction;
+			this.request = request;
 			this.position = start;
-			this.speedPerTick = distance / durationTicks;
-			this.remaining = distance;
-			this.ticksLeft = durationTicks;
+			this.remaining = request.distance();
 		}
 	}
 
@@ -67,11 +71,12 @@ public final class DashManager {
 	}
 
 	/** 대시를 시작한다. 바로 앞이 막혀 있으면 false. */
-	public static boolean start(ServerPlayer player, Vec3 direction, double distance, int durationTicks) {
-		if (player.isPassenger() || freeDistance(player, player.position(), direction, COLLISION_STEP) <= 0.0) {
+	public static boolean start(ServerPlayer player, Request request) {
+		if (player.isPassenger() || request.blocksPerTick() <= 0.0
+				|| freeDistance(player, player.position(), request.direction(), COLLISION_STEP) <= 0.0) {
 			return false;
 		}
-		ACTIVE.put(player.getUUID(), new DashState(player.level(), direction, player.position(), distance, durationTicks));
+		ACTIVE.put(player.getUUID(), new DashState(player.level(), request, player.position()));
 		player.setNoGravity(true);
 		player.resetFallDistance();
 		return true;
@@ -81,6 +86,7 @@ public final class DashManager {
 		return ACTIVE.containsKey(player.getUUID());
 	}
 
+	/** 대시를 중단한다 (도착 후 동작은 실행하지 않음). */
 	public static void stop(ServerPlayer player) {
 		if (ACTIVE.remove(player.getUUID()) != null) {
 			player.setNoGravity(false);
@@ -92,9 +98,11 @@ public final class DashManager {
 		while (it.hasNext()) {
 			Map.Entry<UUID, DashState> entry = it.next();
 			DashState state = entry.getValue();
+			Request request = state.request;
 			ServerPlayer player = server.getPlayerList().getPlayer(entry.getKey());
 
-			if (player == null || !player.isAlive() || player.level() != state.level || player.isPassenger()) {
+			if (player == null || !player.isAlive() || player.level() != state.level || player.isPassenger()
+					|| player.hasEffect(ModEffects.ROOTED)) {
 				if (player != null) {
 					player.setNoGravity(false);
 				}
@@ -102,37 +110,64 @@ public final class DashManager {
 				continue;
 			}
 
-			double want = Math.min(state.speedPerTick, state.remaining);
-			double moved = freeDistance(player, state.position, state.direction, want);
-			Vec3 target = state.position.add(state.direction.scale(moved));
+			double want = Math.min(request.blocksPerTick(), state.remaining);
+			double moved = freeDistance(player, state.position, request.direction(), want);
+			Vec3 from = state.position;
+			Vec3 target = from.add(request.direction().scale(moved));
 			state.position = target;
-
-			// 위치는 절대값, 속도는 0으로 맞추고, 시선은 그대로 둔다.
-			player.connection.teleport(new PositionMoveRotation(target, Vec3.ZERO, 0.0f, 0.0f), Relative.ROTATION);
-			player.resetFallDistance();
-			state.level.sendParticles(ParticleTypes.CLOUD, target.x, target.y + 0.5, target.z, 2, 0.1, 0.2, 0.1, 0.0);
-
 			state.remaining -= moved;
-			state.ticksLeft--;
 			boolean blocked = moved + 1.0E-6 < want;
-			if (blocked || state.remaining <= 1.0E-6 || state.ticksLeft <= 0) {
+			boolean finished = blocked || state.remaining <= 1.0E-6;
+
+			// [멀티 동기화]
+			// 위치는 서버가 정한 절대 위치로 보낸다. 서버는 이 이동이 클라이언트에 확인될 때까지 클라이언트가 보낸
+			// 이동 패킷을 무시하므로, 서버 이동 검사(moved too quickly 등)에 걸려 되돌아가지 않는다.
+			// 속도는 "다음 틱에 갈 거리"로 함께 보내, 시전자 클라이언트가 다음 패킷이 오기 전까지 같은 방향으로
+			// 스스로 움직이게 한다(화면이 끊기지 않고 부드럽게 보임). 마지막 틱에는 속도 0으로 멈춘다.
+			Vec3 velocity = finished ? Vec3.ZERO
+					: request.direction().scale(Math.min(request.blocksPerTick(), state.remaining));
+			player.connection.teleport(new PositionMoveRotation(target, velocity, 0.0f, 0.0f), Relative.ROTATION);
+			player.resetFallDistance();
+			// 다른 플레이어에게 위치를 매 틱 보낸다 (플레이어는 기본적으로 2틱마다 보내서 빠른 이동이 끊겨 보임).
+			player.needsSync = true;
+
+			// 지나간 자리에 잔상 (몸 중심 높이)
+			Vec3 bodyOffset = new Vec3(0.0, player.getBbHeight() / 2.0, 0.0);
+			FxShapes.line(state.level, request.trail(), from.add(bodyOffset), target.add(bodyOffset));
+
+			if (finished) {
 				player.setNoGravity(false); // 속도 0인 상태에서 중력이 돌아오므로 자연스럽게 떨어진다
 				it.remove();
+				if (request.onFinish() != null) {
+					request.onFinish().accept(target);
+				}
 			}
 		}
 	}
 
-	/** from 위치에서 direction으로 최대 maxDistance까지 부딪히지 않고 갈 수 있는 거리. */
+	/**
+	 * from 위치에서 direction으로 최대 maxDistance까지 부딪히지 않고 갈 수 있는 거리.
+	 * COLLISION_STEP 간격으로 검사하고, 마지막에는 반드시 maxDistance 지점 자체도 검사한다.
+	 * (간격의 배수가 아닌 거리에서 끝 지점을 검사하지 않으면, 장애물이 없어도 "막힘"으로 오판한다.)
+	 */
 	private static double freeDistance(ServerPlayer player, Vec3 from, Vec3 direction, double maxDistance) {
 		AABB box = player.getBoundingBox().move(from.subtract(player.position()));
+		int fullSteps = (int) Math.floor(maxDistance / COLLISION_STEP);
 		double reached = 0.0;
-		for (double d = Math.min(COLLISION_STEP, maxDistance); d <= maxDistance + 1.0E-6; d += COLLISION_STEP) {
-			double step = Math.min(d, maxDistance);
-			if (!player.level().noCollision(player, box.move(direction.scale(step)))) {
-				break;
+		for (int i = 1; i <= fullSteps; i++) {
+			double d = i * COLLISION_STEP;
+			if (!isFree(player, box, direction, d)) {
+				return reached;
 			}
-			reached = step;
+			reached = d;
+		}
+		if (maxDistance > reached && isFree(player, box, direction, maxDistance)) {
+			reached = maxDistance;
 		}
 		return reached;
+	}
+
+	private static boolean isFree(ServerPlayer player, AABB box, Vec3 direction, double distance) {
+		return player.level().noCollision(player, box.move(direction.scale(distance)));
 	}
 }

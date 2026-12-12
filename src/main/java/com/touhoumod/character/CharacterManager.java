@@ -1,6 +1,7 @@
 package com.touhoumod.character;
 
 import com.touhoumod.TouhouMod;
+import com.touhoumod.effect.ModEffects;
 import com.touhoumod.item.ModItems;
 import com.touhoumod.item.SkillItem;
 import com.touhoumod.skill.DashManager;
@@ -34,6 +35,7 @@ public final class CharacterManager {
 		}
 
 		DashManager.stop(player);
+		ModEffects.clearAll(player);
 		clearInventory(player);
 		giveSkillItems(player, character);
 		PlayerCharacterData.set(player, character);
@@ -50,6 +52,7 @@ public final class CharacterManager {
 	/** 캐릭터를 완전히 해제한다 (스킬 아이템, 스탯, 저장된 선택 제거). 대전 종료 등에 사용. */
 	public static void clear(ServerPlayer player) {
 		DashManager.stop(player);
+		ModEffects.clearAll(player);
 		removeSkillItems(player);
 		removeStats(player);
 		PlayerCharacterData.set(player, null);

@@ -1,5 +1,7 @@
 package com.touhoumod.skill;
 
+import com.touhoumod.util.Ticks;
+
 /**
  * 스킬 아이템 하나의 수치 설정.
  *
@@ -21,6 +23,6 @@ public record SkillStats(double attackMultiplier, double skillMultiplier, double
 
 	/** 마인크래프트 틱 단위 쿨타임 (1초 = 20틱). */
 	public int cooldownTicks() {
-		return (int) Math.round(cooldownSeconds * 20.0);
+		return Ticks.fromSeconds(cooldownSeconds);
 	}
 }

@@ -1,6 +1,7 @@
 package com.touhoumod.item;
 
 import com.touhoumod.character.CharacterDefinition;
+import com.touhoumod.effect.ModEffects;
 import com.touhoumod.skill.Skill;
 import com.touhoumod.skill.SkillContext;
 import com.touhoumod.skill.SkillStats;
@@ -56,7 +57,7 @@ public class SkillItem extends Item {
 	@Override
 	public InteractionResult use(Level level, Player player, InteractionHand hand) {
 		ItemStack stack = player.getItemInHand(hand);
-		if (player.getCooldowns().isOnCooldown(stack)) {
+		if (player.getCooldowns().isOnCooldown(stack) || !canUseSkill(player)) {
 			return InteractionResult.FAIL;
 		}
 		if (!(level instanceof ServerLevel serverLevel) || !(player instanceof ServerPlayer serverPlayer)) {
@@ -73,6 +74,14 @@ public class SkillItem extends Item {
 			player.getCooldowns().addCooldown(stack, ticks);
 		}
 		return InteractionResult.SUCCESS;
+	}
+
+	/**
+	 * 스킬을 쓸 수 있는 상태인지. 스킬 봉인 상태면 불가.
+	 * 궁극기 게이지 같은 추가 사용 조건은 여기에 더하면 된다.
+	 */
+	protected boolean canUseSkill(Player player) {
+		return !player.hasEffect(ModEffects.SKILL_LOCK);
 	}
 
 	/** 번들, 셜커 상자 등 아이템 보관 아이템에 넣을 수 없게 한다. */

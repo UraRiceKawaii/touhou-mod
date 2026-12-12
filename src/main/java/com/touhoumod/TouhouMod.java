@@ -6,6 +6,10 @@ import com.touhoumod.event.ModEvents;
 import com.touhoumod.item.ModItemGroups;
 import com.touhoumod.item.ModItems;
 import com.touhoumod.skill.DashManager;
+import com.touhoumod.skill.SkillTasks;
+import com.touhoumod.skill.fx.LegacyDisplayCleanup;
+import com.touhoumod.effect.ModEffects;
+import com.touhoumod.effect.RootedEnforcer;
 import net.fabricmc.api.ModInitializer;
 import net.minecraft.resources.Identifier;
 import org.slf4j.Logger;
@@ -17,11 +21,15 @@ public class TouhouMod implements ModInitializer {
 
 	@Override
 	public void onInitialize() {
+		ModEffects.register();
 		PlayerCharacterData.init();
 		ModItems.register();
 		ModItemGroups.register();
 		ModEvents.register();
 		DashManager.register();
+		RootedEnforcer.register();
+		SkillTasks.register();
+		LegacyDisplayCleanup.register();
 		TouhouCommand.register();
 		LOGGER.info("TouhouMod initialized");
 	}

@@ -3,6 +3,8 @@
 	"package": "com.touhoumod.client.mixin",
 	"compatibilityLevel": "JAVA_25",
 	"client": [
+		"EntityTurnMixin",
+		"KeyboardInputMixin",
 		"MultiPlayerGameModeMixin"
 	],
 	"injectors": {

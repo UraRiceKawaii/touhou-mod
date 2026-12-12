@@ -5,6 +5,15 @@
 	"item.touhoumod.test_skill_1": "Test Skill 1 (Dash)",
 	"item.touhoumod.test_skill_2": "Test Skill 2 (Shockwave)",
 
+	"item.touhoumod.youmu": "Youmu Konpaku",
+	"item.touhoumod.youmu_roukanken": "Roukanken",
+	"item.touhoumod.youmu_hakurouken": "Hakurouken",
+	"item.touhoumod.youmu_joubutsu": "Joubutsu Tokudatsu Zan",
+
+	"effect.touhoumod.rooted": "Rooted",
+	"effect.touhoumod.guard": "Guard",
+	"effect.touhoumod.skill_lock": "Skill Lock",
+
 	"message.touhoumod.selected": "Selected %s",
 	"message.touhoumod.change_locked": "You can't change characters right now",
 
