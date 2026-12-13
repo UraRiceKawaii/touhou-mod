@@ -72,11 +72,11 @@ public final class Youmu {
 	public static CharacterDefinition create() {
 		return CharacterDefinition.builder("youmu")
 				.maxHealth(20)
-				.attack(1)
+				.attack(6)
 				.speedMultiplier(1.0)
 
 				// 누관검: 최대 5블록 돌진(속도 배율 5.0, 대상 앞에서 멈춤) → 도착 지점 반경 2블록 구 판정
-				.skill("youmu_roukanken", new SkillStats(4.0, 2.0, 4.0, 5.0),
+				.skill("youmu_roukanken", new SkillStats(1.0, 1.0, 1.0, 5.0),
 						new DashSkill(5.0, 5.0, DashTargeting.EntityMode.STOP_BEFORE, ROUKANKEN_DASH_FX)
 								.then(new AreaDamageSkill(2.0, ROUKANKEN_SLASH_FX)))
 
@@ -85,7 +85,7 @@ public final class Youmu {
 						new GuardSkill(1.0, HAKUROUKEN_FX))
 
 				// 성불득탈참: 1초 시전 → 폭 6, 두께 6, 높이 10 검기(뒤쪽 끝이 요우무 1블록 앞)를 초당 10블록으로 40블록 발사
-				.skill("youmu_joubutsu", new SkillStats(0.0, 5.0, 10.0, JOUBUTSU_COOLDOWN_SECONDS),
+				.skill("youmu_joubutsu", new SkillStats(0.0, 2.0, 5.0, JOUBUTSU_COOLDOWN_SECONDS),
 						new SwordWaveSkill(new SwordWaveSkill.Shape(1.0, 1.0, 6.0, 6.0, 10.0, 10.0, 40.0), JOUBUTSU_FX))
 				.build();
 	}
