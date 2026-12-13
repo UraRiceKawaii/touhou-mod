@@ -114,11 +114,11 @@ public final class Marisa {
 				// (아이템 모델 assets/touhoumod/items/<id>.json 과 lang 번역도 같이 추가)
 
 				// 마스터 스파크: 3초 시전(고정됨 + 스킬 봉인, 눈 3블록 앞 마법진) → 지름 8 원기둥 빔
-				// 판정: 눈 1블록 앞에서 시작해 길이 50 / 모습: 마법진에서 시작해 판정과 같은 지점에서 끝남
+				// 판정: 눈 1블록 앞에서 시작해 길이 100 / 모습: 마법진에서 시작해 판정과 같은 지점에서 끝남
 				// 빔 모습은 1.5초 보임 (0.75초 유지 후 0.75초 동안 줄어들며 사라짐)
 				// Shape(시전 초, 판정 시작 거리, 마법진 거리, 지름, 판정 길이, 빔이 보이는 초)
 				.skill("marisa_master_spark", new SkillStats(0.0, 3.0, 10.0, MASTER_SPARK_COOLDOWN_SECONDS),
-						new BeamSkill(new BeamSkill.Shape(3.0, 1.0, 3.0, 8.0, 50.0, 1.5), MASTER_SPARK_FX))
+						new BeamSkill(new BeamSkill.Shape(3.0, 1.0, 3.0, 8.0, 100.0, 1.5), MASTER_SPARK_FX))
 				.build();
 	}
 }

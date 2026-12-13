@@ -102,9 +102,9 @@ public final class Youmu {
 				.skill("youmu_hakurouken", new SkillStats(0.0, 0.0, 0.0, 10.0),
 						new GuardSkill(1.0, HAKUROUKEN_FX))
 
-				// 성불득탈참: 1초 시전 → 폭 6, 두께 6, 높이 10 검기(뒤쪽 끝이 요우무 1블록 앞)를 초당 10블록으로 40블록 발사
+				// 성불득탈참: 1초 시전 → 폭 6, 두께 6, 높이 10 검기(뒤쪽 끝이 요우무 1블록 앞)를 초당 15블록으로 40블록 발사
 				.skill("youmu_joubutsu", new SkillStats(0.0, 2.0, 5.0, JOUBUTSU_COOLDOWN_SECONDS),
-						new SwordWaveSkill(new SwordWaveSkill.Shape(1.0, 1.0, 6.0, 6.0, 10.0, 10.0, 40.0), JOUBUTSU_FX))
+						new SwordWaveSkill(new SwordWaveSkill.Shape(1.0, 1.0, 6.0, 6.0, 10.0, 15.0, 40.0), JOUBUTSU_FX))
 				.build();
 	}
 }
