@@ -1,5 +1,6 @@
 package com.touhoumod.skill;
 
+import com.touhoumod.respawn.Respawns;
 import com.touhoumod.team.Teams;
 
 import net.minecraft.server.level.ServerLevel;
@@ -118,7 +119,9 @@ public final class SkillTargets {
 	 * 모든 스킬의 데미지와 효과가 이 검사를 거치므로 같은 팀은 평타 외 모든 공격에서 빠진다.
 	 */
 	public static boolean isValidTarget(LivingEntity e, Entity exclude) {
-		return e != exclude && e.isAlive() && !e.isSpectator() && (exclude == null || !Teams.allied(e, exclude));
+		// 부활 직후 무적인 플레이어도 빠진다
+		return e != exclude && e.isAlive() && !e.isSpectator() && !Respawns.isProtected(e)
+				&& (exclude == null || !Teams.allied(e, exclude));
 	}
 
 	/** 스킬 데미지를 준다 (사용자의 플레이어 공격으로 처리). */

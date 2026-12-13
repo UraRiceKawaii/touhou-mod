@@ -95,8 +95,8 @@ public final class Marisa {
 
 	// ===================== 캐릭터 정의 =====================
 
-	/** 마스터 스파크 쿨타임(초). 테스트용 0. 궁극기 게이지가 생기면 이 부분을 교체한다. */
-	static final double MASTER_SPARK_COOLDOWN_SECONDS = 0.0;
+	/** 궁극기 게이지 최대치. 이만큼 차야 마스터 스파크를 쓸 수 있다. */
+	static final int ULTIMATE_GAUGE = 100;
 
 	// 수치 순서: SkillStats(평타 배율, 스킬 배율, 고정 데미지, 쿨타임 초)
 	public static CharacterDefinition create() {
@@ -104,6 +104,7 @@ public final class Marisa {
 				.maxHealth(15)
 				.attack(4)
 				.speedMultiplier(0.9)
+				.ultimateGauge(ULTIMATE_GAUGE)
 
 				// 매직 미사일: 바라보는 방향(위아래 포함)으로 초당 50블록, 사거리 50, 판정 1x1x1, 처음 맞은 대상 하나에게 데미지 후 사라짐
 				.skill("marisa_magic_missile", new SkillStats(1.0, 1.0, 0.0, 1.5),
@@ -113,11 +114,11 @@ public final class Marisa {
 				// 핫바 2번 칸에 들어가고 마스터 스파크는 3번 칸으로 밀린다.
 				// (아이템 모델 assets/touhoumod/items/<id>.json 과 lang 번역도 같이 추가)
 
-				// 마스터 스파크: 3초 시전(고정됨 + 스킬 봉인, 눈 3블록 앞 마법진) → 지름 8 원기둥 빔
+				// 마스터 스파크 (궁극기, 게이지 사용. 쿨타임 칸은 무시됨): 3초 시전(고정됨 + 스킬 봉인, 눈 3블록 앞 마법진) → 지름 8 원기둥 빔
 				// 판정: 눈 1블록 앞에서 시작해 길이 100 / 모습: 마법진에서 시작해 판정과 같은 지점에서 끝남
 				// 빔 모습은 1.5초 보임 (0.75초 유지 후 0.75초 동안 줄어들며 사라짐)
 				// Shape(시전 초, 판정 시작 거리, 마법진 거리, 지름, 판정 길이, 빔이 보이는 초)
-				.skill("marisa_master_spark", new SkillStats(0.0, 3.0, 10.0, MASTER_SPARK_COOLDOWN_SECONDS),
+				.ultimate("marisa_master_spark", new SkillStats(0.0, 3.0, 10.0, 0.0),
 						new BeamSkill(new BeamSkill.Shape(3.0, 1.0, 3.0, 8.0, 100.0, 1.5), MASTER_SPARK_FX))
 				.build();
 	}

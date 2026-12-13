@@ -1,6 +1,7 @@
 package com.touhoumod.event;
 
 import com.touhoumod.team.Teams;
+import com.touhoumod.respawn.Respawns;
 import com.touhoumod.zone.ZoneCapture;
 import net.minecraft.server.level.ServerPlayer;
 import com.touhoumod.character.CharacterManager;
@@ -25,6 +26,7 @@ public final class ModEvents {
 			}
 			if (player instanceof ServerPlayer serverPlayer) {
 				ZoneCapture.interrupt(serverPlayer);
+				Respawns.endProtection(serverPlayer); // 부활 무적 중에 평타를 치면 무적이 풀린다
 			}
 			ItemStack stack = player.getItemInHand(hand);
 			if (stack.getItem() instanceof SkillItem skillItem && !skillItem.stats().canBasicAttack()) {

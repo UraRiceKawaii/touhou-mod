@@ -5,6 +5,7 @@ import com.touhoumod.effect.ModEffects;
 import com.touhoumod.item.ModItems;
 import com.touhoumod.item.SkillItem;
 import com.touhoumod.skill.DashManager;
+import com.touhoumod.ultimate.UltimateGauge;
 import net.minecraft.core.Holder;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
@@ -14,6 +15,7 @@ import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemCooldowns;
 import net.minecraft.world.item.ItemStack;
 
@@ -42,6 +44,7 @@ public final class CharacterManager {
 		applyStats(player, character);
 		player.setHealth(player.getMaxHealth());
 		resetAllCooldowns(player);
+		UltimateGauge.reset(player); // 캐릭터를 바꾸면 궁극기 게이지는 0
 		syncInventory(player);
 
 		player.sendOverlayMessage(Component.translatable("message.touhoumod.selected",
@@ -57,6 +60,7 @@ public final class CharacterManager {
 		removeStats(player);
 		PlayerCharacterData.set(player, null);
 		resetAllCooldowns(player);
+		UltimateGauge.reset(player);
 		syncInventory(player);
 	}
 
@@ -91,6 +95,23 @@ public final class CharacterManager {
 		if (player.getHealth() > player.getMaxHealth()) {
 			player.setHealth(player.getMaxHealth());
 		}
+	}
+
+	/**
+	 * 캐릭터 이동속도 배율 (예: 마리사 0.9). 캐릭터가 없으면 1.
+	 * 이동속도 속성에 붙인 캐릭터 수정치에서 읽으므로 클라이언트, 서버 어디서든 같은 값이 나온다
+	 * (플레이어 이동은 클라이언트에서 계산되므로 클라이언트에서도 알아야 한다).
+	 */
+	public static double speedMultiplier(Player player) {
+		AttributeInstance instance = player.getAttribute(Attributes.MOVEMENT_SPEED);
+		if (instance == null) {
+			return 1.0;
+		}
+		AttributeModifier modifier = instance.getModifier(MODIFIER_ID);
+		if (modifier == null || modifier.operation() != AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL) {
+			return 1.0;
+		}
+		return 1.0 + modifier.amount();
 	}
 
 	private static void setModifier(ServerPlayer player, Holder<Attribute> attribute, double amount,

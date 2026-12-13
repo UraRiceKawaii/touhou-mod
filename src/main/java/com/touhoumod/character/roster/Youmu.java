@@ -83,8 +83,8 @@ public final class Youmu {
 
 	// ===================== 캐릭터 정의 =====================
 
-	/** 성불득탈참 쿨타임(초). 테스트용 0. 궁극기 게이지가 생기면 이 부분을 교체한다. */
-	static final double JOUBUTSU_COOLDOWN_SECONDS = 0.0;
+	/** 궁극기 게이지 최대치. 이만큼 차야 성불득탈참을 쓸 수 있다. */
+	static final int ULTIMATE_GAUGE = 100;
 
 	// 수치 순서: SkillStats(평타 배율, 스킬 배율, 고정 데미지, 쿨타임 초)
 	public static CharacterDefinition create() {
@@ -92,6 +92,7 @@ public final class Youmu {
 				.maxHealth(20)
 				.attack(6)
 				.speedMultiplier(1.0)
+				.ultimateGauge(ULTIMATE_GAUGE)
 
 				// 누관검: 최대 5블록 돌진(속도 배율 5.0, 대상 앞에서 멈춤) → 도착 지점 반경 2블록 구 판정
 				.skill("youmu_roukanken", new SkillStats(1.0, 1.0, 1.0, 5.0),
@@ -102,8 +103,8 @@ public final class Youmu {
 				.skill("youmu_hakurouken", new SkillStats(0.0, 0.0, 0.0, 10.0),
 						new GuardSkill(1.0, HAKUROUKEN_FX))
 
-				// 성불득탈참: 1초 시전 → 폭 6, 두께 6, 높이 10 검기(뒤쪽 끝이 요우무 1블록 앞)를 초당 15블록으로 40블록 발사
-				.skill("youmu_joubutsu", new SkillStats(0.0, 2.0, 5.0, JOUBUTSU_COOLDOWN_SECONDS),
+				// 성불득탈참 (궁극기, 게이지 사용. 쿨타임 칸은 무시됨): 1초 시전 → 폭 6, 두께 6, 높이 10 검기(뒤쪽 끝이 요우무 1블록 앞)를 초당 15블록으로 40블록 발사
+				.ultimate("youmu_joubutsu", new SkillStats(0.0, 2.0, 5.0, 0.0),
 						new SwordWaveSkill(new SwordWaveSkill.Shape(1.0, 1.0, 6.0, 6.0, 10.0, 15.0, 40.0), JOUBUTSU_FX))
 				.build();
 	}

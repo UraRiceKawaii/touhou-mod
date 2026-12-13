@@ -38,6 +38,11 @@ public final class Zones {
 		return List.copyOf(data(server).zones);
 	}
 
+	/** 이 블록이 점령지(바닥, 기둥)에 속하는지. 다른 기능이 점령지 블록을 덮어쓰지 않게 확인하는 데 쓴다. */
+	public static boolean isZoneBlock(ServerLevel level, BlockPos pos) {
+		return in(level).stream().anyMatch(zone -> zone.originals.containsKey(pos));
+	}
+
 	/** 이 차원의 점령지. */
 	public static List<CaptureZone> in(ServerLevel level) {
 		return data(level.getServer()).zones.stream().filter(z -> z.dimension() == level.dimension()).toList();

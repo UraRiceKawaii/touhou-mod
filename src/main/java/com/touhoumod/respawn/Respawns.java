@@ -1,0 +1,203 @@
+package com.touhoumod.respawn;
+
+import com.touhoumod.effect.ModEffects;
+import com.touhoumod.settings.WorldRules;
+import com.touhoumod.skill.DashManager;
+import com.touhoumod.team.Teams;
+import com.touhoumod.team.ZoneTeam;
+import com.touhoumod.util.Ticks;
+import com.touhoumod.zone.ZoneCapture;
+import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
+import net.fabricmc.fabric.api.entity.event.v1.ServerPlayerEvents;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.particles.DustParticleOptions;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.tags.DamageTypeTags;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.level.gamerules.GameRules;
+import net.minecraft.world.level.storage.LevelData;
+import net.minecraft.world.phys.Vec3;
+
+import java.util.HashMap;
+import java.util.Iterator;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
+
+/**
+ * 즉시 부활. 팀이 있는 플레이어가 죽으면 사망 화면 없이 바로 팀 부활 포인트(없으면 월드 기본 스폰)에서 살아난다.
+ *
+ * <ul>
+ *   <li>실제로는 죽지 않으므로 아이템, 경험치를 떨어뜨리지 않고 캐릭터, 스킬 아이템, 궁극기 게이지도 그대로다.</li>
+ *   <li>체력 최대, 모든 효과와 불 제거, 모든 스킬 쿨타임 초기화, 돌진/시전 중인 스킬 취소.</li>
+ *   <li>부활 직후 {@link RespawnConfig#INVULNERABLE_SECONDS}초 무적. 평타나 스킬을 쓰면 바로 풀린다.</li>
+ * </ul>
+ * 팀이 없는 플레이어는 바닐라 그대로 죽는다.
+ */
+public final class Respawns {
+	/** 무적이 남은 틱. */
+	private static final Map<UUID, Integer> PROTECTED = new HashMap<>();
+	/** 부활할 때마다 1씩 늘어난다. 시전 중인 스킬이 부활 후에도 이어지지 않게 비교하는 데 쓴다. */
+	private static final Map<UUID, Integer> LIVES = new HashMap<>();
+
+	private static int age;
+
+	private Respawns() {
+	}
+
+	public static void register() {
+		ServerLivingEntityEvents.ALLOW_DEATH.register((entity, source, amount) -> {
+			if (entity instanceof ServerPlayer player && shouldInstantRespawn(player)) {
+				respawn(player, source);
+				return false;
+			}
+			return true;
+		});
+		ServerLivingEntityEvents.ALLOW_DAMAGE.register((entity, source, amount) ->
+				!isProtected(entity) || source.is(DamageTypeTags.BYPASSES_INVULNERABILITY));
+		ServerPlayerEvents.LEAVE.register(player -> PROTECTED.remove(player.getUUID()));
+		ServerLifecycleEvents.SERVER_STOPPING.register(server -> {
+			PROTECTED.clear();
+			LIVES.clear();
+		});
+		ServerTickEvents.END_SERVER_TICK.register(Respawns::tick);
+	}
+
+	private static boolean shouldInstantRespawn(ServerPlayer player) {
+		return Teams.get(player) != null && !player.isSpectator();
+	}
+
+	/** 부활 직후 무적 중인지. 무적 중인 플레이어는 스킬 대상에서도 빠진다. */
+	public static boolean isProtected(Entity entity) {
+		return entity instanceof ServerPlayer && PROTECTED.containsKey(entity.getUUID());
+	}
+
+	/** 무적을 바로 푼다 (평타, 스킬 사용 시). */
+	public static void endProtection(ServerPlayer player) {
+		PROTECTED.remove(player.getUUID());
+	}
+
+	/** 지금까지 부활한 횟수. 스킬 작업이 시작할 때 기억해 두고, 바뀌면 사용자가 그 사이 부활한 것. */
+	public static int life(UUID playerId) {
+		return LIVES.getOrDefault(playerId, 0);
+	}
+
+	private static void respawn(ServerPlayer player, DamageSource source) {
+		MinecraftServer server = player.level().getServer();
+		announceDeath(server, player);
+		LIVES.merge(player.getUUID(), 1, Integer::sum);
+
+		// 상태 초기화
+		DashManager.stop(player);
+		ZoneCapture.interrupt(player);
+		ModEffects.clearAll(player);
+		player.removeAllEffects();
+		player.clearFire();
+		player.stopRiding();
+		player.setHealth(player.getMaxHealth());
+		player.setAirSupply(player.getMaxAirSupply());
+		player.resetFallDistance();
+		player.setDeltaMovement(Vec3.ZERO);
+		WorldRules.clearSkillCooldowns(player);
+
+		// 이동
+		ZoneTeam team = Teams.get(player);
+		Target target = SpawnPoints.get(server, team)
+				.map(point -> new Target(server.getLevel(point.dimension()), point.pos(), point.yaw()))
+				.filter(t -> t.level() != null)
+				.orElseGet(() -> worldSpawn(server, player));
+		player.teleportTo(target.level(), target.pos().x, target.pos().y, target.pos().z, Set.of(),
+				target.yaw(), 0.0f, true);
+		player.setDeltaMovement(Vec3.ZERO);
+		player.needsSync = true; // 넉백 등 남은 속도를 클라이언트에서도 지운다
+
+		PROTECTED.put(player.getUUID(), Ticks.fromSecondsAtLeastOne(RespawnConfig.INVULNERABLE_SECONDS));
+		player.sendOverlayMessage(Component.translatable("message.touhoumod.respawned"));
+	}
+
+	private record Target(ServerLevel level, Vec3 pos, float yaw) {
+	}
+
+	/** 월드 기본 스폰 지점 (바닐라처럼 주변의 안전한 칸을 찾는다). */
+	private static Target worldSpawn(MinecraftServer server, ServerPlayer player) {
+		ServerLevel level = server.findRespawnDimension();
+		LevelData.RespawnData data = server.getRespawnData();
+		BlockPos pos = player.adjustSpawnLocation(level, data.pos());
+		return new Target(level, new Vec3(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5), data.yaw());
+	}
+
+	/** 바닐라처럼 사망 메시지를 알린다 (게임 규칙 showDeathMessages가 켜져 있을 때). */
+	private static void announceDeath(MinecraftServer server, ServerPlayer player) {
+		if (server.getGameRules().get(GameRules.SHOW_DEATH_MESSAGES)) {
+			Component message = player.getCombatTracker().getDeathMessage();
+			server.getPlayerList().broadcastSystemMessage(message, false);
+		}
+	}
+
+	// ---------- 매 틱: 무적 시간, 파티클 ----------
+
+	private static void tick(MinecraftServer server) {
+		age++;
+		Iterator<Map.Entry<UUID, Integer>> it = PROTECTED.entrySet().iterator();
+		while (it.hasNext()) {
+			Map.Entry<UUID, Integer> entry = it.next();
+			ServerPlayer player = server.getPlayerList().getPlayer(entry.getKey());
+			int left = entry.getValue() - 1;
+			if (player == null || left <= 0) {
+				it.remove();
+				continue;
+			}
+			entry.setValue(left);
+			if (age % RespawnConfig.PROTECTION_PARTICLE_INTERVAL == 0) {
+				drawProtection(player);
+			}
+		}
+		if (age % RespawnConfig.SPAWN_POINT_PARTICLE_INTERVAL == 0) {
+			SpawnPoints.all(server).forEach((team, point) -> drawSpawnPoint(server, team, point));
+		}
+	}
+
+	/** 무적 표시: 몸을 도는 흰색, 팀 색 점 고리. */
+	private static void drawProtection(ServerPlayer player) {
+		ServerLevel level = player.level();
+		ZoneTeam team = Teams.get(player);
+		DustParticleOptions white = new DustParticleOptions(RespawnConfig.PROTECTION_COLOR, RespawnConfig.PROTECTION_PARTICLE_SIZE);
+		DustParticleOptions teamColor = team == null ? white
+				: new DustParticleOptions(team.rgb(), RespawnConfig.PROTECTION_PARTICLE_SIZE);
+		int n = RespawnConfig.PROTECTION_RING_POINTS;
+		double spin = (age % RespawnConfig.PROTECTION_SPIN_TICKS) / (double) RespawnConfig.PROTECTION_SPIN_TICKS * Math.PI * 2.0;
+		for (int i = 0; i < n; i++) {
+			double angle = spin + i * Math.PI * 2.0 / n;
+			double height = player.getBbHeight() * (i % 2 == 0 ? 0.3 : 0.75);
+			double x = player.getX() + Math.cos(angle) * RespawnConfig.PROTECTION_RING_RADIUS;
+			double z = player.getZ() + Math.sin(angle) * RespawnConfig.PROTECTION_RING_RADIUS;
+			level.sendParticles(i % 2 == 0 ? white : teamColor, false, true, x, player.getY() + height, z,
+					1, 0.0, 0.0, 0.0, 0.0);
+		}
+	}
+
+	/** 부활 포인트: 은은하게 피어오르는 팀 색 점. */
+	private static void drawSpawnPoint(MinecraftServer server, ZoneTeam team, SpawnPoint point) {
+		ServerLevel level = server.getLevel(point.dimension());
+		if (level == null || !level.isLoaded(BlockPos.containing(point.pos()))) {
+			return;
+		}
+		RandomSource random = level.getRandom();
+		DustParticleOptions dust = new DustParticleOptions(team.rgb(), RespawnConfig.SPAWN_POINT_PARTICLE_SIZE);
+		for (int i = 0; i < RespawnConfig.SPAWN_POINT_PARTICLES; i++) {
+			double angle = random.nextDouble() * Math.PI * 2.0;
+			double r = Math.sqrt(random.nextDouble()) * RespawnConfig.SPAWN_POINT_RADIUS;
+			double y = random.nextDouble() * RespawnConfig.SPAWN_POINT_HEIGHT;
+			level.sendParticles(dust, false, false,
+					point.pos().x + Math.cos(angle) * r, point.pos().y + y, point.pos().z + Math.sin(angle) * r,
+					1, 0.0, 0.0, 0.0, 0.0);
+		}
+	}
+}

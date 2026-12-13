@@ -26,7 +26,7 @@ public final class ModItems {
 
 	private static final List<SkillItem> SKILL_ITEMS = new ArrayList<>();
 	private static final List<CharacterSelectItem> SELECT_ITEMS = new ArrayList<>();
-	/** 점령전 아이템 (팀 선택 2개, 점령지 설치, 게임 시작). */
+	/** 점령전 아이템 (팀 선택 2개, 점령지 설치, 게임 시작, 부활 포인트 2개). */
 	private static final List<Item> ZONE_ITEMS = new ArrayList<>();
 
 	private ModItems() {
@@ -39,6 +39,10 @@ public final class ModItems {
 		}
 		ZONE_ITEMS.add(register("capture_zone", ZonePlaceItem::new, new Item.Properties().stacksTo(1)));
 		ZONE_ITEMS.add(register("match_start", MatchStartItem::new, new Item.Properties().stacksTo(1)));
+		for (ZoneTeam team : ZoneTeam.values()) {
+			ZONE_ITEMS.add(register(team.id() + "_spawn_point", props -> new SpawnPointItem(props, team),
+					new Item.Properties().stacksTo(1)));
+		}
 
 		for (CharacterDefinition character : Characters.all()) {
 			CharacterSelectItem selectItem = register(character.id().getPath(),
@@ -56,7 +60,7 @@ public final class ModItems {
 									EquipmentSlotGroup.MAINHAND)
 							.build());
 				}
-				skillItems.add(register(spec.id(), p -> new SkillItem(p, character, spec.stats(), spec.skill()), props));
+				skillItems.add(register(spec.id(), p -> new SkillItem(p, character, spec.stats(), spec.skill(), spec.ultimate()), props));
 			}
 
 			character.bindItems(selectItem, skillItems);

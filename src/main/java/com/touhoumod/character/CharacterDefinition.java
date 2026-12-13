@@ -15,14 +15,15 @@ import java.util.List;
  * 아이템(선택 아이템, 스킬 아이템)은 {@link com.touhoumod.item.ModItems}가 이 정의를 보고 자동으로 등록한다.
  */
 public final class CharacterDefinition {
-	/** 스킬 아이템 하나의 설정. id는 아이템 id가 된다. */
-	public record SkillSpec(String id, SkillStats stats, Skill skill) {
+	/** 스킬 아이템 하나의 설정. id는 아이템 id가 된다. ultimate = 쿨타임 대신 궁극기 게이지로 쓰는 스킬. */
+	public record SkillSpec(String id, SkillStats stats, Skill skill, boolean ultimate) {
 	}
 
 	private final Identifier id;
 	private final double maxHealth;
 	private final double attack;
 	private final double speedMultiplier;
+	private final int ultimateGauge;
 	private final List<SkillSpec> skillSpecs;
 
 	// ModItems가 등록 후 채워 넣는다.
@@ -34,6 +35,7 @@ public final class CharacterDefinition {
 		this.maxHealth = builder.maxHealth;
 		this.attack = builder.attack;
 		this.speedMultiplier = builder.speedMultiplier;
+		this.ultimateGauge = builder.ultimateGauge;
 		this.skillSpecs = List.copyOf(builder.skills);
 	}
 
@@ -57,6 +59,16 @@ public final class CharacterDefinition {
 	/** 바닐라 이동속도에 곱하는 배율 (1.0 = 바닐라). */
 	public double speedMultiplier() {
 		return speedMultiplier;
+	}
+
+	/** 궁극기 게이지 최대치. 이만큼 차야 궁극기를 쓸 수 있다. */
+	public int ultimateGauge() {
+		return ultimateGauge;
+	}
+
+	/** 궁극기 스킬이 있는지. */
+	public boolean hasUltimate() {
+		return skillSpecs.stream().anyMatch(SkillSpec::ultimate);
 	}
 
 	public List<SkillSpec> skillSpecs() {
@@ -85,6 +97,7 @@ public final class CharacterDefinition {
 		private double maxHealth = 20.0;
 		private double attack = 1.0;
 		private double speedMultiplier = 1.0;
+		private int ultimateGauge = com.touhoumod.ultimate.UltimateConfig.DEFAULT_MAX_GAUGE;
 		private final List<SkillSpec> skills = new ArrayList<>();
 
 		private Builder(String id) {
@@ -106,9 +119,24 @@ public final class CharacterDefinition {
 			return this;
 		}
 
+		/** 궁극기 게이지 최대치 (기본 {@link com.touhoumod.ultimate.UltimateConfig#DEFAULT_MAX_GAUGE}). */
+		public Builder ultimateGauge(int max) {
+			this.ultimateGauge = max;
+			return this;
+		}
+
 		/** 스킬 아이템 추가. 추가한 순서대로 핫바 1번 칸부터 지급된다. 최대 9개. */
 		public Builder skill(String itemId, SkillStats stats, Skill skill) {
-			skills.add(new SkillSpec(itemId, stats, skill));
+			skills.add(new SkillSpec(itemId, stats, skill, false));
+			return this;
+		}
+
+		/**
+		 * 궁극기 스킬 아이템 추가. 쿨타임 대신 궁극기 게이지가 다 차야 쓸 수 있고, 쓰면 게이지가 0이 된다
+		 * (stats의 쿨타임은 무시된다). 자리는 {@link #skill}과 같이 추가한 순서대로.
+		 */
+		public Builder ultimate(String itemId, SkillStats stats, Skill skill) {
+			skills.add(new SkillSpec(itemId, stats, skill, true));
 			return this;
 		}
 

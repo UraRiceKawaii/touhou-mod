@@ -4,6 +4,9 @@ import com.touhoumod.character.PlayerCharacterData;
 import com.touhoumod.command.TouhouCommand;
 import com.touhoumod.match.Match;
 import com.touhoumod.settings.WorldRules;
+import com.touhoumod.respawn.Respawns;
+import com.touhoumod.ultimate.ModComponents;
+import com.touhoumod.ultimate.UltimateGauge;
 import com.touhoumod.zone.ZoneCapture;
 import com.touhoumod.event.ModEvents;
 import com.touhoumod.item.ModItemGroups;
@@ -27,6 +30,7 @@ public class TouhouMod implements ModInitializer {
 	public void onInitialize() {
 		ModEffects.register();
 		ModNetworking.register();
+		ModComponents.register();
 		PlayerCharacterData.init();
 		ModItems.register();
 		ModItemGroups.register();
@@ -39,6 +43,8 @@ public class TouhouMod implements ModInitializer {
 		ZoneCapture.register();
 		Match.register();
 		WorldRules.register();
+		UltimateGauge.register();
+		Respawns.register();
 		LOGGER.info("TouhouMod initialized");
 	}
 

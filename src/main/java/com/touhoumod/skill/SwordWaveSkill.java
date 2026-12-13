@@ -1,5 +1,6 @@
 package com.touhoumod.skill;
 
+import com.touhoumod.respawn.Respawns;
 import com.touhoumod.effect.ModEffects;
 import com.touhoumod.network.BladeCastPayload;
 import com.touhoumod.network.FxCancelPayload;
@@ -101,6 +102,8 @@ public class SwordWaveSkill implements Skill {
 		private final int castId = ModNetworking.nextCastId();
 		private final SkillContext context;
 		private final UUID ownerId;
+		/** 시전할 때의 부활 횟수. 시전 중 사용자가 죽었다 즉시 부활하면 달라져서 취소된다. */
+		private final int ownerLife;
 		private final ServerLevel level;
 		private final Vec3 forward;
 		private final int chargeTicks;
@@ -114,6 +117,7 @@ public class SwordWaveSkill implements Skill {
 		WaveTask(SkillContext context, UUID ownerId, Vec3 forward, Vec3 bottomCenter) {
 			this.context = context;
 			this.ownerId = ownerId;
+			this.ownerLife = Respawns.life(ownerId);
 			this.level = context.level();
 			this.forward = forward;
 			this.bottomCenter = bottomCenter;
@@ -146,7 +150,7 @@ public class SwordWaveSkill implements Skill {
 		/** 1단계: 시전 중. 칼날은 클라이언트가 솟아오르게 그리고, 서버는 모여드는 입자만 보낸다. 데미지 없음. */
 		private boolean chargeTick(MinecraftServer server) {
 			ServerPlayer owner = server.getPlayerList().getPlayer(ownerId);
-			if (owner == null || !owner.isAlive() || owner.level() != level) {
+			if (owner == null || !owner.isAlive() || owner.level() != level || Respawns.life(ownerId) != ownerLife) {
 				cancel(); // 시전 중 사용자가 죽거나 나가면 취소
 				return true;
 			}

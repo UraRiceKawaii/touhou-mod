@@ -24,6 +24,7 @@ import java.util.List;
  *   <li>/touhou team ... ({@link ZoneCommand#teamNode()})</li>
  *   <li>/touhou zone ... ({@link ZoneCommand#zoneNode()})</li>
  *   <li>/touhou match ... ({@link MatchCommand#node()})</li>
+ *   <li>/touhou spawn ... ({@link SpawnCommand#node()})</li>
  *   <li>/touhou settings ... ({@link SettingsCommand#node()})</li>
  *   <li>/touhou clearmobs : 모든 몹 없애기</li>
  *   <li>/touhou lock [on|off] : 캐릭터 변경 금지 / 허용</li>
@@ -44,6 +45,10 @@ public final class TouhouCommand {
 			new HelpEntry("/touhou zone list", "help.touhoumod.zone_list", true),
 			new HelpEntry("/touhou zone rename <이름> <새 이름>", "help.touhoumod.zone_rename", true),
 			new HelpEntry("/touhou match start|stop|status", "help.touhoumod.match", true),
+			new HelpEntry("/touhou spawn set blue|red", "help.touhoumod.spawn_set", true),
+			new HelpEntry("/touhou spawn remove blue|red", "help.touhoumod.spawn_remove", true),
+			new HelpEntry("/touhou spawn list", "help.touhoumod.spawn_list", true),
+			new HelpEntry("/touhou spawn clear", "help.touhoumod.spawn_clear", true),
 			new HelpEntry("/touhou settings", "help.touhoumod.settings", true),
 			new HelpEntry("/touhou settings mobspawn on|off", "help.touhoumod.settings_mobspawn", true),
 			new HelpEntry("/touhou settings weather on|off", "help.touhoumod.settings_weather", true),
@@ -66,6 +71,7 @@ public final class TouhouCommand {
 				.then(ZoneCommand.teamNode())
 				.then(ZoneCommand.zoneNode())
 				.then(MatchCommand.node())
+				.then(SpawnCommand.node())
 				.then(SettingsCommand.node())
 				.then(Commands.literal("clearmobs")
 						.requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))

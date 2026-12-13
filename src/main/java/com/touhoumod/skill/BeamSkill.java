@@ -1,5 +1,6 @@
 package com.touhoumod.skill;
 
+import com.touhoumod.respawn.Respawns;
 import com.touhoumod.effect.ModEffects;
 import com.touhoumod.network.BeamCastPayload;
 import com.touhoumod.network.FxCancelPayload;
@@ -105,6 +106,8 @@ public class BeamSkill implements Skill {
 		private final int castId = ModNetworking.nextCastId();
 		private final SkillContext context;
 		private final UUID ownerId;
+		/** 시전할 때의 부활 횟수. 시전 중 사용자가 죽었다 즉시 부활하면 달라져서 취소된다. */
+		private final int ownerLife;
 		private final ServerLevel level;
 		private final Vec3 direction;
 		/** 판정 원기둥 시작면 중심 */
@@ -117,6 +120,7 @@ public class BeamSkill implements Skill {
 		BeamTask(SkillContext context, UUID ownerId, Vec3 direction, Vec3 hitStart, Vec3 circleCenter) {
 			this.context = context;
 			this.ownerId = ownerId;
+			this.ownerLife = Respawns.life(ownerId);
 			this.level = context.level();
 			this.direction = direction;
 			this.hitStart = hitStart;
@@ -127,7 +131,7 @@ public class BeamSkill implements Skill {
 		@Override
 		public boolean tick(MinecraftServer server) {
 			ServerPlayer owner = server.getPlayerList().getPlayer(ownerId);
-			if (owner == null || !owner.isAlive() || owner.level() != level) {
+			if (owner == null || !owner.isAlive() || owner.level() != level || Respawns.life(ownerId) != ownerLife) {
 				cancel();
 				return true;
 			}
