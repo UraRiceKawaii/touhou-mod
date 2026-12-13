@@ -14,4 +14,13 @@ public interface FxFrame {
 
 	/** painter가 이 프레임에 layer 방식으로 그린다. painter 안의 그리기는 순서대로 그려진다. */
 	void draw(FxLayer layer, Consumer<FxCanvas> painter);
+
+	/**
+	 * 항상 카메라를 바라보는 글자 (굵게, 가운데 정렬). 벽, 블록 뒤에 있으면 가려진다.
+	 *
+	 * @param center 글자 가운데 (카메라 기준 좌표)
+	 * @param height 글자 높이 (블록)
+	 * @param argb   글자 색 (0xAARRGGBB)
+	 */
+	void billboardText(Vec3 center, String text, double height, int argb);
 }

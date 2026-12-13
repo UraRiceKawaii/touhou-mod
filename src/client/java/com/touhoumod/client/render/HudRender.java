@@ -28,6 +28,15 @@ public final class HudRender {
 				(graphics, delta) -> painter.accept(new Canvas(graphics, delta)));
 	}
 
+	/**
+	 * 바닐라 탭 플레이어 목록을 painter로 바꾼다. 바닐라 목록은 더 이상 그리지 않는다.
+	 * painter가 탭 키 확인까지 직접 한다. 다른 HUD보다 위에 그려지도록 바닐라 목록 자리에 그대로 들어간다.
+	 */
+	public static void replacePlayerList(Consumer<HudCanvas> painter) {
+		HudElementRegistry.replaceElement(VanillaHudElements.PLAYER_LIST,
+				original -> (graphics, delta) -> painter.accept(new Canvas(graphics, delta)));
+	}
+
 	private record Canvas(GuiGraphicsExtractor graphics, DeltaTracker delta) implements HudCanvas {
 		private static Font font() {
 			return Minecraft.getInstance().font;
@@ -66,6 +75,15 @@ public final class HudRender {
 		@Override
 		public int lineHeight() {
 			return font().lineHeight;
+		}
+
+		@Override
+		public void scaledCenteredText(String text, int cx, int y, float scale, int argb) {
+			graphics.pose().pushMatrix();
+			graphics.pose().translate(cx, y);
+			graphics.pose().scale(scale, scale);
+			graphics.text(font(), text, -font().width(text) / 2, 0, argb, true);
+			graphics.pose().popMatrix();
 		}
 	}
 }

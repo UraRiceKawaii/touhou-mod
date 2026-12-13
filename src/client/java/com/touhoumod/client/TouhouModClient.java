@@ -4,7 +4,12 @@ import com.touhoumod.client.fx.ClientFx;
 import com.touhoumod.client.hud.MatchClientState;
 import com.touhoumod.client.hud.MatchHud;
 import com.touhoumod.client.hud.UltGaugeHud;
+import com.touhoumod.client.level.LevelClientState;
+import com.touhoumod.client.level.LevelHud;
+import com.touhoumod.client.level.PlayerListHud;
+import com.touhoumod.client.zone.SpawnAreaClientSync;
 import com.touhoumod.client.zone.ZoneClientState;
+import com.touhoumod.client.zone.ZoneWaypointHud;
 import com.touhoumod.client.zone.ZoneWorldMarkers;
 import net.fabricmc.api.ClientModInitializer;
 
@@ -17,5 +22,10 @@ public class TouhouModClient implements ClientModInitializer {
 		MatchClientState.register();
 		MatchHud.register();
 		UltGaugeHud.register();
+		LevelClientState.register();
+		LevelHud.register();
+		PlayerListHud.register();
+		SpawnAreaClientSync.register();
+		ZoneWaypointHud.register();
 	}
 }

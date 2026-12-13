@@ -5,10 +5,7 @@ import com.touhoumod.character.CharacterDefinition;
 import com.touhoumod.character.PlayerCharacterData;
 import com.touhoumod.item.SkillItem;
 import com.touhoumod.settings.TouhouSettings;
-import com.touhoumod.team.Teams;
-import com.touhoumod.team.ZoneTeam;
 import com.touhoumod.util.Ticks;
-import com.touhoumod.zone.CaptureZone;
 import com.touhoumod.zone.Zones;
 import com.mojang.serialization.Codec;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentRegistry;
@@ -19,7 +16,6 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.phys.Vec3;
 
 /**
  * 궁극기 게이지. 플레이어에게 저장되고(월드 저장, 재접속, 사망 후에도 유지), 캐릭터를 바꾸면 0이 된다.
@@ -100,17 +96,7 @@ public final class UltimateGauge {
 
 	/** 우리 팀이 소유한 점령지의 바닥 원 안에 서 있는지. */
 	private static boolean isCharging(ServerPlayer player) {
-		ZoneTeam team = Teams.get(player);
-		if (team == null || !player.isAlive() || player.isSpectator()) {
-			return false;
-		}
-		Vec3 feet = player.position();
-		for (CaptureZone zone : Zones.in(player.level())) {
-			if (zone.owner() == team && zone.contains(feet)) {
-				return true;
-			}
-		}
-		return false;
+		return Zones.standingInOwnedZone(player);
 	}
 
 	private static void onFull(ServerPlayer player) {

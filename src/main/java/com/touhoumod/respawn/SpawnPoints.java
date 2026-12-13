@@ -15,8 +15,9 @@ import java.util.Optional;
 
 /**
  * 팀 부활 포인트 관리. 팀마다 하나만 있고, 새로 설치하면 그 팀의 기존 포인트를 바꾼다.
- * 포인트 발밑에 팀 색 콘크리트 바닥({@link RespawnConfig#FLOOR_SIZE}×{@link RespawnConfig#FLOOR_SIZE})을 깔고,
+ * 포인트 발밑에 팀 색 콘크리트 바닥({@link #size}×{@link #size}, 부활 지역과 같은 위치, 크기)을 깔고,
  * 삭제하거나 옮기면 원래 블록으로 되돌린다. 점령지 블록과 겹치는 칸은 건드리지 않는다.
+ * 부활 지역 규칙(상대 팀 출입 금지, 데미지 무시)은 {@link SpawnZones}.
  */
 public final class SpawnPoints {
 	private SpawnPoints() {
@@ -26,12 +27,54 @@ public final class SpawnPoints {
 		return server.overworld().getDataStorage().computeIfAbsent(SpawnPointData.TYPE);
 	}
 
+	/** 부활 지역(= 바닥 표시) 정사각형 한 변의 블록 수 (홀수). */
+	public static int size(MinecraftServer server) {
+		return data(server).size;
+	}
+
+	/**
+	 * 부활 지역 크기를 바꾸고, 모든 부활 포인트의 바닥을 새 크기로 다시 깐다.
+	 * 홀수가 아니거나 범위를 벗어나면 false.
+	 */
+	public static boolean setSize(MinecraftServer server, int size) {
+		if (!RespawnConfig.isValidZoneSize(size)) {
+			return false;
+		}
+		SpawnPointData data = data(server);
+		data.points.values().forEach(point -> restoreFloor(server, point));
+		data.size = size;
+		data.points.replaceAll((team, point) -> placeFloor(server, team, point));
+		data.setDirty();
+		return true;
+	}
+
 	public static Optional<SpawnPoint> get(MinecraftServer server, ZoneTeam team) {
 		return Optional.ofNullable(data(server).points.get(team));
 	}
 
 	public static Map<ZoneTeam, SpawnPoint> all(MinecraftServer server) {
 		return Map.copyOf(data(server).points);
+	}
+
+	/**
+	 * 바닥이 지금 크기와 다르게 깔려 있는 포인트가 있으면 (기본 크기가 바뀌기 전에 깐 월드) 모든 바닥을 지금 크기로
+	 * 다시 깐다. 서버가 켜질 때 부른다.
+	 */
+	static void refitFloors(MinecraftServer server) {
+		SpawnPointData data = data(server);
+		int half = data.size / 2;
+		boolean outdated = data.points.values().stream().anyMatch(point -> {
+			if (point.floor().isEmpty()) {
+				return false;
+			}
+			int reach = point.floor().stream().mapToInt(block -> Math.max(
+					Math.abs(block.pos().getX() - point.floorCenter().getX()),
+					Math.abs(block.pos().getZ() - point.floorCenter().getZ()))).max().orElse(half);
+			return reach != half;
+		});
+		if (outdated) {
+			setSize(server, data.size);
+		}
 	}
 
 	/** 설치 (그 팀의 기존 포인트는 바닥을 되돌리고 바뀐다). */
@@ -75,7 +118,7 @@ public final class SpawnPoints {
 		}
 		BlockState floorBlock = team.concrete();
 		BlockPos center = point.floorCenter();
-		int half = RespawnConfig.FLOOR_SIZE / 2;
+		int half = size(server) / 2;
 		List<SpawnPoint.FloorBlock> originals = new ArrayList<>();
 		for (int dx = -half; dx <= half; dx++) {
 			for (int dz = -half; dz <= half; dz++) {

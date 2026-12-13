@@ -40,6 +40,11 @@
 	"message.touhoumod.spawn.list_line": "%s: %s, %s, %s (%s)",
 	"message.touhoumod.spawn.list_none": "%s: 없음 (월드 기본 스폰에서 부활)",
 	"message.touhoumod.spawn.cleared": "부활 포인트 %s개를 삭제했습니다.",
+	"message.touhoumod.spawn.enemy_zone": "상대 팀 부활 지역입니다",
+	"message.touhoumod.spawn.size": "부활 지역 크기: %s×%s",
+	"message.touhoumod.spawn.size_set": "부활 지역 크기를 %s×%s로 바꿨습니다.",
+	"message.touhoumod.spawn.size_odd": "부활 지역 크기는 홀수만 가능합니다.",
+	"help.touhoumod.spawn_size": "부활 지역(바닥 표시) 크기 바꾸기 (홀수, 기본 7)",
 
 	"command.touhoumod.lock.on": "캐릭터 변경: 잠김",
 	"command.touhoumod.lock.off": "캐릭터 변경: 허용",
@@ -118,5 +123,29 @@
 	"command.touhoumod.settings.mobspawn": "몹 자연 스폰",
 	"command.touhoumod.settings.weather": "날씨 맑음 고정",
 	"command.touhoumod.settings.daytime": "낮 고정",
-	"command.touhoumod.settings.nocooldown": "쿨타임 0 모드"
+	"command.touhoumod.settings.nocooldown": "쿨타임 0 모드",
+	"command.touhoumod.settings.xplog": "게임 끝 경험치 기록",
+	"help.touhoumod.settings_xplog": "게임이 끝날 때 경험치 기록 표시 켜기 / 끄기",
+
+	"xp.touhoumod.stand": "점령지",
+	"xp.touhoumod.capture": "점령",
+	"xp.touhoumod.kill": "킬",
+	"xp.touhoumod.assist": "어시스트",
+	"xp.touhoumod.comeback": "역전",
+	"hud.touhoumod.level_up": "레벨 업!",
+	"hud.touhoumod.level_up_sub": "Lv.%s  공격력 +%s%%  체력 +%s%%",
+
+	"tablist.touhoumod.no_team": "팀 없음",
+	"tablist.touhoumod.col.name": "이름",
+	"tablist.touhoumod.col.character": "캐릭터",
+	"tablist.touhoumod.col.level": "레벨",
+	"tablist.touhoumod.col.ultimate": "궁극기",
+	"tablist.touhoumod.ult_ready": "준비!",
+
+	"xplog.touhoumod.header": "=== 경험치 기록 ===",
+	"xplog.touhoumod.empty": "기록 없음",
+	"xplog.touhoumod.offline": "(나감)",
+	"xplog.touhoumod.max_at": "만렙 %s",
+	"xplog.touhoumod.total": "합계 %s",
+	"xplog.touhoumod.discarded": "(버림 %s)"
 }

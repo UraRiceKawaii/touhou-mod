@@ -1,6 +1,7 @@
 package com.touhoumod;
 
 import com.touhoumod.character.PlayerCharacterData;
+import com.touhoumod.level.PlayerLevels;
 import com.touhoumod.command.TouhouCommand;
 import com.touhoumod.match.Match;
 import com.touhoumod.settings.WorldRules;
@@ -45,6 +46,7 @@ public class TouhouMod implements ModInitializer {
 		WorldRules.register();
 		UltimateGauge.register();
 		Respawns.register();
+		PlayerLevels.register();
 		LOGGER.info("TouhouMod initialized");
 	}
 

@@ -49,11 +49,13 @@ public final class TouhouCommand {
 			new HelpEntry("/touhou spawn remove blue|red", "help.touhoumod.spawn_remove", true),
 			new HelpEntry("/touhou spawn list", "help.touhoumod.spawn_list", true),
 			new HelpEntry("/touhou spawn clear", "help.touhoumod.spawn_clear", true),
+			new HelpEntry("/touhou spawn size <숫자>", "help.touhoumod.spawn_size", true),
 			new HelpEntry("/touhou settings", "help.touhoumod.settings", true),
 			new HelpEntry("/touhou settings mobspawn on|off", "help.touhoumod.settings_mobspawn", true),
 			new HelpEntry("/touhou settings weather on|off", "help.touhoumod.settings_weather", true),
 			new HelpEntry("/touhou settings daytime on|off", "help.touhoumod.settings_daytime", true),
 			new HelpEntry("/touhou settings nocooldown on|off", "help.touhoumod.settings_nocooldown", true),
+			new HelpEntry("/touhou settings xplog on|off", "help.touhoumod.settings_xplog", true),
 			new HelpEntry("/touhou clearmobs", "help.touhoumod.clearmobs", true),
 			new HelpEntry("/touhou lock on|off", "help.touhoumod.lock", true));
 

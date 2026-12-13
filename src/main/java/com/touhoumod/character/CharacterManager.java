@@ -4,6 +4,7 @@ import com.touhoumod.TouhouMod;
 import com.touhoumod.effect.ModEffects;
 import com.touhoumod.item.ModItems;
 import com.touhoumod.item.SkillItem;
+import com.touhoumod.level.PlayerLevels;
 import com.touhoumod.skill.DashManager;
 import com.touhoumod.ultimate.UltimateGauge;
 import net.minecraft.core.Holder;
@@ -45,6 +46,7 @@ public final class CharacterManager {
 		player.setHealth(player.getMaxHealth());
 		resetAllCooldowns(player);
 		UltimateGauge.reset(player); // 캐릭터를 바꾸면 궁극기 게이지는 0
+		PlayerLevels.reset(player); // 레벨과 경험치도 1레벨 0으로
 		syncInventory(player);
 
 		player.sendOverlayMessage(Component.translatable("message.touhoumod.selected",
@@ -61,6 +63,7 @@ public final class CharacterManager {
 		PlayerCharacterData.set(player, null);
 		resetAllCooldowns(player);
 		UltimateGauge.reset(player);
+		PlayerLevels.reset(player);
 		syncInventory(player);
 	}
 

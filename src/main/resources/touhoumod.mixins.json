@@ -14,6 +14,7 @@
 		"PlayerMixin",
 		"ServerPlayerMixin",
 		"ServerPlayerRegenMixin",
+		"SpawnAreaWallMixin",
 		"ServerLevelMixin"
 	],
 	"injectors": {

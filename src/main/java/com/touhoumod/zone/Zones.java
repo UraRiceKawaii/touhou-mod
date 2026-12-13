@@ -1,9 +1,11 @@
 package com.touhoumod.zone;
 
+import com.touhoumod.team.Teams;
 import com.touhoumod.team.ZoneTeam;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
@@ -55,6 +57,24 @@ public final class Zones {
 	/** pos에서 가장 가까운 이 차원의 점령지. */
 	public static Optional<CaptureZone> nearest(ServerLevel level, Vec3 pos) {
 		return in(level).stream().min(Comparator.comparingDouble(z -> z.pillarBase().distanceToSqr(pos)));
+	}
+
+	/**
+	 * 플레이어가 우리 팀이 소유한 점령지의 바닥 원 안에 서 있는지 (팀 있음, 살아 있음, 관전 아님).
+	 * 바닥이 얼마나 칠해졌는지는 상관없다. 궁극기 게이지 충전, 서 있기 경험치에 쓴다.
+	 */
+	public static boolean standingInOwnedZone(ServerPlayer player) {
+		ZoneTeam team = Teams.get(player);
+		if (team == null || !player.isAlive() || player.isSpectator()) {
+			return false;
+		}
+		Vec3 feet = player.position();
+		for (CaptureZone zone : in(player.level())) {
+			if (zone.owner() == team && zone.contains(feet)) {
+				return true;
+			}
+		}
+		return false;
 	}
 
 	/** team이 소유한 점령지 수 (모든 차원). */

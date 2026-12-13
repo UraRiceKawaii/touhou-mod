@@ -33,8 +33,12 @@ public final class ZoneConfig {
 	public static final double CAPTURE_RANGE = 2.0;
 	/** 원 안 / 점령 범위로 치는 높이: 바닥 윗면에서 발까지 이 높이 이내 (블록). */
 	public static final double PRESENCE_HEIGHT = 4.0;
-	/** 1명 기준 점령 시간 (초). */
-	public static final double CAPTURE_BASE_SECONDS = 3.0;
+	/**
+	 * 1명 기준 점령 시간 (초). 중립 점령지는 이 시간, 상대 팀 점령지는 여기에 바뀐 겹당
+	 * {@link #CAPTURE_SECONDS_PER_ENEMY_RING}초가 더해진다 (12겹 모두면 5 + 6 = 11초).
+	 * 여러 명이면 {@link #crowdSpeed} 배율만큼 빨라진다.
+	 */
+	public static final double CAPTURE_BASE_SECONDS = 5.0;
 	/** 상대 팀 점령지일 때, 상대 팀 색으로 바뀐 바닥 한 겹당 추가 시간 (초). */
 	public static final double CAPTURE_SECONDS_PER_ENEMY_RING = 0.5;
 
@@ -88,13 +92,44 @@ public final class ZoneConfig {
 	/** 빛기둥 가운데 / 바깥 빛 불투명도 (0~1). */
 	public static final float BEAM_CORE_ALPHA = 0.85f;
 	public static final float BEAM_GLOW_ALPHA = 0.35f;
-	/** 점령 시도 중 빛기둥, 현황 아이콘이 깜빡이는 주기 (틱). */
-	public static final double BLINK_PERIOD_TICKS = 12.0;
+	/**
+	 * 점령 시도 중 깜빡이는 주기 (틱, 20 = 1초에 한 번). 소유 색 → 시도 팀 색 → 소유 색을 부드럽게 한 번 오간다.
+	 * 빛기둥, 기둥 위 이름 글자, 화면 거점 아이콘, 위쪽 현황판 아이콘이 모두 이 값을 같이 쓴다.
+	 */
+	public static final double BLINK_PERIOD_TICKS = 20.0;
 
-	/** 점령 시도 중일 때 소유 색과 시도 팀 색 사이를 오가는 정도 (0 = 소유 색, 1 = 시도 팀 색). */
+	/**
+	 * 점령 시도 중일 때 소유 색과 시도 팀 색 사이를 오가는 정도 (0 = 소유 색, 1 = 시도 팀 색).
+	 * 코사인 곡선이라 끝에서 천천히 멈췄다 돌아오며, 뚝뚝 끊기지 않고 부드럽게 오간다.
+	 */
 	public static double blink(double gameTime) {
 		return 0.5 - 0.5 * Math.cos(Math.PI * 2.0 * gameTime / BLINK_PERIOD_TICKS);
 	}
+
+	// ---------- 기둥 위 이름 글자 (A, B, C) ----------
+
+	/** 이름 글자 가운데가 기둥 꼭대기에서 떠 있는 높이 (블록). 게이지 바는 따로 {@link #GAUGE_ABOVE_PILLAR}. */
+	public static final double LABEL_ABOVE_PILLAR = 20.0;
+	/** 가까이서 본 이름 글자 높이 (블록). */
+	public static final double LABEL_HEIGHT = 3.0;
+	/**
+	 * 이 거리(블록)보다 멀면 글자를 거리에 비례해 키워서, 화면에 보이는 크기가 이 거리에서 본 크기로 유지된다
+	 * (멀어져도 너무 작아지지 않게).
+	 */
+	public static final double LABEL_FIXED_SIZE_DISTANCE = 32.0;
+	/** 이름 글자가 보이는 거리 (블록). 벽이나 블록 뒤에 있으면 가려진다. */
+	public static final double LABEL_VIEW_DISTANCE = 220.0;
+
+	// ---------- 화면 거점 아이콘 ----------
+
+	/** 화면 위쪽에서 비워 두는 높이 (점령 현황판 자리, GUI 좌표). 아이콘은 이 아래에만 뜬다. */
+	public static final int WAYPOINT_TOP_MARGIN = 38;
+	/** 화면 아래쪽에서 비워 두는 높이 (핫바, 체력, 액션바, 레벨 표시 자리). */
+	public static final int WAYPOINT_BOTTOM_MARGIN = 78;
+	/** 화면 양옆에서 비워 두는 너비. */
+	public static final int WAYPOINT_SIDE_MARGIN = 10;
+	/** 아이콘 한 변 (GUI 좌표). */
+	public static final int WAYPOINT_ICON_SIZE = 11;
 
 	/** 점령지 이름 최대 글자 수 (현황 아이콘에 들어가야 하므로 짧게). */
 	public static final int MAX_NAME_LENGTH = 4;

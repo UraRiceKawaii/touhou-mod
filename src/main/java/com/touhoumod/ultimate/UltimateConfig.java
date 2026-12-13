@@ -12,7 +12,7 @@ public final class UltimateConfig {
 	public static final int DEFAULT_MAX_GAUGE = 100;
 
 	/** 우리 팀이 소유한 점령지 바닥 원 안에 서 있을 때 1초에 차는 양. */
-	public static final double CHARGE_PER_SECOND = 5.0;
+	public static final double CHARGE_PER_SECOND = 2.5;
 
 	/** 게이지가 가득 찼을 때 그 플레이어에게만 들리는 짧은 효과음. */
 	public static final SoundFx READY_SOUND = SoundFx.of(SoundEvents.AMETHYST_BLOCK_CHIME, 1.0f, 1.4f);

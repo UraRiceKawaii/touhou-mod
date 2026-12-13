@@ -73,8 +73,8 @@ public final class WorldRules {
 					}
 				}
 			}
-			case MOB_SPAWN -> {
-				// 믹스인이 매번 설정을 확인하므로 따로 할 일 없음
+			case MOB_SPAWN, XP_LOG -> {
+				// 쓰는 곳에서 매번 설정을 확인하므로 따로 할 일 없음
 			}
 		}
 	}

@@ -1,6 +1,7 @@
 package com.touhoumod.respawn;
 
 import com.touhoumod.effect.ModEffects;
+import com.touhoumod.level.CombatCredit;
 import com.touhoumod.settings.WorldRules;
 import com.touhoumod.skill.DashManager;
 import com.touhoumod.team.Teams;
@@ -68,6 +69,7 @@ public final class Respawns {
 			LIVES.clear();
 		});
 		ServerTickEvents.END_SERVER_TICK.register(Respawns::tick);
+		SpawnZones.register();
 	}
 
 	private static boolean shouldInstantRespawn(ServerPlayer player) {
@@ -92,6 +94,7 @@ public final class Respawns {
 	private static void respawn(ServerPlayer player, DamageSource source) {
 		MinecraftServer server = player.level().getServer();
 		announceDeath(server, player);
+		CombatCredit.onDeath(player, source); // 킬, 어시스트, 역전 보너스 경험치
 		LIVES.merge(player.getUUID(), 1, Integer::sum);
 
 		// 상태 초기화

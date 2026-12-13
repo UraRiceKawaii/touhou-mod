@@ -25,6 +25,9 @@ public interface HudCanvas {
 	/** 글자 높이. */
 	int lineHeight();
 
+	/** 크게(작게) 키운 가운데 정렬 글자. (cx, y) = 키운 글자의 가운데 위. */
+	void scaledCenteredText(String text, int cx, int y, float scale, int argb);
+
 	/** 가운데 정렬 글자 (x = 가운데). */
 	default void centeredText(String text, int x, int y, int argb) {
 		text(text, x - textWidth(text) / 2, y, argb);

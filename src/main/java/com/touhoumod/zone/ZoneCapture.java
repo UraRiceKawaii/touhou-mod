@@ -223,13 +223,15 @@ public final class ZoneCapture {
 			}
 		}
 		Component done = Component.translatable("message.touhoumod.zone.captured").withColor(team.rgb());
+		List<ServerPlayer> online = new ArrayList<>();
 		for (UUID uuid : capturers) {
 			if (level.getPlayerByUUID(uuid) instanceof ServerPlayer player) {
 				player.sendOverlayMessage(done);
+				online.add(player);
 			}
 		}
 		markDirty(level);
-		ZoneEvents.CAPTURED.invoker().onCaptured(level, zone, previous, team);
+		ZoneEvents.CAPTURED.invoker().onCaptured(level, zone, previous, team, List.copyOf(online));
 	}
 
 	private static void tickExpansion(ServerLevel level, CaptureZone zone) {

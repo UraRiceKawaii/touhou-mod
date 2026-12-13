@@ -4,11 +4,17 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderContext;
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
+import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.Font;
 import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.renderer.rendertype.RenderSetup;
 import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.client.renderer.state.level.CameraRenderState;
+import net.minecraft.network.chat.Component;
+import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.world.phys.Vec3;
+import org.joml.Matrix4f;
 
 import java.util.function.Consumer;
 
@@ -28,6 +34,8 @@ import java.util.function.Consumer;
  *       <li>GLOW: 반투명 섞기 + 깊이 검사만 (기록 안 함) + 양면 ({@code DEBUG_QUADS})</li>
  *     </ul>
  *   </li>
+ *   <li>글자: 이름표처럼 카메라 방향으로 돌린 뒤 {@code submitText} (NORMAL: 벽, 블록에 가려진다)</li>
+ *   <li>화면 위치 변환({@link ScreenProjection})에 쓸 카메라 위치, 투영 행렬도 여기서 매 프레임 기억한다.</li>
  * </ul>
  */
 public final class FxRender {
@@ -35,12 +43,23 @@ public final class FxRender {
 			RenderSetup.builder(RenderPipelines.DEBUG_FILLED_BOX).createRenderSetup());
 	private static final RenderType GLOW = RenderType.create("touhoumod_fx_glow",
 			RenderSetup.builder(RenderPipelines.DEBUG_QUADS).createRenderSetup());
+	/** 항상 가장 밝게 (블록, 하늘 빛 15). */
+	private static final int FULL_BRIGHT = 0xF000F0;
+
+	private static boolean captureRegistered;
 
 	private FxRender() {
 	}
 
 	/** 월드를 그릴 때마다 renderer를 부른다. */
 	public static void register(Consumer<FxFrame> renderer) {
+		if (!captureRegistered) {
+			captureRegistered = true;
+			LevelRenderEvents.COLLECT_SUBMITS.register(context -> {
+				CameraRenderState camera = context.levelState().cameraRenderState;
+				ScreenProjection.capture(camera.pos, camera.projectionMatrix, camera.viewRotationMatrix);
+			});
+		}
 		LevelRenderEvents.COLLECT_SUBMITS.register(context -> renderer.accept(new Frame(context,
 				context.levelState().cameraRenderState.pos,
 				Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaPartialTick(false))));
@@ -57,6 +76,21 @@ public final class FxRender {
 						vertex(pose, buffer, c, colorC);
 						vertex(pose, buffer, d, colorD);
 					}));
+		}
+
+		@Override
+		public void billboardText(Vec3 center, String text, double height, int argb) {
+			Font font = Minecraft.getInstance().font;
+			FormattedCharSequence sequence = Component.literal(text).withStyle(ChatFormatting.BOLD).getVisualOrderText();
+			float scale = (float) (height / font.lineHeight);
+			PoseStack pose = context.poseStack();
+			pose.pushPose();
+			pose.translate(center.x, center.y, center.z);
+			pose.mulPose(new Matrix4f().rotation(context.levelState().cameraRenderState.orientation));
+			pose.scale(scale, -scale, scale);
+			context.submitNodeCollector().submitText(pose, -font.width(sequence) / 2f, -font.lineHeight / 2f,
+					sequence, false, Font.DisplayMode.NORMAL, FULL_BRIGHT, argb, 0, 0);
+			pose.popPose();
 		}
 
 		private static void vertex(PoseStack.Pose pose, VertexConsumer buffer, Vec3 p, int argb) {

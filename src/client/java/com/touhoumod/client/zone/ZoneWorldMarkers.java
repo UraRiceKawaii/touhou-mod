@@ -23,7 +23,13 @@ import java.util.List;
  *   <li>게이지: 점령 시도 중이면 시도 팀 색 게이지 바, 아니면 소유 팀 색 마름모. 보는 사람 쪽을 향하고,
  *       {@link ZoneConfig#GAUGE_FIXED_SIZE_DISTANCE}보다 멀면 화면에 보이는 크기가 유지되도록 커진다.</li>
  * </ul>
- * {@link ZoneConfig#VIEW_DISTANCE} 안에서 보인다. 모든 수치는 {@link ZoneConfig}.
+ * <ul>
+ *   <li>이름 글자 (A, B, C): 기둥 꼭대기에서 {@link ZoneConfig#LABEL_ABOVE_PILLAR} 위 공중에 크게.
+ *       색은 빛기둥과 같다. 벽, 블록 뒤에서는 가려지고, {@link ZoneConfig#LABEL_VIEW_DISTANCE} 안에서 보인다.
+ *       (벽 너머로 보이는 것은 화면 거점 아이콘뿐.)</li>
+ * </ul>
+ * 빛기둥과 게이지는 {@link ZoneConfig#VIEW_DISTANCE} 안에서 보인다. 모든 수치는 {@link ZoneConfig}.
+ * 화면 위의 거점 아이콘은 {@link ZoneWaypointHud}.
  */
 public final class ZoneWorldMarkers {
 	private ZoneWorldMarkers() {
@@ -43,8 +49,7 @@ public final class ZoneWorldMarkers {
 		double skyY = level.getMaxY() + 1.0;
 		frame.draw(FxLayer.GLOW, canvas -> {
 			for (ZoneSyncPayload.Entry zone : zones) {
-				Vec3 pillarTop = new Vec3(zone.center().getX() + 0.5,
-						zone.center().getY() + 1.0 + ZoneConfig.PILLAR_HEIGHT, zone.center().getZ() + 0.5);
+				Vec3 pillarTop = pillarTop(zone);
 				Vec3 rel = pillarTop.subtract(frame.camera());
 				double horizontalSqr = rel.x * rel.x + rel.z * rel.z;
 				if (horizontalSqr > maxSqr) {
@@ -54,6 +59,30 @@ public final class ZoneWorldMarkers {
 				drawGauge(canvas, rel, zone, frame.partialTick());
 			}
 		});
+		double labelMaxSqr = ZoneConfig.LABEL_VIEW_DISTANCE * ZoneConfig.LABEL_VIEW_DISTANCE;
+		for (ZoneSyncPayload.Entry zone : zones) {
+			Vec3 rel = pillarTop(zone).subtract(frame.camera());
+			if (rel.x * rel.x + rel.z * rel.z <= labelMaxSqr) {
+				drawLabel(frame, rel, zone);
+			}
+		}
+	}
+
+	private static Vec3 pillarTop(ZoneSyncPayload.Entry zone) {
+		return new Vec3(zone.center().getX() + 0.5, zone.center().getY() + 1.0 + ZoneConfig.PILLAR_HEIGHT,
+				zone.center().getZ() + 0.5);
+	}
+
+	/**
+	 * 이름 글자 (A, B, C): 기둥 꼭대기에서 {@link ZoneConfig#LABEL_ABOVE_PILLAR} 위 공중에 크게, 보는 사람 쪽을 향해.
+	 * 색은 소유 팀 색 (중립 회색), 점령 시도 중이면 시도 팀 색과 부드럽게 오간다.
+	 * {@link ZoneConfig#LABEL_FIXED_SIZE_DISTANCE}보다 멀면 커져서 화면 크기가 유지된다. 벽, 블록 뒤에서는 가려진다.
+	 */
+	private static void drawLabel(FxFrame frame, Vec3 pillarTopRel, ZoneSyncPayload.Entry zone) {
+		Vec3 center = pillarTopRel.add(0.0, ZoneConfig.LABEL_ABOVE_PILLAR, 0.0);
+		double scale = Math.max(1.0, center.length() / ZoneConfig.LABEL_FIXED_SIZE_DISTANCE);
+		int rgb = ZoneClientState.displayRgb(zone, frame.partialTick());
+		frame.billboardText(center, zone.name(), ZoneConfig.LABEL_HEIGHT * scale, 0xFF000000 | rgb);
 	}
 
 	private static void drawBeam(FxCanvas canvas, Vec3 rel, double distance, double height,

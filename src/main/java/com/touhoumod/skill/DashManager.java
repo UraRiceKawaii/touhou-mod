@@ -1,6 +1,7 @@
 package com.touhoumod.skill;
 
 import com.touhoumod.effect.ModEffects;
+import com.touhoumod.respawn.SpawnZones;
 import com.touhoumod.skill.fx.FxShapes;
 import com.touhoumod.skill.fx.ParticleFx;
 import net.fabricmc.fabric.api.entity.event.v1.ServerPlayerEvents;
@@ -167,7 +168,9 @@ public final class DashManager {
 		return reached;
 	}
 
+	/** 블록에 막히지 않고, 상대 팀 부활 지역에도 들어가지 않는지 (부활 지역 경계에서 멈춘다). */
 	private static boolean isFree(ServerPlayer player, AABB box, Vec3 direction, double distance) {
-		return player.level().noCollision(player, box.move(direction.scale(distance)));
+		AABB moved = box.move(direction.scale(distance));
+		return player.level().noCollision(player, moved) && !SpawnZones.blocks(player, moved);
 	}
 }

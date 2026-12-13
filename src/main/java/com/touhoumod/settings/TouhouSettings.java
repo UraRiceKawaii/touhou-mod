@@ -15,6 +15,7 @@ import net.minecraft.world.level.saveddata.SavedDataType;
  *   <li>clearWeather: 날씨 맑음 고정 (기본 켜짐)</li>
  *   <li>fixedDaytime: 낮(정오) 고정 (기본 켜짐)</li>
  *   <li>noCooldown: 쿨타임 0 모드 (기본 꺼짐). 모든 스킬 쿨타임과 궁극기 사용 조건을 무시한다.</li>
+ *   <li>xpLog: 게임이 끝나면 플레이어별 경험치 기록을 채팅에 보여 줌 (기본 켜짐, 테스트용)</li>
  * </ul>
  * 다른 코드는 static 메서드({@link #mobSpawn()} 등)로 읽는다. 서버가 없을 때(클라이언트 등)는 기본값.
  */
@@ -24,7 +25,8 @@ public final class TouhouSettings extends SavedData {
 		MOB_SPAWN("mobspawn", false),
 		WEATHER("weather", true),
 		DAYTIME("daytime", true),
-		NO_COOLDOWN("nocooldown", false);
+		NO_COOLDOWN("nocooldown", false),
+		XP_LOG("xplog", true);
 
 		private final String id;
 		private final boolean defaultValue;
@@ -47,13 +49,15 @@ public final class TouhouSettings extends SavedData {
 			Codec.BOOL.optionalFieldOf("mob_spawn", Key.MOB_SPAWN.defaultValue).forGetter(s -> s.mobSpawn),
 			Codec.BOOL.optionalFieldOf("clear_weather", Key.WEATHER.defaultValue).forGetter(s -> s.clearWeather),
 			Codec.BOOL.optionalFieldOf("fixed_daytime", Key.DAYTIME.defaultValue).forGetter(s -> s.fixedDaytime),
-			Codec.BOOL.optionalFieldOf("no_cooldown", Key.NO_COOLDOWN.defaultValue).forGetter(s -> s.noCooldown)
-	).apply(i, (mob, weather, day, noCd) -> {
+			Codec.BOOL.optionalFieldOf("no_cooldown", Key.NO_COOLDOWN.defaultValue).forGetter(s -> s.noCooldown),
+			Codec.BOOL.optionalFieldOf("xp_log", Key.XP_LOG.defaultValue).forGetter(s -> s.xpLog)
+	).apply(i, (mob, weather, day, noCd, xpLog) -> {
 		TouhouSettings s = new TouhouSettings();
 		s.mobSpawn = mob;
 		s.clearWeather = weather;
 		s.fixedDaytime = day;
 		s.noCooldown = noCd;
+		s.xpLog = xpLog;
 		return s;
 	}));
 
@@ -67,6 +71,7 @@ public final class TouhouSettings extends SavedData {
 	private boolean clearWeather = Key.WEATHER.defaultValue;
 	private boolean fixedDaytime = Key.DAYTIME.defaultValue;
 	private boolean noCooldown = Key.NO_COOLDOWN.defaultValue;
+	private boolean xpLog = Key.XP_LOG.defaultValue;
 
 	static void load(MinecraftServer server) {
 		current = server.overworld().getDataStorage().computeIfAbsent(TYPE);
@@ -86,6 +91,7 @@ public final class TouhouSettings extends SavedData {
 			case WEATHER -> s.clearWeather;
 			case DAYTIME -> s.fixedDaytime;
 			case NO_COOLDOWN -> s.noCooldown;
+			case XP_LOG -> s.xpLog;
 		};
 	}
 
@@ -99,6 +105,7 @@ public final class TouhouSettings extends SavedData {
 			case WEATHER -> current.clearWeather = value;
 			case DAYTIME -> current.fixedDaytime = value;
 			case NO_COOLDOWN -> current.noCooldown = value;
+			case XP_LOG -> current.xpLog = value;
 		}
 		current.setDirty();
 		WorldRules.apply(server, key);

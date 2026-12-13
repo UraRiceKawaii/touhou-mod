@@ -40,6 +40,11 @@
 	"message.touhoumod.spawn.list_line": "%s: %s, %s, %s (%s)",
 	"message.touhoumod.spawn.list_none": "%s: none (world spawn is used)",
 	"message.touhoumod.spawn.cleared": "Removed %s spawn points.",
+	"message.touhoumod.spawn.enemy_zone": "Enemy team spawn area",
+	"message.touhoumod.spawn.size": "Spawn area size: %s×%s",
+	"message.touhoumod.spawn.size_set": "Spawn area size set to %s×%s.",
+	"message.touhoumod.spawn.size_odd": "Spawn area size must be an odd number.",
+	"help.touhoumod.spawn_size": "Change spawn area (floor) size (odd, default 7)",
 
 	"command.touhoumod.lock.on": "Character change: locked",
 	"command.touhoumod.lock.off": "Character change: allowed",
@@ -118,5 +123,29 @@
 	"command.touhoumod.settings.mobspawn": "Natural mob spawning",
 	"command.touhoumod.settings.weather": "Clear weather lock",
 	"command.touhoumod.settings.daytime": "Daytime lock",
-	"command.touhoumod.settings.nocooldown": "No-cooldown mode"
+	"command.touhoumod.settings.nocooldown": "No-cooldown mode",
+	"command.touhoumod.settings.xplog": "End-of-match XP log",
+	"help.touhoumod.settings_xplog": "Toggle the XP log shown when a match ends",
+
+	"xp.touhoumod.stand": "Zone",
+	"xp.touhoumod.capture": "Capture",
+	"xp.touhoumod.kill": "Kill",
+	"xp.touhoumod.assist": "Assist",
+	"xp.touhoumod.comeback": "Comeback",
+	"hud.touhoumod.level_up": "LEVEL UP!",
+	"hud.touhoumod.level_up_sub": "Lv.%s  Attack +%s%%  Health +%s%%",
+
+	"tablist.touhoumod.no_team": "No team",
+	"tablist.touhoumod.col.name": "Name",
+	"tablist.touhoumod.col.character": "Character",
+	"tablist.touhoumod.col.level": "Lv",
+	"tablist.touhoumod.col.ultimate": "Ultimate",
+	"tablist.touhoumod.ult_ready": "READY!",
+
+	"xplog.touhoumod.header": "=== XP Log ===",
+	"xplog.touhoumod.empty": "No records",
+	"xplog.touhoumod.offline": "(left)",
+	"xplog.touhoumod.max_at": "max at %s",
+	"xplog.touhoumod.total": "total %s",
+	"xplog.touhoumod.discarded": "(discarded %s)"
 }

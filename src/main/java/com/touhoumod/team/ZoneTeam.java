@@ -57,6 +57,16 @@ public enum ZoneTeam implements StringRepresentable {
 		return id;
 	}
 
+	/** 스코어보드 팀 이름으로 찾는다 (점령전 팀이 아니면 null). 클라이언트 탭 목록에서도 쓴다. */
+	public static ZoneTeam byScoreboardName(String name) {
+		for (ZoneTeam team : values()) {
+			if (team.scoreboardName().equals(name)) {
+				return team;
+			}
+		}
+		return null;
+	}
+
 	/** 네트워크용 번호: 0 = 없음, 1 = 블루, 2 = 레드. */
 	public static byte toByte(ZoneTeam team) {
 		return team == null ? 0 : (byte) (team.ordinal() + 1);
