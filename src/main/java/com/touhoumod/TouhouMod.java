@@ -2,6 +2,9 @@ package com.touhoumod;
 
 import com.touhoumod.character.PlayerCharacterData;
 import com.touhoumod.command.TouhouCommand;
+import com.touhoumod.match.Match;
+import com.touhoumod.settings.WorldRules;
+import com.touhoumod.zone.ZoneCapture;
 import com.touhoumod.event.ModEvents;
 import com.touhoumod.item.ModItemGroups;
 import com.touhoumod.item.ModItems;
@@ -33,6 +36,9 @@ public class TouhouMod implements ModInitializer {
 		SkillTasks.register();
 		LegacyDisplayCleanup.register();
 		TouhouCommand.register();
+		ZoneCapture.register();
+		Match.register();
+		WorldRules.register();
 		LOGGER.info("TouhouMod initialized");
 	}
 

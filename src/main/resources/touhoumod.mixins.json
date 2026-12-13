@@ -8,9 +8,11 @@
 		"FoodDataMixin",
 		"GuardDamageMixin",
 		"LivingEntityMixin",
+		"NaturalSpawnerMixin",
 		"PlayerMixin",
 		"ServerPlayerMixin",
-		"ServerPlayerRegenMixin"
+		"ServerPlayerRegenMixin",
+		"ServerLevelMixin"
 	],
 	"injectors": {
 		"defaultRequire": 1

@@ -1,5 +1,7 @@
 package com.touhoumod.skill.fx;
 
+import net.minecraft.network.protocol.game.ClientboundSoundPacket;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.core.Holder;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.server.level.ServerLevel;
@@ -26,6 +28,17 @@ public record SoundFx(Holder<SoundEvent> sound, float volume, float pitch) {
 	public void play(ServerLevel level, Vec3 pos) {
 		if (sound != null) {
 			level.playSound(null, pos.x, pos.y, pos.z, sound, SoundSource.PLAYERS, volume, pitch);
+		}
+	}
+
+	/**
+	 * 이 플레이어에게만, 플레이어 위치에서 들리게 재생한다 (거리에 따라 작아지지 않음).
+	 * 알림처럼 범위 안 모두에게 같은 크기로 들려야 하는 소리에 쓴다.
+	 */
+	public void playTo(ServerPlayer player) {
+		if (sound != null) {
+			player.connection.send(new ClientboundSoundPacket(sound, SoundSource.PLAYERS, player.getX(), player.getEyeY(),
+					player.getZ(), volume, pitch, player.getRandom().nextLong()));
 		}
 	}
 }

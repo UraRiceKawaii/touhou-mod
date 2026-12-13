@@ -24,6 +24,8 @@ public final class ModNetworking {
 		PayloadTypeRegistry.clientboundPlay().register(BeamCastPayload.TYPE, BeamCastPayload.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(BladeCastPayload.TYPE, BladeCastPayload.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(FxCancelPayload.TYPE, FxCancelPayload.CODEC);
+		PayloadTypeRegistry.clientboundPlay().register(ZoneSyncPayload.TYPE, ZoneSyncPayload.CODEC);
+		PayloadTypeRegistry.clientboundPlay().register(MatchSyncPayload.TYPE, MatchSyncPayload.CODEC);
 	}
 
 	/** 렌더링 이펙트 하나에 붙이는 번호 (취소 패킷에서 같은 번호를 쓴다). */

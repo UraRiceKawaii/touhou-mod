@@ -11,7 +11,7 @@ import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 
-/** 크리에이티브 탭. 캐릭터 선택 아이템만 보여 준다 (스킬 아이템은 캐릭터를 골라야 얻을 수 있음). */
+/** 크리에이티브 탭. 캐릭터 선택 아이템과 점령전 아이템(팀 선택, 점령지 설치)을 보여 준다 (스킬 아이템은 캐릭터를 골라야 얻을 수 있음). */
 public final class ModItemGroups {
 	public static final ResourceKey<CreativeModeTab> CHARACTERS =
 			ResourceKey.create(Registries.CREATIVE_MODE_TAB, TouhouMod.id("characters"));
@@ -25,7 +25,10 @@ public final class ModItemGroups {
 				.icon(() -> ModItems.allSelectItems().isEmpty()
 						? new ItemStack(Items.NETHER_STAR)
 						: new ItemStack(ModItems.allSelectItems().getFirst()))
-				.displayItems((parameters, output) -> ModItems.allSelectItems().forEach(output::accept))
+				.displayItems((parameters, output) -> {
+					ModItems.allSelectItems().forEach(output::accept);
+					ModItems.zoneItems().forEach(output::accept);
+				})
 				.build());
 	}
 }

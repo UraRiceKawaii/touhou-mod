@@ -148,7 +148,7 @@ public final class DashTargeting {
 		AABB search = new AABB(from, to).inflate(1.0 + inflate);
 		Hit best = null;
 		for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, search,
-				e -> e != player && e.isAlive() && !e.isSpectator() && e.isPickable())) {
+				e -> SkillTargets.isValidTarget(e, player) && e.isPickable())) {
 			AABB box = e.getBoundingBox().inflate(e.getPickRadius() + inflate);
 			double entry;
 			if (box.contains(from)) {

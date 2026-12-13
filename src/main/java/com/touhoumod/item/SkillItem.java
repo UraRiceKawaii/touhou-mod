@@ -1,5 +1,7 @@
 package com.touhoumod.item;
 
+import com.touhoumod.settings.TouhouSettings;
+import com.touhoumod.zone.ZoneCapture;
 import com.touhoumod.character.CharacterDefinition;
 import com.touhoumod.effect.ModEffects;
 import com.touhoumod.skill.Skill;
@@ -57,7 +59,8 @@ public class SkillItem extends Item {
 	@Override
 	public InteractionResult use(Level level, Player player, InteractionHand hand) {
 		ItemStack stack = player.getItemInHand(hand);
-		if (player.getCooldowns().isOnCooldown(stack) || !canUseSkill(player)) {
+		boolean free = TouhouSettings.noCooldown(); // 쿨타임 0 모드: 쿨타임, 궁극기 게이지 등 사용 조건 무시
+		if (!canUseSkill(player) || (!free && (player.getCooldowns().isOnCooldown(stack) || !hasSkillResource(player)))) {
 			return InteractionResult.FAIL;
 		}
 		if (!(level instanceof ServerLevel serverLevel) || !(player instanceof ServerPlayer serverPlayer)) {
@@ -68,7 +71,8 @@ public class SkillItem extends Item {
 		if (!activated) {
 			return InteractionResult.FAIL;
 		}
-		int ticks = stats.cooldownTicks();
+		ZoneCapture.interrupt(serverPlayer); // 스킬, 궁극기를 쓰면 점령 시도에서 빠진다
+		int ticks = free ? 0 : stats.cooldownTicks();
 		if (ticks > 0) {
 			// 쿨타임은 아이템 종류 단위라 핫바 칸을 옮겨도 유지되고, 아이템 위에 자동 표시된다.
 			player.getCooldowns().addCooldown(stack, ticks);
@@ -77,11 +81,18 @@ public class SkillItem extends Item {
 	}
 
 	/**
-	 * 스킬을 쓸 수 있는 상태인지. 스킬 봉인 상태면 불가.
-	 * 궁극기 게이지 같은 추가 사용 조건은 여기에 더하면 된다.
+	 * 스킬을 쓸 수 있는 상태인지. 스킬 봉인 상태(시전 중 등)면 불가. 쿨타임 0 모드에서도 적용된다.
 	 */
 	protected boolean canUseSkill(Player player) {
 		return !player.hasEffect(ModEffects.SKILL_LOCK);
+	}
+
+	/**
+	 * 스킬을 쓰는 데 필요한 자원이 있는지 (궁극기 게이지 등). 지금은 항상 true.
+	 * 궁극기를 게이지 방식으로 바꿀 때 여기에 조건을 넣으면 된다. 쿨타임 0 모드에서는 이 검사를 건너뛴다.
+	 */
+	protected boolean hasSkillResource(Player player) {
+		return true;
 	}
 
 	/** 번들, 셜커 상자 등 아이템 보관 아이템에 넣을 수 없게 한다. */

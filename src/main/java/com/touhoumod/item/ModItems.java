@@ -3,6 +3,7 @@ package com.touhoumod.item;
 import com.touhoumod.TouhouMod;
 import com.touhoumod.character.CharacterDefinition;
 import com.touhoumod.character.Characters;
+import com.touhoumod.team.ZoneTeam;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
@@ -25,11 +26,20 @@ public final class ModItems {
 
 	private static final List<SkillItem> SKILL_ITEMS = new ArrayList<>();
 	private static final List<CharacterSelectItem> SELECT_ITEMS = new ArrayList<>();
+	/** 점령전 아이템 (팀 선택 2개, 점령지 설치, 게임 시작). */
+	private static final List<Item> ZONE_ITEMS = new ArrayList<>();
 
 	private ModItems() {
 	}
 
 	public static void register() {
+		for (ZoneTeam team : ZoneTeam.values()) {
+			ZONE_ITEMS.add(register(team.id() + "_team_select", props -> new TeamSelectItem(props, team),
+					new Item.Properties().stacksTo(1)));
+		}
+		ZONE_ITEMS.add(register("capture_zone", ZonePlaceItem::new, new Item.Properties().stacksTo(1)));
+		ZONE_ITEMS.add(register("match_start", MatchStartItem::new, new Item.Properties().stacksTo(1)));
+
 		for (CharacterDefinition character : Characters.all()) {
 			CharacterSelectItem selectItem = register(character.id().getPath(),
 					props -> new CharacterSelectItem(props, character), new Item.Properties().stacksTo(1));
@@ -57,6 +67,10 @@ public final class ModItems {
 
 	public static List<SkillItem> allSkillItems() {
 		return Collections.unmodifiableList(SKILL_ITEMS);
+	}
+
+	public static List<Item> zoneItems() {
+		return Collections.unmodifiableList(ZONE_ITEMS);
 	}
 
 	public static List<CharacterSelectItem> allSelectItems() {
