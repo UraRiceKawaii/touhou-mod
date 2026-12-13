@@ -66,7 +66,53 @@ public final class SkillTargets {
 		return true;
 	}
 
-	private static boolean isValidTarget(LivingEntity e, Entity exclude) {
+	/**
+	 * 원기둥 안의 생명체 (exclude 제외). 원기둥은 start에서 axis 방향으로 length만큼 뻗고, 양 끝은 평평하다.
+	 * 대상 히트박스가 원기둥에 조금이라도 닿으면 맞는다.
+	 *
+	 * @param start  원기둥 한쪽 끝면의 중심
+	 * @param axis   원기둥 방향 (단위 벡터, 위아래 포함 아무 방향)
+	 * @param radius 반경 (지름의 절반)
+	 */
+	public static List<LivingEntity> inCylinder(ServerLevel level, Entity exclude, Vec3 start, Vec3 axis,
+			double radius, double length) {
+		Vec3 end = start.add(axis.scale(length));
+		AABB broad = new AABB(start, end).inflate(radius);
+		return level.getEntitiesOfClass(LivingEntity.class, broad,
+				e -> isValidTarget(e, exclude) && touchesCylinder(e.getBoundingBox(), start, axis, radius, length));
+	}
+
+	/**
+	 * 히트박스가 원기둥에 닿는지. 먼저 히트박스가 원기둥 길이 구간(양 끝면 사이)에 걸치는지 보고,
+	 * 걸치는 구간 안에서 원기둥 중심축과 히트박스 사이 가장 가까운 거리가 반경 이하인지 본다.
+	 * (축 위의 점에서 상자까지 거리는 볼록 함수라 삼분 탐색으로 최솟값을 찾는다.)
+	 */
+	private static boolean touchesCylinder(AABB box, Vec3 start, Vec3 axis, double radius, double length) {
+		Vec3 center = box.getCenter();
+		double ex = (box.maxX - box.minX) / 2.0;
+		double ey = (box.maxY - box.minY) / 2.0;
+		double ez = (box.maxZ - box.minZ) / 2.0;
+		double along = center.subtract(start).dot(axis);
+		double extent = ex * Math.abs(axis.x) + ey * Math.abs(axis.y) + ez * Math.abs(axis.z);
+		double lo = Math.max(0.0, along - extent);
+		double hi = Math.min(length, along + extent);
+		if (lo > hi) {
+			return false; // 원기둥 앞이나 뒤에 있음
+		}
+		for (int i = 0; i < 40 && hi - lo > 1.0E-4; i++) {
+			double m1 = lo + (hi - lo) / 3.0;
+			double m2 = hi - (hi - lo) / 3.0;
+			if (box.distanceToSqr(start.add(axis.scale(m1))) <= box.distanceToSqr(start.add(axis.scale(m2)))) {
+				hi = m2;
+			} else {
+				lo = m1;
+			}
+		}
+		return box.distanceToSqr(start.add(axis.scale((lo + hi) / 2.0))) <= radius * radius;
+	}
+
+	/** 스킬이 맞힐 수 있는 대상인지 (살아 있음, 관전자 아님, 시전자 아님). */
+	public static boolean isValidTarget(LivingEntity e, Entity exclude) {
 		return e != exclude && e.isAlive() && !e.isSpectator();
 	}
 

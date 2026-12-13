@@ -142,4 +142,24 @@ public final class FxShapes {
 		level.sendParticles(new TrailParticleOption(to, color, duration), far, true,
 				from.x, from.y, from.z, 1, 0.0, 0.0, 0.0, 0.0);
 	}
+
+	/** 두 색(0xRRGGBB) 사이를 t(0~1) 비율로 섞는다. 0 = from, 1 = to. */
+	public static int lerpColor(int from, int to, double t) {
+		t = Math.max(0.0, Math.min(1.0, t));
+		int r = (int) Math.round(((from >> 16) & 0xFF) + (((to >> 16) & 0xFF) - ((from >> 16) & 0xFF)) * t);
+		int g = (int) Math.round(((from >> 8) & 0xFF) + (((to >> 8) & 0xFF) - ((from >> 8) & 0xFF)) * t);
+		int b = (int) Math.round((from & 0xFF) + ((to & 0xFF) - (from & 0xFF)) * t);
+		return (r << 16) | (g << 8) | b;
+	}
+
+	/**
+	 * 방향 forward에 수직인 평면의 오른쪽, 위쪽 단위 벡터 [right, up].
+	 * forward를 바라보는 사람 기준이며, 거의 수직(위나 아래)을 볼 때도 안전하게 계산된다.
+	 */
+	public static Vec3[] perpendicularBasis(Vec3 forward) {
+		Vec3 worldUp = Math.abs(forward.y) > 0.999 ? new Vec3(0.0, 0.0, 1.0) : new Vec3(0.0, 1.0, 0.0);
+		Vec3 right = forward.cross(worldUp).normalize();
+		Vec3 up = right.cross(forward).normalize();
+		return new Vec3[]{right, up};
+	}
 }

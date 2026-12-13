@@ -10,6 +10,10 @@
 	"item.touhoumod.youmu_hakurouken": "Hakurouken",
 	"item.touhoumod.youmu_joubutsu": "Joubutsu Tokudatsu Zan",
 
+	"item.touhoumod.marisa": "Marisa Kirisame",
+	"item.touhoumod.marisa_magic_missile": "Magic Missile",
+	"item.touhoumod.marisa_master_spark": "Master Spark",
+
 	"effect.touhoumod.rooted": "Rooted",
 	"effect.touhoumod.guard": "Guard",
 	"effect.touhoumod.skill_lock": "Skill Lock",

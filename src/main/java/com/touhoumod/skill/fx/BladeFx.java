@@ -179,11 +179,7 @@ public final class BladeFx {
 	}
 
 	private static int lerpColor(int from, int to, double t) {
-		t = Math.max(0.0, Math.min(1.0, t));
-		int r = (int) Math.round(((from >> 16) & 0xFF) + (((to >> 16) & 0xFF) - ((from >> 16) & 0xFF)) * t);
-		int g = (int) Math.round(((from >> 8) & 0xFF) + (((to >> 8) & 0xFF) - ((from >> 8) & 0xFF)) * t);
-		int b = (int) Math.round((from & 0xFF) + ((to & 0xFF) - (from & 0xFF)) * t);
-		return (r << 16) | (g << 8) | b;
+		return FxShapes.lerpColor(from, to, t);
 	}
 
 	private static Vec3 toWorld(Vec3 origin, Vec3 forward, double right, double up, double ahead) {

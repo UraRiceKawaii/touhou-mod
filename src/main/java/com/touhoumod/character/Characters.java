@@ -1,5 +1,6 @@
 package com.touhoumod.character;
 
+import com.touhoumod.character.roster.Marisa;
 import com.touhoumod.character.roster.TestCharacter;
 import com.touhoumod.character.roster.Youmu;
 import net.minecraft.resources.Identifier;
@@ -21,6 +22,7 @@ public final class Characters {
 
 	public static final CharacterDefinition TEST_CHARACTER = register(TestCharacter.create());
 	public static final CharacterDefinition YOUMU = register(Youmu.create());
+	public static final CharacterDefinition MARISA = register(Marisa.create());
 
 	private Characters() {
 	}

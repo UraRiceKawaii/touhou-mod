@@ -10,6 +10,10 @@
 	"item.touhoumod.youmu_hakurouken": "백루검",
 	"item.touhoumod.youmu_joubutsu": "성불득탈참",
 
+	"item.touhoumod.marisa": "키리사메 마리사",
+	"item.touhoumod.marisa_magic_missile": "매직 미사일",
+	"item.touhoumod.marisa_master_spark": "마스터 스파크",
+
 	"effect.touhoumod.rooted": "고정됨",
 	"effect.touhoumod.guard": "방어 자세",
 	"effect.touhoumod.skill_lock": "스킬 봉인",
