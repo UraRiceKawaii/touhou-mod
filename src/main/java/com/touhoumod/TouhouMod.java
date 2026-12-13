@@ -5,6 +5,7 @@ import com.touhoumod.command.TouhouCommand;
 import com.touhoumod.event.ModEvents;
 import com.touhoumod.item.ModItemGroups;
 import com.touhoumod.item.ModItems;
+import com.touhoumod.network.ModNetworking;
 import com.touhoumod.skill.DashManager;
 import com.touhoumod.skill.SkillTasks;
 import com.touhoumod.skill.fx.LegacyDisplayCleanup;
@@ -22,6 +23,7 @@ public class TouhouMod implements ModInitializer {
 	@Override
 	public void onInitialize() {
 		ModEffects.register();
+		ModNetworking.register();
 		PlayerCharacterData.init();
 		ModItems.register();
 		ModItemGroups.register();

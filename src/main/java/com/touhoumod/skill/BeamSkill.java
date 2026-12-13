@@ -1,9 +1,12 @@
 package com.touhoumod.skill;
 
 import com.touhoumod.effect.ModEffects;
-import com.touhoumod.skill.fx.BeamFx;
+import com.touhoumod.network.BeamCastPayload;
+import com.touhoumod.network.FxCancelPayload;
+import com.touhoumod.network.ModNetworking;
+import com.touhoumod.skill.fx.BeamVisual;
 import com.touhoumod.skill.fx.FxShapes;
-import com.touhoumod.skill.fx.MagicCircleFx;
+import com.touhoumod.skill.fx.FxVisual;
 import com.touhoumod.skill.fx.ParticleFx;
 import com.touhoumod.skill.fx.SoundFx;
 import com.touhoumod.util.Ticks;
@@ -17,44 +20,52 @@ import net.minecraft.world.phys.Vec3;
 import java.util.UUID;
 
 /**
- * 원기둥 레이저: 시전(마법진 충전, 사용자 고정됨 + 스킬 봉인) → 마법진에서 레이저 발사.
+ * 원기둥 빔: 시전(마법진 충전, 사용자 고정됨 + 스킬 봉인) → 마법진에서 빔 발사.
  *
  * <ul>
- *   <li>1단계: 사용한 순간 바라보는 방향(위아래 포함)을 고정한다. 눈 위치에서 gap만큼 앞에 그 방향을 정면으로
- *       마주 보는 원형 마법진이 시전 시간 동안 점점 완성된다. 데미지 없음.</li>
- *   <li>2단계: 마법진 중심에서 고정된 방향으로 원기둥 범위 안의 대상에게 발사 순간 한 번 데미지.
+ *   <li>1단계: 사용한 순간 바라보는 방향(위아래 포함)을 고정한다. 눈 위치에서 circleGap만큼 앞에 그 방향을 정면으로
+ *       마주 보는 마법진이 생긴다. 데미지 없음.</li>
+ *   <li>2단계: 고정된 방향으로 원기둥 범위 안의 대상에게 발사 순간 한 번 데미지.
  *       블록을 뚫고 지나가고, 같은 대상은 한 번만 맞으며, 나 자신은 제외.</li>
  * </ul>
- * 판정은 서버가 원기둥으로 하고({@link SkillTargets#inCylinder}), 파티클은 보이기만 한다.
- * 시전 중 사용자가 죽거나 나가면 취소된다.
+ *
+ * <p>판정과 모습은 따로 정한다. 판정 원기둥은 눈 위치에서 hitGap만큼 앞에서 시작해 length만큼 뻗고,
+ * 빔 모습은 마법진(circleGap)에서 시작해 판정과 같은 지점에서 끝난다.
+ * 모습은 클라이언트가 직접 그린다: 서버는 시전 시작 때 주변 플레이어에게 작은 패킷({@link BeamCastPayload}) 하나만 보내고,
+ * 모습 설정은 {@link BeamVisual}에 있다. 시전 중 사용자가 죽거나 나가면 취소 패킷을 보내 마법진을 지운다.
  */
 public class BeamSkill implements Skill {
 	/**
-	 * 레이저 판정 크기와 시간 설정.
+	 * 빔 판정 크기와 시간 설정.
 	 *
 	 * @param chargeSeconds  시전 시간(초). 이 동안 사용자는 고정됨 + 스킬 봉인, 마법진이 그려진다
-	 * @param gap            눈 위치에서 마법진(레이저 시작면)까지의 거리 (블록)
-	 * @param diameter       원기둥 지름 (마법진 지름과 같다)
-	 * @param length         원기둥 길이 (블록)
-	 * @param visibleSeconds 레이저 모습이 보이는 시간(초). 판정과는 관계없다
+	 * @param hitGap         눈 위치에서 판정 원기둥 시작면까지의 거리 (블록)
+	 * @param circleGap      눈 위치에서 마법진(빔 모습 시작면)까지의 거리 (블록)
+	 * @param diameter       원기둥 지름 (모습도 이 굵기로 그려진다)
+	 * @param length         판정 원기둥 길이 (블록). 빔 모습은 판정과 같은 지점에서 끝난다
+	 * @param visibleSeconds 빔 모습이 보이는 시간(초, 줄어들며 사라지는 시간 포함). 판정과는 관계없다
 	 */
-	public record Shape(double chargeSeconds, double gap, double diameter, double length, double visibleSeconds) {
+	public record Shape(double chargeSeconds, double hitGap, double circleGap, double diameter, double length,
+			double visibleSeconds) {
 		double radius() {
 			return diameter / 2.0;
+		}
+
+		/** 빔 모습 길이 = 판정 끝 지점까지. */
+		double visualLength() {
+			return Math.max(0.0, hitGap + length - circleGap);
 		}
 	}
 
 	/**
-	 * 레이저 이펙트 설정.
+	 * 빔 이펙트 설정.
 	 *
-	 * @param circle      시전 중 그려지는 마법진
-	 * @param beam        발사된 레이저 모습
-	 * @param charge      시전 중 마법진 중심으로 모여드는 입자 (density = 틱당 개수, 소수 가능)
+	 * @param visual      클라이언트가 그리는 빔과 마법진 모습
+	 * @param charge      시전 중 마법진 중심으로 모여드는 입자 (density = 틱당 개수, 소수 가능). 서버가 파티클로 보낸다
 	 * @param chargeSound 시전 시작 (충전) 소리
 	 * @param fireSound   발사 소리
 	 */
-	public record Effects(MagicCircleFx circle, BeamFx beam, ParticleFx charge, SoundFx chargeSound,
-			SoundFx fireSound) {
+	public record Effects(BeamVisual visual, ParticleFx charge, SoundFx chargeSound, SoundFx fireSound) {
 	}
 
 	private final Shape shape;
@@ -63,6 +74,7 @@ public class BeamSkill implements Skill {
 	public BeamSkill(Shape shape, Effects effects) {
 		this.shape = shape;
 		this.effects = effects;
+		FxVisual.register(effects.visual());
 	}
 
 	@Override
@@ -71,35 +83,44 @@ public class BeamSkill implements Skill {
 		DashManager.stop(player);
 
 		Vec3 direction = player.getLookAngle().normalize();
-		Vec3 center = player.getEyePosition().add(direction.scale(shape.gap()));
+		Vec3 eye = player.getEyePosition();
+		Vec3 hitStart = eye.add(direction.scale(shape.hitGap()));
+		Vec3 circleCenter = eye.add(direction.scale(shape.circleGap()));
 
 		ModEffects.apply(player, ModEffects.ROOTED, shape.chargeSeconds());
 		ModEffects.apply(player, ModEffects.SKILL_LOCK, shape.chargeSeconds());
-		effects.chargeSound().play(context.level(), center);
+		effects.chargeSound().play(context.level(), circleCenter);
 
-		BeamTask task = new BeamTask(context, player.getUUID(), direction, center);
-		if (!task.tick(context.level().getServer())) { // 사용한 바로 그 틱부터 마법진이 보이게
+		BeamTask task = new BeamTask(context, player.getUUID(), direction, hitStart, circleCenter);
+		ModNetworking.sendAround(context.level(), circleCenter, new BeamCastPayload(task.castId, player.getId(),
+				effects.visual().id(), circleCenter, direction, (float) shape.radius(), (float) shape.visualLength(),
+				task.chargeTicks, Ticks.fromSecondsAtLeastOne(shape.visibleSeconds())));
+		if (!task.tick(context.level().getServer())) { // 사용한 바로 그 틱부터 시작
 			SkillTasks.add(task);
 		}
 		return true;
 	}
 
 	private final class BeamTask implements SkillTasks.Task {
+		private final int castId = ModNetworking.nextCastId();
 		private final SkillContext context;
 		private final UUID ownerId;
 		private final ServerLevel level;
 		private final Vec3 direction;
-		/** 마법진 중심 = 레이저 시작면 중심 */
-		private final Vec3 center;
+		/** 판정 원기둥 시작면 중심 */
+		private final Vec3 hitStart;
+		/** 마법진 중심 (모습, 충전 입자 기준) */
+		private final Vec3 circleCenter;
 		private final int chargeTicks;
 		private int age;
 
-		BeamTask(SkillContext context, UUID ownerId, Vec3 direction, Vec3 center) {
+		BeamTask(SkillContext context, UUID ownerId, Vec3 direction, Vec3 hitStart, Vec3 circleCenter) {
 			this.context = context;
 			this.ownerId = ownerId;
 			this.level = context.level();
 			this.direction = direction;
-			this.center = center;
+			this.hitStart = hitStart;
+			this.circleCenter = circleCenter;
 			this.chargeTicks = Ticks.fromSecondsAtLeastOne(shape.chargeSeconds());
 		}
 
@@ -107,10 +128,11 @@ public class BeamSkill implements Skill {
 		public boolean tick(MinecraftServer server) {
 			ServerPlayer owner = server.getPlayerList().getPlayer(ownerId);
 			if (owner == null || !owner.isAlive() || owner.level() != level) {
-				return true; // 사용자가 죽거나 나가면 취소 (그려진 마법진은 수명이 끝나면 사라짐)
+				cancel();
+				return true;
 			}
 			if (age < chargeTicks) {
-				chargeTick();
+				spawnCharge();
 				age++;
 				return false;
 			}
@@ -118,12 +140,10 @@ public class BeamSkill implements Skill {
 			return true;
 		}
 
-		/** 1단계: 이번 틱에 새로 드러난 마법진 부분만 보낸다. 수명은 발사 순간까지. */
-		private void chargeTick() {
-			double revealFrom = age == 0 ? -1.0 : age / (double) chargeTicks;
-			double revealTo = (age + 1) / (double) chargeTicks;
-			effects.circle().draw(level, center, direction, revealFrom, revealTo, chargeTicks - age);
-			spawnCharge();
+		/** 시전 중 사용자가 죽거나 나가거나 서버가 꺼지면: 클라이언트의 마법진을 지운다. */
+		@Override
+		public void cancel() {
+			ModNetworking.sendAround(level, circleCenter, new FxCancelPayload(castId));
 		}
 
 		/** 마법진 둘레 바깥에서 중심으로 빨려 들어오는 입자. */
@@ -138,20 +158,17 @@ public class BeamSkill implements Skill {
 			for (int i = 0; i < count; i++) {
 				double angle = random.nextDouble() * Math.PI * 2.0;
 				double r = shape.radius() * (1.1 + random.nextDouble() * 0.4);
-				Vec3 start = center.add(basis[0].scale(Math.cos(angle) * r)).add(basis[1].scale(Math.sin(angle) * r))
+				Vec3 start = circleCenter.add(basis[0].scale(Math.cos(angle) * r)).add(basis[1].scale(Math.sin(angle) * r))
 						.add(direction.scale((random.nextDouble() - 0.5) * 1.5));
-				FxShapes.moving(level, fx, start, center.subtract(start).scale(1.0 / 12.0));
+				FxShapes.moving(level, fx, start, circleCenter.subtract(start).scale(1.0 / 12.0));
 			}
 		}
 
-		/** 2단계: 발사. 원기둥 안의 대상에게 한 번씩 데미지, 레이저 모습을 정해진 시간 동안 보여 준다. */
+		/** 2단계: 발사. 판정 원기둥 안의 대상에게 한 번씩 데미지. 빔 모습은 클라이언트가 같은 시점에 그린다. */
 		private void fire() {
-			effects.fireSound().play(level, center);
-			effects.beam().draw(level, center, direction, shape.radius(), shape.length(),
-					Ticks.fromSecondsAtLeastOne(shape.visibleSeconds()));
-
+			effects.fireSound().play(level, circleCenter);
 			float damage = context.skillDamage();
-			for (LivingEntity target : SkillTargets.inCylinder(level, context.player(), center, direction,
+			for (LivingEntity target : SkillTargets.inCylinder(level, context.player(), hitStart, direction,
 					shape.radius(), shape.length())) {
 				SkillTargets.hurt(context, target, damage);
 			}

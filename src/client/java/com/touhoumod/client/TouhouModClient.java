@@ -1,10 +1,11 @@
 package com.touhoumod.client;
 
+import com.touhoumod.client.fx.ClientFx;
 import net.fabricmc.api.ClientModInitializer;
 
 public class TouhouModClient implements ClientModInitializer {
 	@Override
 	public void onInitializeClient() {
-		// This entrypoint is suitable for setting up client-specific logic, such as rendering.
+		ClientFx.register();
 	}
 }

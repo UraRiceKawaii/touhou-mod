@@ -1,0 +1,17 @@
+package com.touhoumod.client.render;
+
+import net.minecraft.world.phys.Vec3;
+
+import java.util.function.Consumer;
+
+/** 한 프레임을 그릴 때 이펙트에 넘겨주는 정보. 구현은 {@link FxRender}에 있다. */
+public interface FxFrame {
+	/** 카메라 월드 위치. 이펙트는 (월드 위치 - 카메라 위치)를 {@link FxCanvas}에 넘긴다. */
+	Vec3 camera();
+
+	/** 지난 틱에서 다음 틱까지 진행된 비율 (0~1). 움직임을 프레임 단위로 부드럽게 할 때 쓴다. */
+	float partialTick();
+
+	/** painter가 이 프레임에 layer 방식으로 그린다. painter 안의 그리기는 순서대로 그려진다. */
+	void draw(FxLayer layer, Consumer<FxCanvas> painter);
+}
