@@ -1,0 +1,290 @@
+package com.touhoumod.client.cutscene;
+
+import com.touhoumod.network.CutscenePayload;
+import com.touhoumod.skill.fx.Cutscene;
+import com.touhoumod.skill.fx.FxVisual;
+import com.touhoumod.util.Ticks;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.network.chat.Component;
+import net.minecraft.util.Mth;
+import net.minecraft.world.phys.Vec3;
+
+import java.util.List;
+
+/**
+ * 시전자 화면의 궁극기 카메라 연출 진행. 서버가 시전자에게만 보낸 {@link CutscenePayload}로 시작한다.
+ *
+ * <p>카메라 믹스인이 매 프레임 {@link #cameraPose}와 {@link #fov}를 불러 카메라 위치, 방향, 시야각을 덮어쓴다.
+ * 시간은 스킬 이펙트({@code ClientFx})와 같은 기준(패킷을 받은 게임 시간 + 프레임 보간)이라,
+ * 1인칭으로 돌아오는 순간과 빔/검기가 발사되는 모습이 같은 프레임에 맞춰진다.
+ *
+ * <ul>
+ *   <li>키프레임 사이: 속도가 끊기지 않는 곡선(에르미트 보간, 가운데 키프레임 접선은 앞뒤 키프레임으로 정함).</li>
+ *   <li>블록 충돌: 시전자 눈에서 카메라까지 막히면 카메라를 눈 쪽으로 당긴다 (가까워질 때는 바로, 멀어질 때는 부드럽게).</li>
+ *   <li>발사 순간(시전 시간 끝): 무조건 1인칭으로 돌아오고, 남은 화면 흔들림만 1인칭 시야에 더한다.</li>
+ *   <li>시전 취소(같은 castId의 취소 패킷), 시전자 사망, 월드 변경, 접속 끊김: 즉시 끝난다.</li>
+ * </ul>
+ */
+public final class CutsceneDirector {
+	/** 1인칭 키프레임이 바라보는 지점까지의 거리 (블록). */
+	private static final double FIRST_PERSON_LOOK_DISTANCE = 6.0;
+
+	/** 카메라 위치(null이면 1인칭 그대로)와 방향 (도). */
+	public record CameraPose(Vec3 position, float yaw, float pitch) {
+	}
+
+	/** HUD가 그릴 정보. */
+	public record HudState(double age, int durationTicks, Component title) {
+	}
+
+	/**
+	 * 진행 중인 연출.
+	 *
+	 * @param ticksPerSecond 연출 정의의 1초가 실제로 몇 틱인지 (시전 시간에 맞춰 늘이거나 줄인 비율)
+	 * @param endTicks       흔들림까지 끝나는 시간 (틱)
+	 */
+	private record Active(Cutscene cutscene, int castId, ClientLevel level, int playerId, long startTime,
+			int durationTicks, double ticksPerSecond, double endTicks, Vec3 origin, Vec3 right, Vec3 forward,
+			Vec3 eye, Vec3 look, Component title) {
+		Vec3 local(Cutscene.Point p) {
+			return origin.add(right.scale(p.right())).add(0.0, p.up(), 0.0).add(forward.scale(p.forward()));
+		}
+	}
+
+	private static Active active;
+	private static final CameraCollision COLLISION = new CameraCollision();
+	/** 마지막 카메라 계산 때의 프레임 보간 값 (같은 프레임의 손, HUD, 이펙트 판단에 쓴다). */
+	private static float lastPartialTick;
+
+	private CutsceneDirector() {
+	}
+
+	public static void register() {
+		ClientPlayNetworking.registerGlobalReceiver(CutscenePayload.TYPE,
+				(payload, context) -> start(context.client(), payload));
+		ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> client.execute(() -> active = null));
+	}
+
+	private static void start(Minecraft client, CutscenePayload payload) {
+		Cutscene cutscene = FxVisual.get(payload.cutscene(), Cutscene.class);
+		LocalPlayer player = client.player;
+		ClientLevel level = client.level;
+		if (cutscene == null || player == null || level == null || payload.chargeTicks() <= 0) {
+			return;
+		}
+		Vec3 direction = payload.direction();
+		Vec3 forward = new Vec3(direction.x, 0.0, direction.z);
+		if (forward.lengthSqr() < 1.0E-6) { // 바로 위나 아래로 쓴 경우: 몸이 보는 수평 방향
+			float yawRad = player.getYRot() * Mth.DEG_TO_RAD;
+			forward = new Vec3(-Mth.sin(yawRad), 0.0, Mth.cos(yawRad));
+		}
+		forward = forward.normalize();
+		Vec3 right = new Vec3(-forward.z, 0.0, forward.x);
+
+		double length = cutscene.length();
+		double ticksPerSecond = length > 1.0E-6 ? payload.chargeTicks() / length : Ticks.PER_SECOND;
+		double endTicks = payload.chargeTicks();
+		for (Cutscene.Shake shake : cutscene.shakes()) {
+			endTicks = Math.max(endTicks, shake.time() * ticksPerSecond + shake.seconds() * Ticks.PER_SECOND);
+		}
+
+		active = new Active(cutscene, payload.castId(), level, player.getId(), level.getGameTime(),
+				payload.chargeTicks(), ticksPerSecond, endTicks, player.position(), right, forward,
+				player.getEyePosition(), player.getViewVector(1f).normalize(),
+				Component.translatable(payload.titleKey()));
+		COLLISION.reset();
+	}
+
+	/** 시전 취소 패킷: 같은 시전의 연출이면 바로 끝낸다. */
+	public static void cancel(int castId) {
+		if (active != null && active.castId() == castId) {
+			active = null;
+		}
+	}
+
+	/** 지금 카메라 연출 중인지 (1인칭으로 돌아온 뒤 흔들림만 남은 동안은 false). */
+	public static boolean isCinematic() {
+		Active a = current();
+		return a != null && age(a, lastPartialTick) < a.durationTicks();
+	}
+
+	/** 연출 중이면 HUD 정보, 아니면 null. */
+	public static HudState hud(float partialTick) {
+		Active a = current();
+		if (a == null) {
+			return null;
+		}
+		double age = age(a, partialTick);
+		return age < a.durationTicks() ? new HudState(age, a.durationTicks(), a.title()) : null;
+	}
+
+	/**
+	 * 카메라 믹스인이 매 프레임 바닐라 카메라 계산 뒤에 부른다.
+	 *
+	 * @param yaw   바닐라가 정한 카메라 방향 (흔들림만 더할 때 기준)
+	 * @param pitch 〃
+	 * @return 덮어쓸 카메라, 연출이 없으면 null
+	 */
+	public static CameraPose cameraPose(float partialTick, float yaw, float pitch) {
+		lastPartialTick = partialTick;
+		Active a = current();
+		if (a == null) {
+			return null;
+		}
+		double age = age(a, partialTick);
+		if (age >= a.endTicks()) {
+			active = null;
+			return null;
+		}
+		float shakeYaw = shake(a, age, 0.0);
+		float shakePitch = shake(a, age, 1.7);
+		if (age >= a.durationTicks()) { // 발사 뒤: 1인칭에 흔들림만
+			return new CameraPose(null, yaw + shakeYaw, pitch + shakePitch);
+		}
+
+		double[] s = sample(a, age / a.ticksPerSecond(), 0.0);
+		Vec3 desired = new Vec3(s[0], s[1], s[2]);
+		Vec3 lookAt = new Vec3(s[3], s[4], s[5]);
+		Vec3 camera = COLLISION.resolve(a.level(), Minecraft.getInstance().player, a.eye(), desired, age);
+
+		Vec3 dir = lookAt.subtract(camera);
+		double horizontal = Math.sqrt(dir.x * dir.x + dir.z * dir.z);
+		if (horizontal > 1.0E-6 || Math.abs(dir.y) > 1.0E-6) {
+			yaw = (float) (Mth.atan2(dir.z, dir.x) * Mth.RAD_TO_DEG) - 90.0f;
+			pitch = (float) -(Mth.atan2(dir.y, horizontal) * Mth.RAD_TO_DEG);
+		}
+		return new CameraPose(camera, yaw + shakeYaw, Mth.clamp(pitch + shakePitch, -90.0f, 90.0f));
+	}
+
+	/** 카메라 믹스인이 바닐라 시야각 계산 뒤에 부른다. 연출 중이 아니면 바닐라 값 그대로. */
+	public static float fov(float partialTick, float vanillaFov) {
+		Active a = current();
+		if (a == null) {
+			return vanillaFov;
+		}
+		double age = age(a, partialTick);
+		if (age >= a.durationTicks()) {
+			return vanillaFov;
+		}
+		return (float) sample(a, age / a.ticksPerSecond(), vanillaFov)[6];
+	}
+
+	/** 유효한 연출 (시전자가 죽었거나 월드가 바뀌었으면 끝낸다). */
+	private static Active current() {
+		Active a = active;
+		if (a == null) {
+			return null;
+		}
+		Minecraft client = Minecraft.getInstance();
+		LocalPlayer player = client.player;
+		if (player == null || client.level != a.level() || player.getId() != a.playerId()
+				|| player.isDeadOrDying() || player.isRemoved() || client.getCameraEntity() != player) {
+			active = null;
+			return null;
+		}
+		return a;
+	}
+
+	private static double age(Active a, float partialTick) {
+		return (a.level().getGameTime() - a.startTime()) + partialTick;
+	}
+
+	// ===================== 키프레임 보간 =====================
+
+	/** 키프레임 하나의 값: 카메라 xyz, 바라볼 지점 xyz, 시야각. */
+	private static double[] values(Active a, Cutscene.Shot shot, double playerFov) {
+		Vec3 camera;
+		Vec3 lookAt;
+		if (shot.firstPerson()) {
+			camera = a.eye();
+			lookAt = a.eye().add(a.look().scale(FIRST_PERSON_LOOK_DISTANCE));
+		} else {
+			camera = a.local(shot.camera());
+			lookAt = a.local(shot.lookAt());
+		}
+		double fov = shot.firstPerson() || shot.fov() <= 0.0 ? playerFov : shot.fov();
+		return new double[] {camera.x, camera.y, camera.z, lookAt.x, lookAt.y, lookAt.z, fov};
+	}
+
+	/**
+	 * time(초, 연출 정의 기준)의 값. 키프레임 사이를 에르미트 곡선으로 잇는다.
+	 * 첫, 마지막 키프레임에서는 속도 0 (천천히 출발, 천천히 멈춤), 가운데 키프레임에서는 앞뒤 키프레임 방향으로 지나간다.
+	 */
+	private static double[] sample(Active a, double time, double playerFov) {
+		List<Cutscene.Shot> shots = a.cutscene().shots();
+		int n = shots.size();
+		if (n == 1 || time <= shots.getFirst().time()) {
+			return values(a, shots.getFirst(), playerFov);
+		}
+		if (time >= shots.getLast().time()) {
+			return values(a, shots.getLast(), playerFov);
+		}
+		int i = 0;
+		while (i < n - 2 && time >= shots.get(i + 1).time()) {
+			i++;
+		}
+		double t0 = shots.get(i).time();
+		double t1 = shots.get(i + 1).time();
+		double h = t1 - t0;
+		if (h <= 1.0E-9) {
+			return values(a, shots.get(i + 1), playerFov);
+		}
+		double[] p0 = values(a, shots.get(i), playerFov);
+		double[] p1 = values(a, shots.get(i + 1), playerFov);
+		double[] m0 = tangent(a, shots, i, playerFov);
+		double[] m1 = tangent(a, shots, i + 1, playerFov);
+
+		double u = (time - t0) / h;
+		double u2 = u * u;
+		double u3 = u2 * u;
+		double h00 = 2 * u3 - 3 * u2 + 1;
+		double h10 = u3 - 2 * u2 + u;
+		double h01 = -2 * u3 + 3 * u2;
+		double h11 = u3 - u2;
+		double[] out = new double[p0.length];
+		for (int k = 0; k < out.length; k++) {
+			out[k] = h00 * p0[k] + h10 * h * m0[k] + h01 * p1[k] + h11 * h * m1[k];
+		}
+		return out;
+	}
+
+	/** 키프레임 i의 접선 (초당 변화량). 첫, 마지막은 0. */
+	private static double[] tangent(Active a, List<Cutscene.Shot> shots, int i, double playerFov) {
+		if (i <= 0 || i >= shots.size() - 1) {
+			return new double[7];
+		}
+		double dt = shots.get(i + 1).time() - shots.get(i - 1).time();
+		double[] out = new double[7];
+		if (dt <= 1.0E-9) {
+			return out;
+		}
+		double[] prev = values(a, shots.get(i - 1), playerFov);
+		double[] next = values(a, shots.get(i + 1), playerFov);
+		for (int k = 0; k < out.length; k++) {
+			out[k] = (next[k] - prev[k]) / dt;
+		}
+		return out;
+	}
+
+	// ===================== 흔들림 =====================
+
+	/** 화면 흔들림 각도 (도). 시작 순간 가장 세고 점점 약해진다. phase로 가로, 세로를 다르게 흔든다. */
+	private static float shake(Active a, double age, double phase) {
+		double total = 0.0;
+		for (Cutscene.Shake shake : a.cutscene().shakes()) {
+			double start = shake.time() * a.ticksPerSecond();
+			double duration = shake.seconds() * Ticks.PER_SECOND;
+			if (duration <= 0.0 || age < start || age >= start + duration) {
+				continue;
+			}
+			double fade = 1.0 - (age - start) / duration;
+			double amplitude = shake.strength() * fade * fade;
+			total += amplitude * (0.6 * Math.sin(age * 3.1 + phase) + 0.4 * Math.sin(age * 5.7 + phase * 2.3));
+		}
+		return (float) total;
+	}
+}

@@ -8,7 +8,7 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * 서버 → 클라이언트: 칼날(검기) 스킬 시전 시작. 클라이언트는 chargeTicks 동안 칼날이 바닥에서 솟아오르는 모습을,
+ * 서버 → 클라이언트: 칼날(검기) 스킬 시전 시작. 클라이언트는 받은 순간 칼날을 한 번에 나타내 chargeTicks 동안 그 자리에 그리고,
  * 그 뒤에는 forward 방향으로 틱당 stepPerTick 블록씩 range까지 날아가는 모습을 그린다.
  * 판정과 데미지, 속도선 파티클은 서버가 따로 한다.
  *

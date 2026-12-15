@@ -83,11 +83,11 @@ public final class Zones {
 	}
 
 	/**
-	 * center 블록을 중심으로 점령지를 설치한다. 바닥 원(center와 같은 높이)은 회색 콘크리트로 바뀌고, 위에 기둥이 선다.
+	 * center 블록을 중심으로 type 종류(반지름, 기본 점령 시간)의 점령지를 설치한다. 바닥 원(center와 같은 높이)은 회색 콘크리트로 바뀌고, 위에 기둥이 선다.
 	 * 기둥 자리에 블록이 있거나 다른 점령지와 원이 겹치면(높이 무관) 설치하지 않는다.
 	 */
-	public static CreateResult create(ServerLevel level, BlockPos center) {
-		CaptureZone zone = new CaptureZone(0, level.dimension(), center);
+	public static CreateResult create(ServerLevel level, BlockPos center, ZoneType type) {
+		CaptureZone zone = new CaptureZone(0, level.dimension(), center, type);
 		for (BlockPos pos : zone.pillarCells()) {
 			if (level.isOutsideBuildHeight(pos)) {
 				return CreateResult.OUT_OF_WORLD;
@@ -115,7 +115,7 @@ public final class Zones {
 		}
 
 		ZoneData data = data(level.getServer());
-		CaptureZone placed = new CaptureZone(data.takeId(), level.dimension(), center);
+		CaptureZone placed = new CaptureZone(data.takeId(), level.dimension(), center, type);
 		for (BlockPos pos : placed.floorCells()) {
 			placed.originals.put(pos, level.getBlockState(pos));
 		}

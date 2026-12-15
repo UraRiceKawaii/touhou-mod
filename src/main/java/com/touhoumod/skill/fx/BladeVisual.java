@@ -20,9 +20,25 @@ import java.util.List;
  * @param shape       칼날 모양
  * @param fringes     결 목록 (먼저 그릴 것부터). 비우면 결 없음
  * @param shells      몸통 껍질 목록 (바깥부터 안쪽 순서를 권장). 결 위에 그려진다
+ * @param flash       나타나는 순간 짧게 번쩍이는 빛 (없으면 {@link Flash#NONE})
  */
 public record BladeVisual(Identifier id, float casterAlpha, BladeShape shape, List<Fringe> fringes,
-		List<Shell> shells) implements FxVisual {
+		List<Shell> shells, Flash flash) implements FxVisual {
+
+	/**
+	 * 검기가 나타나는 순간의 번쩍임: 칼날 전체가 하얗게 한 번 더 겹쳐 빛나고, 칼날 가운데에서 빛 덩어리가 터졌다 사라진다.
+	 * 시작 순간 가장 밝고 ticks 동안 빠르게 사라진다.
+	 *
+	 * @param ticks     번쩍이는 시간 (틱)
+	 * @param bladeGlow 칼날 위에 겹쳐 그리는 빛의 세기 (0 = 없음, 1 = 칼날을 한 번 더 겹친 만큼)
+	 * @param coreColor 빛 덩어리 가운데 색 (0xRRGGBB)
+	 * @param haloColor 빛 덩어리 바깥 빛 색
+	 * @param radius    빛 덩어리 반경 (블록). 바깥 빛은 이 크기의 3배까지 퍼진다
+	 * @param height    빛 덩어리 높이 (칼날 높이 대비 비율, 0 = 바닥, 1 = 꼭대기)
+	 */
+	public record Flash(int ticks, float bladeGlow, int coreColor, int haloColor, double radius, double height) {
+		public static final Flash NONE = new Flash(0, 0f, 0xFFFFFF, 0xFFFFFF, 0.0, 0.0);
+	}
 
 	/**
 	 * 몸통 껍질 하나.

@@ -236,7 +236,7 @@ public final class ZoneCapture {
 
 	private static void tickExpansion(ServerLevel level, CaptureZone zone) {
 		ZoneTeam owner = zone.owner();
-		if (owner == null || zone.claimedRings() >= ZoneConfig.ringCount()) {
+		if (owner == null || zone.claimedRings() >= zone.ringCount()) {
 			return;
 		}
 		int allies = 0;
@@ -254,7 +254,7 @@ public final class ZoneCapture {
 			return;
 		}
 		zone.ringProgress += ZoneConfig.crowdSpeed(allies) / (ZoneConfig.RING_SECONDS * 20.0);
-		while (zone.ringProgress >= 1.0 && zone.claimedRings() < ZoneConfig.ringCount()) {
+		while (zone.ringProgress >= 1.0 && zone.claimedRings() < zone.ringCount()) {
 			zone.ringProgress -= 1.0;
 			int ring = zone.claimedRings();
 			Zones.paintFloor(level, zone.ringCells(ring), owner.concrete());
@@ -264,7 +264,7 @@ public final class ZoneCapture {
 			markDirty(level);
 			ZoneEvents.RING_CLAIMED.invoker().onRingClaimed(level, zone, owner, ring + 1);
 		}
-		if (zone.claimedRings() >= ZoneConfig.ringCount()) {
+		if (zone.claimedRings() >= zone.ringCount()) {
 			zone.ringProgress = 0.0;
 		}
 	}
@@ -285,7 +285,8 @@ public final class ZoneCapture {
 				rate = (float) (ZoneConfig.crowdSpeed(zone.attempters.size()) / zone.requiredTicks(capturing));
 			}
 			entries.add(new ZoneSyncPayload.Entry(zone.id(), zone.center(), zone.name(), ZoneTeam.toByte(zone.owner()),
-					ZoneTeam.toByte(capturing), (float) zone.captureProgress(), rate, (byte) zone.claimedRings()));
+					ZoneTeam.toByte(capturing), (float) zone.captureProgress(), rate, (byte) zone.claimedRings(),
+					(byte) zone.ringCount()));
 		}
 		return new ZoneSyncPayload(entries);
 	}

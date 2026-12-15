@@ -1,0 +1,80 @@
+package com.touhoumod.map;
+
+import com.touhoumod.match.Match;
+import com.touhoumod.util.SafeSpots;
+import net.minecraft.ChatFormatting;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerPlayer;
+
+import java.util.HashMap;
+import java.util.Map;
+import java.util.UUID;
+
+/**
+ * 맵 짓기 요청과 확인 (/touhou map build, 맵 설치 아이템이 같이 쓴다).
+ * 처음 요청하면 무엇이 바뀌는지 경고를 띄우고, {@link #CONFIRM_TICKS} 안에 같은 요청을 한 번 더 하면 짓는다.
+ * 월드에는 맵이 하나만 있어서, 새로 지으면 전에 지은 맵은 원래 블록으로 되돌아간다 ({@link GameMaps}).
+ * 지은 뒤 요청한 플레이어는 맵이 정한 곳(1번 맵은 C 옆 성벽 위)으로 옮겨진다.
+ */
+public final class MapRequests {
+	/** 확인을 기다리는 시간 (틱). */
+	public static final int CONFIRM_TICKS = 200;
+
+	/** 확인을 기다리는 요청: 맵 번호, 맵 (0, 0)이 놓일 월드 x, z, 1층 바닥 높이, 끝나는 게임 시간. */
+	private record Pending(int mapId, int originX, int floorY, int originZ, long expires) {
+		boolean sameAs(int mapId, int originX, int floorY, int originZ) {
+			return this.mapId == mapId && this.originX == originX && this.floorY == floorY && this.originZ == originZ;
+		}
+	}
+
+	private static final Map<UUID, Pending> PENDING = new HashMap<>();
+
+	private MapRequests() {
+	}
+
+	/**
+	 * 맵 짓기를 요청한다. 확인 전이면 경고만 띄우고, 확인된 요청이면 짓는다.
+	 *
+	 * @param retryHint 확인 방법 안내 번역 키 (아이템: 한 번 더 우클릭 / 명령어: 한 번 더 입력)
+	 * @return 지었으면 true
+	 */
+	public static boolean request(ServerPlayer player, int mapId, int originX, int floorY, int originZ,
+			String retryHint) {
+		if (Match.isRunning()) {
+			player.sendSystemMessage(Component.translatable("message.touhoumod.map.match_running")
+					.withStyle(ChatFormatting.RED));
+			return false;
+		}
+		if (!GameMaps.ids().contains(mapId)) {
+			player.sendSystemMessage(Component.translatable("message.touhoumod.map.unknown", mapId)
+					.withStyle(ChatFormatting.RED));
+			return false;
+		}
+		long now = player.level().getGameTime();
+		Pending pending = PENDING.get(player.getUUID());
+		if (pending == null || now > pending.expires() || !pending.sameAs(mapId, originX, floorY, originZ)) {
+			PENDING.put(player.getUUID(), new Pending(mapId, originX, floorY, originZ, now + CONFIRM_TICKS));
+			player.sendSystemMessage(Component.translatable("message.touhoumod.map.confirm", mapId,
+					originX, floorY, originZ).withStyle(ChatFormatting.GOLD));
+			player.sendSystemMessage(Component.translatable(retryHint, CONFIRM_TICKS / 20)
+					.withStyle(ChatFormatting.YELLOW));
+			return false;
+		}
+		PENDING.remove(player.getUUID());
+		GameMaps.Result result = GameMaps.build(player.level(), mapId, originX, floorY, originZ);
+		if (result.removedMap() != null) {
+			player.sendSystemMessage(Component.translatable("message.touhoumod.map.replaced", result.removedMap())
+					.withStyle(ChatFormatting.GRAY));
+		}
+		if (result.arrival() != null) {
+			SafeSpots.moveTo(player, player.level(), result.arrival());
+		}
+		player.sendSystemMessage(Component.translatable("message.touhoumod.map.built", mapId, floorY,
+				result.changedBlocks()).withStyle(ChatFormatting.GREEN));
+		for (String problem : result.problems()) {
+			player.sendSystemMessage(Component.translatable("message.touhoumod.map.zone_failed", problem)
+					.withStyle(ChatFormatting.RED));
+		}
+		return true;
+	}
+}

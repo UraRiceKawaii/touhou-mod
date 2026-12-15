@@ -31,7 +31,7 @@ public final class BladeMesh {
 	/**
 	 * @param origin   칼날 중심선 바닥 (카메라 기준 좌표)
 	 * @param forward  진행 방향 (수평 단위 벡터). 볼록한 쪽이 이 방향을 향한다
-	 * @param reveal   바닥에서부터 보이는 높이 비율 (0~1). 솟아오르는 연출에 쓴다. 1이면 전체
+	 * @param reveal   바닥에서부터 보이는 높이 비율 (0~1). 1이면 전체 (지금은 검기가 한 번에 나타나 항상 1)
 	 * @param alphaMul 모든 불투명도에 곱하는 값 (시전자 화면 반투명 등)
 	 */
 	public static void draw(FxCanvas canvas, Vec3 origin, Vec3 forward, BladeVisual visual, double reveal,

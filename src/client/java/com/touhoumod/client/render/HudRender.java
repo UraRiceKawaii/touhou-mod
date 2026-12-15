@@ -8,6 +8,7 @@ import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.resources.Identifier;
 
+import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 
 /**
@@ -35,6 +36,15 @@ public final class HudRender {
 	public static void replacePlayerList(Consumer<HudCanvas> painter) {
 		HudElementRegistry.replaceElement(VanillaHudElements.PLAYER_LIST,
 				original -> (graphics, delta) -> painter.accept(new Canvas(graphics, delta)));
+	}
+
+	/** hidden이 참인 동안 바닐라 조준점을 그리지 않는다 (카메라 연출 중 등). */
+	public static void hideCrosshairWhen(BooleanSupplier hidden) {
+		HudElementRegistry.replaceElement(VanillaHudElements.CROSSHAIR, original -> (graphics, delta) -> {
+			if (!hidden.getAsBoolean()) {
+				original.extractRenderState(graphics, delta);
+			}
+		});
 	}
 
 	private record Canvas(GuiGraphicsExtractor graphics, DeltaTracker delta) implements HudCanvas {

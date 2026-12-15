@@ -10,6 +10,8 @@ import com.touhoumod.skill.SkillStats;
 import com.touhoumod.skill.SwordWaveSkill;
 import com.touhoumod.skill.fx.BladeShape;
 import com.touhoumod.skill.fx.BladeVisual;
+import com.touhoumod.skill.fx.Cutscene;
+import com.touhoumod.skill.fx.Cutscene.Shot;
 import com.touhoumod.skill.fx.ParticleFx;
 import com.touhoumod.skill.fx.SoundFx;
 import com.touhoumod.skill.fx.SpeedLineFx;
@@ -55,7 +57,9 @@ public final class Youmu {
 	 * 결 Fringe(색, 뿌리 불투명도, 길이(단면 반경 대비), 길이가 제각각인 정도 0~1, 뿌리 굵기, 한 바퀴 줄무늬 수, 높이 줄 수):
 	 *   몸통 표면에서 바깥으로 삐죽삐죽 뻗는 가는 줄무늬. 끝으로 갈수록 투명해져 붓으로 그은 듯한 가장자리가 된다.
 	 *   예시 그림처럼 먹색 결을 바깥에 길게, 흰 결을 안쪽에 짧게 둔다. 먹색 결을 빼려면 목록에서 지우면 된다.
-	 * BladeVisual(id, 시전자 화면 불투명도 비율, 칼날 모양, 결 목록(먼저 그릴 것부터), 껍질 목록)
+	 * 번쩍임 Flash(틱, 칼날 덧빛 세기 0~1, 빛 덩어리 가운데 색, 바깥 빛 색, 빛 덩어리 반경, 높이(칼날 높이 대비)):
+	 *   궁극기를 쓰는 순간 검기가 완성된 모습으로 한 번에 나타나며 짧게 번쩍인다. 솟아오르는 연출은 없다.
+	 * BladeVisual(id, 시전자 화면 불투명도 비율, 칼날 모양, 결 목록(먼저 그릴 것부터), 껍질 목록, 번쩍임)
 	 */
 	static final BladeVisual JOUBUTSU_BLADE = new BladeVisual(TouhouMod.id("joubutsu_blade"), 0.35f,
 			new BladeShape(6.0, 5.0, 15.0, 6.0, 1.5, 0.35),
@@ -67,19 +71,35 @@ public final class Youmu {
 					new BladeVisual.Shell(0.80, 0.22f, 0xFFFFFF),
 					new BladeVisual.Shell(0.60, 0.30f, 0xFFFFFF),
 					new BladeVisual.Shell(0.40, 0.45f, 0xFFFFFF),
-					new BladeVisual.Shell(0.22, 0.70f, 0xFFFFFF)));
+					new BladeVisual.Shell(0.22, 0.70f, 0xFFFFFF)),
+			new BladeVisual.Flash(6, 0.8f, 0xFFFFFF, 0xCFE6FF, 2.5, 0.35));  // 0.3초 동안 번쩍임
 
 	/**
-	 * 성불득탈참 이펙트: 칼날 모습, 비행 중 속도선(파티클), 모이는 입자와 소리, 발사음, 타격음.
+	 * 성불득탈참 이펙트: 칼날 모습, 비행 중 속도선(파티클), 모이는 입자(없음), 나타날 때 소리, 발사음, 타격음.
 	 * 속도선 SpeedLineFx(줄 수, 길이, 점 간격, 남는 틱, 칼날 쪽 색, 꼬리 색). 2틱마다 약 55개.
 	 */
 	static final SwordWaveSkill.Effects JOUBUTSU_FX = new SwordWaveSkill.Effects(
 			JOUBUTSU_BLADE,
 			new SpeedLineFx(5, 2.5, 0.25, 4, 0xFFFFFF, 0x8C9AAA),
-			ParticleFx.of(ParticleTypes.END_ROD, 4.0),
+			ParticleFx.NONE, // 모여드는 입자 없음 (검기가 한 번에 나타난다)
 			SoundFx.of(SoundEvents.AMETHYST_BLOCK_RESONATE, 1.2f, 0.9f),
 			SoundFx.of(SoundEvents.TRIDENT_RIPTIDE_3, 1.0f, 1.2f),
 			SoundFx.of(SoundEvents.PLAYER_ATTACK_STRONG, 1.0f, 1.0f));
+
+	/**
+	 * 성불득탈참 카메라 연출 (시전자 화면에서만, 시전 1초 동안). 좌표는 요우무 기준 (오른쪽, 위, 앞), 시간은 초.
+	 * Shot.at(시간, 카메라 오른쪽, 위, 앞, 바라볼 지점 오른쪽, 위, 앞, 시야각) / Shot.firstPerson(시간) = 1인칭
+	 * Shake(시작 시간, 흔들리는 초, 세기(도)). 1.0초 = 발사 순간 (1인칭으로 돌아온 뒤 흔들림)
+	 * 검기: 요우무 앞 약 4블록, 폭 6, 높이 15. 시전 순간 한 번에 나타나 1초 동안 머문다.
+	 */
+	static final Cutscene JOUBUTSU_CUTSCENE = new Cutscene(TouhouMod.id("youmu_joubutsu"),
+			List.of(
+					Shot.firstPerson(0.0),
+					// 검기가 번쩍이며 나타나는 동안 바로 뒤쪽으로 빠르게 빠져, 요우무 등 너머로 검기 전체를 비춤
+					Shot.at(0.25, 0.0, 2.8, -5.5, 0.0, 5.5, 5.0, 86.0),
+					// 발사 직전까지 천천히 다가가며 살짝 줌인
+					Shot.at(1.0, 0.0, 2.5, -4.2, 0.0, 5.5, 5.0, 76.0)),
+			List.of(new Cutscene.Shake(1.0, 0.25, 1.5)));  // 발사 순간 짧은 흔들림
 
 	// ===================== 캐릭터 정의 =====================
 
@@ -105,7 +125,8 @@ public final class Youmu {
 
 				// 성불득탈참 (궁극기, 게이지 사용. 쿨타임 칸은 무시됨): 1초 시전 → 폭 6, 두께 6, 높이 10 검기(뒤쪽 끝이 요우무 1블록 앞)를 초당 15블록으로 40블록 발사
 				.ultimate("youmu_joubutsu", new SkillStats(0.0, 2.0, 5.0, 0.0),
-						new SwordWaveSkill(new SwordWaveSkill.Shape(1.0, 1.0, 6.0, 6.0, 10.0, 15.0, 40.0), JOUBUTSU_FX))
+						new SwordWaveSkill(new SwordWaveSkill.Shape(1.0, 1.0, 6.0, 6.0, 10.0, 15.0, 40.0), JOUBUTSU_FX)
+								.cutscene(JOUBUTSU_CUTSCENE))
 				.build();
 	}
 }

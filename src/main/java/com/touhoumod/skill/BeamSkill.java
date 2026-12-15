@@ -6,6 +6,8 @@ import com.touhoumod.network.BeamCastPayload;
 import com.touhoumod.network.FxCancelPayload;
 import com.touhoumod.network.ModNetworking;
 import com.touhoumod.skill.fx.BeamVisual;
+import com.touhoumod.skill.fx.Cutscene;
+import com.touhoumod.skill.fx.Cutscenes;
 import com.touhoumod.skill.fx.FxShapes;
 import com.touhoumod.skill.fx.FxVisual;
 import com.touhoumod.skill.fx.ParticleFx;
@@ -71,11 +73,20 @@ public class BeamSkill implements Skill {
 
 	private final Shape shape;
 	private final Effects effects;
+	/** 시전자 화면 카메라 연출 (없으면 null). */
+	private Cutscene cutscene;
 
 	public BeamSkill(Shape shape, Effects effects) {
 		this.shape = shape;
 		this.effects = effects;
 		FxVisual.register(effects.visual());
+	}
+
+	/** 시전 시간 동안 시전자 화면에서만 보이는 카메라 연출을 붙인다. */
+	public BeamSkill cutscene(Cutscene cutscene) {
+		FxVisual.register(cutscene);
+		this.cutscene = cutscene;
+		return this;
 	}
 
 	@Override
@@ -96,6 +107,7 @@ public class BeamSkill implements Skill {
 		ModNetworking.sendAround(context.level(), circleCenter, new BeamCastPayload(task.castId, player.getId(),
 				effects.visual().id(), circleCenter, direction, (float) shape.radius(), (float) shape.visualLength(),
 				task.chargeTicks, Ticks.fromSecondsAtLeastOne(shape.visibleSeconds())));
+		Cutscenes.play(context, cutscene, task.castId, task.chargeTicks, direction);
 		if (!task.tick(context.level().getServer())) { // 사용한 바로 그 틱부터 시작
 			SkillTasks.add(task);
 		}

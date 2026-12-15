@@ -6,6 +6,8 @@ import com.touhoumod.network.BladeCastPayload;
 import com.touhoumod.network.FxCancelPayload;
 import com.touhoumod.network.ModNetworking;
 import com.touhoumod.skill.fx.BladeVisual;
+import com.touhoumod.skill.fx.Cutscene;
+import com.touhoumod.skill.fx.Cutscenes;
 import com.touhoumod.skill.fx.FxShapes;
 import com.touhoumod.skill.fx.FxVisual;
 import com.touhoumod.skill.fx.ParticleFx;
@@ -29,7 +31,7 @@ import java.util.UUID;
  *
  * <p>판정은 서버가 Shape의 상자로 한다. 칼날 모습은 클라이언트가 직접 그린다: 서버는 시전 시작 때 주변 플레이어에게
  * 작은 패킷({@link BladeCastPayload}) 하나만 보내고, 모습 설정은 {@link BladeVisual}에 있다.
- * 시전 동안 칼날이 바닥에서부터 솟아오르고, 비행 중에는 진행 방향으로 날아간다.
+ * 시전 순간 칼날이 완성된 모습으로 한 번에 나타나 (짧게 번쩍임) 시전 동안 머물고, 비행 중에는 진행 방향으로 날아간다.
  * 모여드는 입자와 비행 중 속도선은 서버가 파티클로 보낸다.
  */
 public class SwordWaveSkill implements Skill {
@@ -68,11 +70,20 @@ public class SwordWaveSkill implements Skill {
 
 	private final Shape shape;
 	private final Effects effects;
+	/** 시전자 화면 카메라 연출 (없으면 null). */
+	private Cutscene cutscene;
 
 	public SwordWaveSkill(Shape shape, Effects effects) {
 		this.shape = shape;
 		this.effects = effects;
 		FxVisual.register(effects.blade());
+	}
+
+	/** 시전 시간 동안 시전자 화면에서만 보이는 카메라 연출을 붙인다. */
+	public SwordWaveSkill cutscene(Cutscene cutscene) {
+		FxVisual.register(cutscene);
+		this.cutscene = cutscene;
+		return this;
 	}
 
 	@Override
@@ -92,6 +103,7 @@ public class SwordWaveSkill implements Skill {
 		ModNetworking.sendAround(context.level(), bottomCenter, new BladeCastPayload(task.castId, player.getId(),
 				effects.blade().id(), task.bladeOrigin(), forward, task.chargeTicks, (float) task.stepPerTick,
 				(float) shape.range()));
+		Cutscenes.play(context, cutscene, task.castId, task.chargeTicks, forward);
 		if (!task.tick(context.level().getServer())) { // 사용한 바로 그 틱부터 시작 (클라이언트 칼날과 시간을 맞춘다)
 			SkillTasks.add(task);
 		}
@@ -147,7 +159,7 @@ public class SwordWaveSkill implements Skill {
 			ModNetworking.sendAround(level, bottomCenter, new FxCancelPayload(castId));
 		}
 
-		/** 1단계: 시전 중. 칼날은 클라이언트가 솟아오르게 그리고, 서버는 모여드는 입자만 보낸다. 데미지 없음. */
+		/** 1단계: 시전 중. 칼날은 클라이언트가 그 자리에 그리고, 서버는 모여드는 입자만 보낸다 (설정이 있을 때). 데미지 없음. */
 		private boolean chargeTick(MinecraftServer server) {
 			ServerPlayer owner = server.getPlayerList().getPlayer(ownerId);
 			if (owner == null || !owner.isAlive() || owner.level() != level || Respawns.life(ownerId) != ownerLife) {

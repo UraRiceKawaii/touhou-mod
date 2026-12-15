@@ -1,5 +1,6 @@
 package com.touhoumod.client.fx;
 
+import com.touhoumod.client.cutscene.CutsceneDirector;
 import com.touhoumod.client.render.FxFrame;
 import com.touhoumod.client.render.FxRender;
 import com.touhoumod.network.BeamCastPayload;
@@ -51,7 +52,10 @@ public final class ClientFx {
 			}
 		});
 		ClientPlayNetworking.registerGlobalReceiver(FxCancelPayload.TYPE,
-				(payload, context) -> ACTIVE.removeIf(active -> active.effect().castId() == payload.castId()));
+				(payload, context) -> {
+					ACTIVE.removeIf(active -> active.effect().castId() == payload.castId());
+					CutsceneDirector.cancel(payload.castId());
+				});
 		ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> client.execute(ACTIVE::clear));
 		FxRender.register(ClientFx::render);
 	}

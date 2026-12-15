@@ -1,5 +1,8 @@
 package com.touhoumod.client;
 
+import com.touhoumod.client.cutscene.CameraControl;
+import com.touhoumod.client.cutscene.CaptureViewHud;
+import com.touhoumod.client.cutscene.CutsceneHud;
 import com.touhoumod.client.fx.ClientFx;
 import com.touhoumod.client.hud.MatchClientState;
 import com.touhoumod.client.hud.MatchHud;
@@ -27,5 +30,8 @@ public class TouhouModClient implements ClientModInitializer {
 		PlayerListHud.register();
 		SpawnAreaClientSync.register();
 		ZoneWaypointHud.register();
+		CameraControl.register();
+		CaptureViewHud.register();
+		CutsceneHud.register(); // 다른 HUD 위에 그려지도록 마지막에 등록
 	}
 }

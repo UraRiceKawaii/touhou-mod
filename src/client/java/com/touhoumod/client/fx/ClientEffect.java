@@ -1,5 +1,6 @@
 package com.touhoumod.client.fx;
 
+import com.touhoumod.client.cutscene.CameraControl;
 import com.touhoumod.client.render.FxFrame;
 
 /**
@@ -19,9 +20,12 @@ public abstract class ClientEffect {
 		return castId;
 	}
 
-	/** 이 화면의 플레이어가 시전자인지. 시전자 화면에서는 시야를 가리지 않게 반투명하게 그린다. */
+	/**
+	 * 이 화면의 플레이어가 시전자인지. 시전자 화면에서는 시야를 가리지 않게 반투명하게 그린다.
+	 * 단 궁극기 카메라 연출, 점령 시점처럼 카메라가 몸 밖에 있을 때는 시야를 가리지 않으므로 다른 플레이어처럼 선명하게 그린다.
+	 */
 	protected boolean viewedByCaster() {
-		return viewedByCaster;
+		return viewedByCaster && !CameraControl.isDetached();
 	}
 
 	/** 이펙트가 보이는 전체 시간 (틱). 이 시간이 지나면 지워진다. */

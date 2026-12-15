@@ -3,7 +3,6 @@ package com.touhoumod.client.hud;
 import com.touhoumod.client.render.HudCanvas;
 import com.touhoumod.client.zone.ZoneClientState;
 import com.touhoumod.network.ZoneSyncPayload;
-import com.touhoumod.zone.ZoneConfig;
 
 import java.util.List;
 
@@ -41,10 +40,10 @@ final class ZoneIconsWidget implements HudWidget {
 			canvas.outline(x, y, x + w, y + ICON_SIZE, 0xFFFFFFFF);
 			canvas.centeredText(zone.name(), x + w / 2, y + (ICON_SIZE - canvas.lineHeight()) / 2 + 1, 0xFFFFFFFF);
 
-			// 바닥 확장 정도 (12겹 중 몇 겹)
+			// 바닥 확장 정도 (그 점령지 전체 겹 중 몇 겹)
 			int barY = y + ICON_SIZE + BAR_GAP;
 			canvas.fill(x, barY, x + w, barY + BAR_HEIGHT, 0xC0202020);
-			int filled = (int) Math.round(w * (double) zone.rings() / ZoneConfig.ringCount());
+			int filled = (int) Math.round(w * (double) zone.rings() / Math.max(1, zone.maxRings()));
 			if (filled > 0) {
 				canvas.fill(x, barY, x + filled, barY + BAR_HEIGHT, 0xFF000000 | ZoneClientState.ownerRgb(zone));
 			}

@@ -43,7 +43,7 @@ public final class SpawnAreas {
 	}
 
 	static List<SpawnArea> fromServer(MinecraftServer server) {
-		int size = SpawnPoints.size(server);
+		int size = SpawnPoints.size();
 		List<SpawnArea> areas = new ArrayList<>();
 		Map<ZoneTeam, SpawnPoint> points = SpawnPoints.all(server);
 		for (ZoneTeam team : ZoneTeam.values()) { // 순서를 고정해 바뀌었는지 비교할 수 있게

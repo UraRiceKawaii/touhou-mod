@@ -8,6 +8,8 @@ import com.touhoumod.skill.ProjectileSpec;
 import com.touhoumod.skill.Projectiles;
 import com.touhoumod.skill.SkillStats;
 import com.touhoumod.skill.fx.BeamVisual;
+import com.touhoumod.skill.fx.Cutscene;
+import com.touhoumod.skill.fx.Cutscene.Shot;
 import com.touhoumod.skill.fx.GlowOrb;
 import com.touhoumod.skill.fx.MagicCircle;
 import com.touhoumod.skill.fx.ParticleFx;
@@ -93,6 +95,25 @@ public final class Marisa {
 			SoundFx.of(SoundEvents.BEACON_ACTIVATE, 1.5f, 1.2f),
 			SoundFx.of(SoundEvents.GENERIC_EXPLODE, 2.0f, 1.4f));
 
+	/**
+	 * 마스터 스파크 카메라 연출 (시전자 화면에서만, 시전 3초 동안). 좌표는 마리사 기준 (오른쪽, 위, 앞), 시간은 초.
+	 * Shot.at(시간, 카메라 오른쪽, 위, 앞, 바라볼 지점 오른쪽, 위, 앞, 시야각) / Shot.firstPerson(시간) = 1인칭
+	 * Shake(시작 시간, 흔들리는 초, 세기(도)). 3.0초 = 발사 순간 (1인칭으로 돌아와 레이저가 뻗는 걸 보며 흔들림)
+	 * 마법진: 마리사 눈 앞 3블록, 반경 4. 카메라는 마리사 뒤 위에서 오른쪽으로 반 바퀴 돌아 옆 앞쪽에서 멈춘다
+	 * (중간 키프레임이 마리사를 중심으로 반경 약 7의 원 위에 있다).
+	 */
+	static final Cutscene MASTER_SPARK_CUTSCENE = new Cutscene(TouhouMod.id("marisa_master_spark"),
+			List.of(
+					Shot.firstPerson(0.0),
+					// 뒤쪽 위로 빠져서 마리사와 마법진을 함께 비춤
+					Shot.at(0.6, 1.5, 4.5, -6.5, 0.0, 1.8, 2.0, 75.0),
+					// 천천히 오른쪽으로 돈다
+					Shot.at(1.4, 5.2, 3.8, -4.6, 0.0, 1.8, 2.0, 74.0),
+					Shot.at(2.2, 7.2, 3.0, 0.2, 0.0, 1.8, 2.0, 72.0),
+					// 옆 앞쪽에서 마리사와 마법진을 함께 비춤
+					Shot.at(3.0, 6.2, 2.3, 4.8, 0.0, 1.8, 2.0, 70.0)),
+			List.of(new Cutscene.Shake(3.0, 0.7, 3.5)));  // 발사 순간 강한 흔들림
+
 	// ===================== 캐릭터 정의 =====================
 
 	/** 궁극기 게이지 최대치. 이만큼 차야 마스터 스파크를 쓸 수 있다. */
@@ -119,7 +140,8 @@ public final class Marisa {
 				// 빔 모습은 1.5초 보임 (0.75초 유지 후 0.75초 동안 줄어들며 사라짐)
 				// Shape(시전 초, 판정 시작 거리, 마법진 거리, 지름, 판정 길이, 빔이 보이는 초)
 				.ultimate("marisa_master_spark", new SkillStats(0.0, 3.0, 10.0, 0.0),
-						new BeamSkill(new BeamSkill.Shape(3.0, 1.0, 3.0, 8.0, 100.0, 1.5), MASTER_SPARK_FX))
+						new BeamSkill(new BeamSkill.Shape(3.0, 1.0, 3.0, 8.0, 100.0, 1.5), MASTER_SPARK_FX)
+								.cutscene(MASTER_SPARK_CUTSCENE))
 				.build();
 	}
 }

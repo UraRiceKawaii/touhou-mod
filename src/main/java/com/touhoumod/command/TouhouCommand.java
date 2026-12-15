@@ -26,6 +26,7 @@ import java.util.List;
  *   <li>/touhou match ... ({@link MatchCommand#node()})</li>
  *   <li>/touhou spawn ... ({@link SpawnCommand#node()})</li>
  *   <li>/touhou settings ... ({@link SettingsCommand#node()})</li>
+ *   <li>/touhou map build &lt;번호&gt; ({@link MapCommand#node()})</li>
  *   <li>/touhou clearmobs : 모든 몹 없애기</li>
  *   <li>/touhou lock [on|off] : 캐릭터 변경 금지 / 허용</li>
  * </ul>
@@ -40,22 +41,26 @@ public final class TouhouCommand {
 			new HelpEntry("/touhou team blue|red", "help.touhoumod.team_join", false),
 			new HelpEntry("/touhou team leave", "help.touhoumod.team_leave", false),
 			new HelpEntry("/touhou zone create", "help.touhoumod.zone_create", true),
+			new HelpEntry("/touhou zone create small", "help.touhoumod.zone_create_small", true),
 			new HelpEntry("/touhou zone remove", "help.touhoumod.zone_remove", true),
 			new HelpEntry("/touhou zone reset", "help.touhoumod.zone_reset", true),
 			new HelpEntry("/touhou zone list", "help.touhoumod.zone_list", true),
+			new HelpEntry("/touhou zone info", "help.touhoumod.zone_info", true),
 			new HelpEntry("/touhou zone rename <이름> <새 이름>", "help.touhoumod.zone_rename", true),
 			new HelpEntry("/touhou match start|stop|status", "help.touhoumod.match", true),
 			new HelpEntry("/touhou spawn set blue|red", "help.touhoumod.spawn_set", true),
 			new HelpEntry("/touhou spawn remove blue|red", "help.touhoumod.spawn_remove", true),
 			new HelpEntry("/touhou spawn list", "help.touhoumod.spawn_list", true),
 			new HelpEntry("/touhou spawn clear", "help.touhoumod.spawn_clear", true),
-			new HelpEntry("/touhou spawn size <숫자>", "help.touhoumod.spawn_size", true),
-			new HelpEntry("/touhou settings", "help.touhoumod.settings", true),
+			new HelpEntry("/touhou map build 1", "help.touhoumod.map_build", true),
+			new HelpEntry("/touhou map remove", "help.touhoumod.map_remove", true),
+			new HelpEntry("/touhou settings", "help.touhoumod.settings", false),
 			new HelpEntry("/touhou settings mobspawn on|off", "help.touhoumod.settings_mobspawn", true),
 			new HelpEntry("/touhou settings weather on|off", "help.touhoumod.settings_weather", true),
 			new HelpEntry("/touhou settings daytime on|off", "help.touhoumod.settings_daytime", true),
 			new HelpEntry("/touhou settings nocooldown on|off", "help.touhoumod.settings_nocooldown", true),
 			new HelpEntry("/touhou settings xplog on|off", "help.touhoumod.settings_xplog", true),
+			new HelpEntry("/touhou settings cutscene on|off", "help.touhoumod.settings_cutscene", false),
 			new HelpEntry("/touhou clearmobs", "help.touhoumod.clearmobs", true),
 			new HelpEntry("/touhou lock on|off", "help.touhoumod.lock", true));
 
@@ -75,6 +80,7 @@ public final class TouhouCommand {
 				.then(MatchCommand.node())
 				.then(SpawnCommand.node())
 				.then(SettingsCommand.node())
+				.then(MapCommand.node())
 				.then(Commands.literal("clearmobs")
 						.requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
 						.executes(TouhouCommand::clearMobs))

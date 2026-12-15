@@ -30,7 +30,7 @@ public final class ZoneMessages {
 				: owner.displayName();
 		return Component.translatable("message.touhoumod.zone.list_line", zone.name(),
 				zone.dimension().identifier().toString(), pos(zone.center()), ownerName, zone.claimedRings(),
-				ZoneConfig.ringCount());
+				zone.ringCount());
 	}
 
 	static String pos(BlockPos pos) {

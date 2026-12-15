@@ -4,6 +4,7 @@ import com.touhoumod.TouhouMod;
 import com.touhoumod.character.CharacterDefinition;
 import com.touhoumod.character.Characters;
 import com.touhoumod.team.ZoneTeam;
+import com.touhoumod.zone.ZoneType;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
@@ -26,7 +27,7 @@ public final class ModItems {
 
 	private static final List<SkillItem> SKILL_ITEMS = new ArrayList<>();
 	private static final List<CharacterSelectItem> SELECT_ITEMS = new ArrayList<>();
-	/** 점령전 아이템 (팀 선택 2개, 점령지 설치, 게임 시작, 부활 포인트 2개). */
+	/** 점령전 아이템 (팀 선택 2개, 점령지 설치, 작은 점령지 설치, 1번 맵 설치, 게임 시작, 부활 포인트 2개). */
 	private static final List<Item> ZONE_ITEMS = new ArrayList<>();
 
 	private ModItems() {
@@ -37,7 +38,11 @@ public final class ModItems {
 			ZONE_ITEMS.add(register(team.id() + "_team_select", props -> new TeamSelectItem(props, team),
 					new Item.Properties().stacksTo(1)));
 		}
-		ZONE_ITEMS.add(register("capture_zone", ZonePlaceItem::new, new Item.Properties().stacksTo(1)));
+		ZONE_ITEMS.add(register("capture_zone", props -> new ZonePlaceItem(props, ZoneType.NORMAL),
+				new Item.Properties().stacksTo(1)));
+		ZONE_ITEMS.add(register("small_capture_zone", props -> new ZonePlaceItem(props, ZoneType.SMALL),
+				new Item.Properties().stacksTo(1)));
+		ZONE_ITEMS.add(register("map_1", props -> new MapPlaceItem(props, 1), new Item.Properties().stacksTo(1)));
 		ZONE_ITEMS.add(register("match_start", MatchStartItem::new, new Item.Properties().stacksTo(1)));
 		for (ZoneTeam team : ZoneTeam.values()) {
 			ZONE_ITEMS.add(register(team.id() + "_spawn_point", props -> new SpawnPointItem(props, team),

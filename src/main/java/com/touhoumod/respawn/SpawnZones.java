@@ -28,7 +28,7 @@ import java.util.Map;
 import java.util.UUID;
 
 /**
- * 팀 부활 지역: 부활 포인트 바닥 표시와 같은 위치, 크기({@link SpawnPoints#size})의 정사각형 기둥 (높이 제한 없음).
+ * 팀 부활 지역: 부활 포인트 바닥 표시와 같은 위치, 크기({@link RespawnConfig#ZONE_SIZE}, 고정)의 정사각형 기둥 (높이 제한 없음).
  *
  * <ul>
  *   <li>상대 팀 플레이어는 들어갈 수 없다. 경계는 보이지 않는 벽처럼 막는다 ({@link SpawnAreas#walls},

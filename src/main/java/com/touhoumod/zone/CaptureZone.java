@@ -22,12 +22,13 @@ import java.util.UUID;
  * 점령지 하나.
  *
  * <h2>다른 코드에서 쓰는 정보 (읽기 전용)</h2>
- * {@link #owner()} 소유 팀, {@link #claimedRings()} 팀 색으로 바뀐 바닥 겹 수 (0~9),
+ * {@link #owner()} 소유 팀, {@link #claimedRings()} 팀 색으로 바뀐 바닥 겹 수 (0~{@link #ringCount()}),
  * {@link #capturingTeam()} / {@link #captureProgress()} 지금 점령을 시도하는 팀과 진행률.
  * 목록은 {@link Zones}, 변화 알림은 {@link ZoneEvents}.
  *
  * <h2>모양</h2>
- * 바닥: center와 같은 높이, 중심 거리(반올림) 0~{@link ZoneConfig#RADIUS}인 블록. 중심 거리가 곧 겹 번호.
+ * 바닥: center와 같은 높이, 중심 거리(반올림) 0~{@link #radius()}인 블록. 중심 거리가 곧 겹 번호.
+ * 반지름과 기본 점령 시간은 점령지마다 저장된다 (설치할 때 {@link ZoneType}으로 정함).
  * 기둥: center 바로 위로 {@link ZoneConfig#PILLAR_HEIGHT}칸.
  */
 public final class CaptureZone {
@@ -45,14 +46,16 @@ public final class CaptureZone {
 			BlockPos.CODEC.fieldOf("center").forGetter(CaptureZone::center),
 			Codec.STRING.optionalFieldOf("name", "").forGetter(CaptureZone::name),
 			ZoneTeam.CODEC.optionalFieldOf("owner").forGetter(z -> Optional.ofNullable(z.owner)),
+			Codec.INT.optionalFieldOf("radius", ZoneType.NORMAL.radius()).forGetter(CaptureZone::radius),
+			Codec.DOUBLE.optionalFieldOf("base_seconds", ZoneType.NORMAL.baseSeconds()).forGetter(CaptureZone::baseSeconds),
 			Codec.INT.fieldOf("claimed_rings").forGetter(CaptureZone::claimedRings),
 			OriginalBlock.CODEC.listOf().fieldOf("originals").forGetter(z -> z.originals.entrySet().stream()
 					.map(e -> new OriginalBlock(e.getKey(), e.getValue())).toList())
-	).apply(i, (id, dimension, center, name, owner, rings, originals) -> {
-		CaptureZone zone = new CaptureZone(id, dimension, center);
+	).apply(i, (id, dimension, center, name, owner, radius, baseSeconds, rings, originals) -> {
+		CaptureZone zone = new CaptureZone(id, dimension, center, Math.max(0, radius), baseSeconds);
 		zone.name = name.isEmpty() ? label(id - 1) : name;
 		zone.owner = owner.orElse(null);
-		zone.claimedRings = Math.max(0, Math.min(ZoneConfig.ringCount(), rings));
+		zone.claimedRings = Math.max(0, Math.min(zone.ringCount(), rings));
 		originals.forEach(o -> zone.originals.put(o.pos(), o.state()));
 		return zone;
 	}));
@@ -60,6 +63,10 @@ public final class CaptureZone {
 	private final int id;
 	private final ResourceKey<Level> dimension;
 	private final BlockPos center;
+	/** 바닥 원 반지름 (블록). */
+	private final int radius;
+	/** 1명 기준 기본 점령 시간 (초). */
+	private final double baseSeconds;
 	private String name = "";
 	private ZoneTeam owner;
 	private int claimedRings;
@@ -80,10 +87,16 @@ public final class CaptureZone {
 	/** 이번 실행에서 바닥 모양(반지름 변경 등)을 확인했는지. */
 	boolean shapeChecked;
 
-	CaptureZone(int id, ResourceKey<Level> dimension, BlockPos center) {
+	CaptureZone(int id, ResourceKey<Level> dimension, BlockPos center, int radius, double baseSeconds) {
 		this.id = id;
 		this.dimension = dimension;
 		this.center = center.immutable();
+		this.radius = radius;
+		this.baseSeconds = baseSeconds;
+	}
+
+	CaptureZone(int id, ResourceKey<Level> dimension, BlockPos center, ZoneType type) {
+		this(id, dimension, center, type.radius(), type.baseSeconds());
 	}
 
 	// ===================== 공개 정보 =====================
@@ -101,6 +114,21 @@ public final class CaptureZone {
 		return center;
 	}
 
+	/** 바닥 원 반지름 (블록). */
+	public int radius() {
+		return radius;
+	}
+
+	/** 1명 기준 기본 점령 시간 (초). 상대 팀 점령지는 여기에 바뀐 겹당 시간이 더해진다. */
+	public double baseSeconds() {
+		return baseSeconds;
+	}
+
+	/** 바닥 겹 수 (중심 0겹 ~ 반지름 겹 = 반지름 + 1). */
+	public int ringCount() {
+		return radius + 1;
+	}
+
 	/** 이름 (A, B, C ...). 현황 표시에 쓴다. /touhou zone rename으로 바꿀 수 있다. */
 	public String name() {
 		return name;
@@ -111,14 +139,14 @@ public final class CaptureZone {
 		return owner;
 	}
 
-	/** 소유 팀 색으로 바뀐 바닥 겹 수 (0 ~ {@link ZoneConfig#ringCount()}). 중립이면 0. */
+	/** 소유 팀 색으로 바뀐 바닥 겹 수 (0 ~ {@link #ringCount()}). 중립이면 0. */
 	public int claimedRings() {
 		return claimedRings;
 	}
 
 	/** 바닥이 모두 팀 색으로 바뀐 최대 점령 상태인지. */
 	public boolean isFullyClaimed() {
-		return owner != null && claimedRings >= ZoneConfig.ringCount();
+		return owner != null && claimedRings >= ringCount();
 	}
 
 	/** 지금 점령을 시도하는 팀. 없으면 null. */
@@ -134,7 +162,7 @@ public final class CaptureZone {
 
 	/** team이 이 점령지를 점령하는 데 필요한 시간 (틱, 1명 기준). */
 	public double requiredTicks(ZoneTeam team) {
-		double seconds = ZoneConfig.CAPTURE_BASE_SECONDS;
+		double seconds = baseSeconds;
 		if (owner != null && owner != team) {
 			seconds += ZoneConfig.CAPTURE_SECONDS_PER_ENEMY_RING * claimedRings;
 		}
@@ -175,7 +203,7 @@ public final class CaptureZone {
 		return sb.toString();
 	}
 
-	/** 중심에서 (dx, dz)만큼 떨어진 블록의 겹 번호 (원 밖이면 RADIUS보다 크다). */
+	/** 중심에서 (dx, dz)만큼 떨어진 블록의 겹 번호 (원 밖이면 반지름보다 크다). */
 	public static int ringOf(int dx, int dz) {
 		return (int) Math.round(Math.sqrt(dx * dx + dz * dz));
 	}
@@ -183,7 +211,7 @@ public final class CaptureZone {
 	/** 바닥 원 블록 전체. */
 	public List<BlockPos> floorCells() {
 		List<BlockPos> cells = new ArrayList<>();
-		int r = ZoneConfig.RADIUS;
+		int r = radius;
 		for (int dx = -r; dx <= r; dx++) {
 			for (int dz = -r; dz <= r; dz++) {
 				if (ringOf(dx, dz) <= r) {
@@ -241,7 +269,7 @@ public final class CaptureZone {
 		}
 		int dx = (int) Math.floor(feet.x) - center.getX();
 		int dz = (int) Math.floor(feet.z) - center.getZ();
-		return ringOf(dx, dz) <= ZoneConfig.RADIUS;
+		return ringOf(dx, dz) <= radius;
 	}
 
 	/** 기둥에서 점령 시도 가능 거리 안인지. */

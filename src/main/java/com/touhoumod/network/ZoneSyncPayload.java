@@ -27,9 +27,10 @@ public record ZoneSyncPayload(List<Entry> zones) implements CustomPacketPayload 
 	 * @param progress  점령 진행률 (0~1)
 	 * @param rate      틱당 진행률 증가량
 	 * @param rings     소유 팀 색으로 바뀐 바닥 겹 수
+	 * @param maxRings  바닥 전체 겹 수 (반지름 + 1. 점령지 종류마다 다르다)
 	 */
 	public record Entry(int id, BlockPos center, String name, byte owner, byte capturing, float progress, float rate,
-			byte rings) {
+			byte rings, byte maxRings) {
 		public static final StreamCodec<ByteBuf, Entry> CODEC = StreamCodec.composite(
 				ByteBufCodecs.VAR_INT, Entry::id,
 				BlockPos.STREAM_CODEC, Entry::center,
@@ -39,6 +40,7 @@ public record ZoneSyncPayload(List<Entry> zones) implements CustomPacketPayload 
 				ByteBufCodecs.FLOAT, Entry::progress,
 				ByteBufCodecs.FLOAT, Entry::rate,
 				ByteBufCodecs.BYTE, Entry::rings,
+				ByteBufCodecs.BYTE, Entry::maxRings,
 				Entry::new);
 	}
 
