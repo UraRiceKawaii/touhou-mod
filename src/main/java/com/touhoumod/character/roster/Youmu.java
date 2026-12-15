@@ -7,6 +7,7 @@ import com.touhoumod.skill.DashSkill;
 import com.touhoumod.skill.DashTargeting;
 import com.touhoumod.skill.GuardSkill;
 import com.touhoumod.skill.SkillStats;
+import com.touhoumod.skill.SkillTiming;
 import com.touhoumod.skill.SwordWaveSkill;
 import com.touhoumod.skill.fx.BladeShape;
 import com.touhoumod.skill.fx.BladeVisual;
@@ -106,7 +107,8 @@ public final class Youmu {
 	/** 궁극기 게이지 최대치. 이만큼 차야 성불득탈참을 쓸 수 있다. */
 	static final int ULTIMATE_GAUGE = 100;
 
-	// 수치 순서: SkillStats(평타 배율, 스킬 배율, 고정 데미지, 쿨타임 초)
+	// 수치 순서: SkillStats(평타 배율, 스킬 배율, 고정 데미지)
+	// 발동 방식: SkillTiming.normal(선딜 초, 후딜 초) = 우클릭 한 번 / SkillTiming.charge(최대 충전 초, 후딜 초) = 누르고 있다가 떼면 발동
 	public static CharacterDefinition create() {
 		return CharacterDefinition.builder("youmu")
 				.maxHealth(20)
@@ -115,17 +117,20 @@ public final class Youmu {
 				.attackSpeed(1.6) // 초당 꽉 찬 평타 횟수 (검과 같음)
 				.ultimateGauge(ULTIMATE_GAUGE)
 
-				// 누관검: 최대 5블록 돌진(속도 배율 5.0, 대상 앞에서 멈춤) → 도착 지점 반경 2블록 구 판정
-				.skill("youmu_roukanken", new SkillStats(1.0, 1.0, 1.0, 5.0),
+				// 누관검 (충전): 누르는 동안 충전, 떼면 돌진. 바로 떼면 1블록, 0.8초 충전하면 최대 5블록 (그 뒤로도 계속 누를 수 있음)
+				// 속도 배율 5.0, 대상 앞에서 멈춤 → 도착 지점 반경 2블록 구 판정. 후딜 0.7초
+				// 충전 중 요우무 화면에만 실제 도착 위치와 반경 2 범위가 바닥에 보인다
+				.skill("youmu_roukanken", new SkillStats(1.0, 1.0, 1.0), SkillTiming.charge(0.8, 0.7),
 						new DashSkill(5.0, 5.0, DashTargeting.EntityMode.STOP_BEFORE, ROUKANKEN_DASH_FX)
-								.then(new AreaDamageSkill(2.0, ROUKANKEN_SLASH_FX)))
+								.then(new AreaDamageSkill(2.0, ROUKANKEN_SLASH_FX))
+								.charged(1.0))
 
-				// 백루검: 1초 방어 자세 (고정됨 + 받는 데미지 최대 1 + 스킬 봉인)
-				.skill("youmu_hakurouken", new SkillStats(0.0, 0.0, 0.0, 10.0),
-						new GuardSkill(1.0, HAKUROUKEN_FX))
+				// 백루검 (일반): 선딜 없음, 0.5초 방어 자세 (고정됨 + 받는 데미지 최대 1 + 스킬 봉인), 방어가 끝난 뒤 후딜 1초
+				.skill("youmu_hakurouken", new SkillStats(0.0, 0.0, 0.0), SkillTiming.normal(0.0, 1.0),
+						new GuardSkill(0.5, HAKUROUKEN_FX))
 
-				// 성불득탈참 (궁극기, 게이지 사용. 쿨타임 칸은 무시됨): 1초 시전 → 폭 6, 두께 6, 높이 10 검기(뒤쪽 끝이 요우무 1블록 앞)를 초당 15블록으로 40블록 발사
-				.ultimate("youmu_joubutsu", new SkillStats(0.0, 2.0, 5.0, 0.0),
+				// 성불득탈참 (궁극기, 게이지 사용): 1초 시전 → 폭 6, 두께 6, 높이 10 검기(뒤쪽 끝이 요우무 1블록 앞)를 초당 15블록으로 40블록 발사
+				.ultimate("youmu_joubutsu", new SkillStats(0.0, 2.0, 5.0),
 						new SwordWaveSkill(new SwordWaveSkill.Shape(1.0, 1.0, 6.0, 6.0, 10.0, 15.0, 40.0), JOUBUTSU_FX)
 								.cutscene(JOUBUTSU_CUTSCENE))
 				.build();

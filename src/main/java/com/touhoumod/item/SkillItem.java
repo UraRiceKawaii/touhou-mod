@@ -3,10 +3,11 @@ package com.touhoumod.item;
 import com.touhoumod.character.CharacterDefinition;
 import com.touhoumod.effect.ModEffects;
 import com.touhoumod.respawn.Respawns;
-import com.touhoumod.settings.TouhouSettings;
 import com.touhoumod.skill.Skill;
 import com.touhoumod.skill.SkillContext;
+import com.touhoumod.skill.SkillCasts;
 import com.touhoumod.skill.SkillStats;
+import com.touhoumod.skill.SkillTiming;
 import com.touhoumod.ultimate.ModComponents;
 import com.touhoumod.ultimate.UltCharge;
 import com.touhoumod.ultimate.UltimateConfig;
@@ -18,10 +19,12 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
+import net.minecraft.world.item.ItemUseAnimation;
 import net.minecraft.world.item.component.ItemAttributeModifiers;
 import net.minecraft.world.item.component.TooltipDisplay;
 import net.minecraft.world.level.Level;
@@ -31,23 +34,41 @@ import java.util.function.Consumer;
 /**
  * 캐릭터 스킬 아이템. 좌클릭 평타 + 우클릭 스킬.
  * 평타 데미지는 등록 시 아이템 공격력 속성으로 들어가 바닐라 공격 판정을 그대로 쓴다 ({@link ModItems}).
- * 궁극기 아이템({@link #isUltimate()})은 쿨타임 대신 궁극기 게이지({@link UltimateGauge})가 다 차야 쓸 수 있다.
+ * 일반 스킬은 쿨타임 없이 선딜, 후딜로 쓴다 ({@link SkillTiming}, 진행은 {@link SkillCasts}).
+ * 궁극기 아이템({@link #isUltimate()})은 궁극기 게이지({@link UltimateGauge})가 다 차야 쓸 수 있다.
  */
 public class SkillItem extends Item {
 	/** 아이템 내구도 바의 최대 너비 (바닐라 13픽셀). */
 	private static final int BAR_WIDTH = 13;
+	/** 충전 스킬을 누르고 있을 수 있는 최대 시간 (틱). 사실상 무제한. */
+	private static final int CHARGE_USE_DURATION = 72000;
 
 	private final CharacterDefinition character;
 	private final SkillStats stats;
+	/** 일반 스킬의 발동 방식. 궁극기는 null. */
+	private final SkillTiming timing;
 	private final Skill skill;
-	private final boolean ultimate;
 
-	public SkillItem(Properties properties, CharacterDefinition character, SkillStats stats, Skill skill, boolean ultimate) {
+	public SkillItem(Properties properties, CharacterDefinition character, SkillStats stats, SkillTiming timing,
+			Skill skill) {
 		super(properties);
 		this.character = character;
 		this.stats = stats;
+		this.timing = timing;
 		this.skill = skill;
-		this.ultimate = ultimate;
+	}
+
+	public Skill skill() {
+		return skill;
+	}
+
+	/** 일반 스킬의 발동 방식 (일반/충전, 선딜, 후딜). 궁극기는 null. */
+	public SkillTiming timing() {
+		return timing;
+	}
+
+	private boolean ultimate() {
+		return timing == null;
 	}
 
 	public static boolean isSkillItem(ItemStack stack) {
@@ -62,9 +83,9 @@ public class SkillItem extends Item {
 		return stats;
 	}
 
-	/** 궁극기인지 (쿨타임 대신 게이지 사용). */
+	/** 궁극기인지 (게이지 사용). */
 	public boolean isUltimate() {
-		return ultimate;
+		return ultimate();
 	}
 
 	/** 평타 데미지 = 캐릭터 공격력 × 평타 배율 */
@@ -75,8 +96,7 @@ public class SkillItem extends Item {
 	@Override
 	public InteractionResult use(Level level, Player player, InteractionHand hand) {
 		ItemStack stack = player.getItemInHand(hand);
-		boolean free = TouhouSettings.noCooldown(); // 쿨타임 0 모드: 쿨타임, 궁극기 게이지 등 사용 조건 무시
-		if (!canUseSkill(player) || (!free && player.getCooldowns().isOnCooldown(stack))) {
+		if (!canUseSkill(player)) {
 			return InteractionResult.FAIL;
 		}
 		if (!hasSkillResource(player, stack)) {
@@ -88,32 +108,61 @@ public class SkillItem extends Item {
 			return InteractionResult.FAIL;
 		}
 		if (!(level instanceof ServerLevel serverLevel) || !(player instanceof ServerPlayer serverPlayer)) {
-			return InteractionResult.SUCCESS; // 클라이언트: 팔 휘두르기만. 실제 판정은 서버.
+			// 클라이언트: 실제 판정은 서버. 충전 스킬은 누르고 있는 동안 아이템 사용 상태를 유지해야 뗄 때 서버에 알려진다.
+			if (timing != null && timing.isCharge()) {
+				player.startUsingItem(hand);
+				return InteractionResult.CONSUME;
+			}
+			return InteractionResult.SUCCESS;
 		}
 
-		boolean activated = skill.use(new SkillContext(serverPlayer, serverLevel, stack, character, stats));
-		if (!activated) {
-			return InteractionResult.FAIL;
-		}
-		ZoneCapture.interrupt(serverPlayer); // 스킬, 궁극기를 쓰면 점령 시도에서 빠진다
-		Respawns.endProtection(serverPlayer); // 부활 무적 중에 스킬을 쓰면 무적이 풀린다
-		if (ultimate) {
+		SkillContext context = new SkillContext(serverPlayer, serverLevel, stack, character, stats, 1.0);
+		if (ultimate()) {
+			if (!skill.use(context)) {
+				return InteractionResult.FAIL;
+			}
+			ZoneCapture.interrupt(serverPlayer); // 궁극기를 쓰면 점령 시도에서 빠진다
+			Respawns.endProtection(serverPlayer); // 부활 무적 중에 궁극기를 쓰면 무적이 풀린다
 			UltimateGauge.consume(serverPlayer); // 쿨타임 0 모드면 줄지 않음
 			return InteractionResult.SUCCESS;
 		}
-		int ticks = free ? 0 : stats.cooldownTicks();
-		if (ticks > 0) {
-			// 쿨타임은 아이템 종류 단위라 핫바 칸을 옮겨도 유지되고, 아이템 위에 자동 표시된다.
-			player.getCooldowns().addCooldown(stack, ticks);
+
+		// 일반 스킬: 선딜(충전) → 발동 → 후딜은 SkillCasts가 진행한다
+		if (!SkillCasts.begin(serverPlayer, this, context)) {
+			return InteractionResult.FAIL;
+		}
+		if (timing.isCharge()) {
+			player.startUsingItem(hand);
+			return InteractionResult.CONSUME;
 		}
 		return InteractionResult.SUCCESS;
 	}
 
+	// ---------- 충전 스킬: 누르고 있는 동안 아이템 사용 상태, 떼면 발동 ----------
+
+	@Override
+	public int getUseDuration(ItemStack stack, LivingEntity entity) {
+		return timing != null && timing.isCharge() ? CHARGE_USE_DURATION : 0;
+	}
+
+	@Override
+	public ItemUseAnimation getUseAnimation(ItemStack stack) {
+		return ItemUseAnimation.NONE;
+	}
+
+	@Override
+	public boolean releaseUsing(ItemStack stack, Level level, LivingEntity entity, int remainingTime) {
+		if (entity instanceof ServerPlayer player) {
+			SkillCasts.release(player, this);
+		}
+		return true;
+	}
+
 	/**
-	 * 스킬을 쓸 수 있는 상태인지. 스킬 봉인 상태(시전 중 등)면 불가. 쿨타임 0 모드에서도 적용된다.
+	 * 스킬을 쓸 수 있는 상태인지. 스킬 봉인(궁극기 시전, 방어 자세 등)이나 행동 불가(다른 스킬의 선딜, 후딜 중)면 불가.
 	 */
 	protected boolean canUseSkill(Player player) {
-		return !player.hasEffect(ModEffects.SKILL_LOCK);
+		return !player.hasEffect(ModEffects.SKILL_LOCK) && !player.hasEffect(ModEffects.ACTION_LOCK);
 	}
 
 	/**
@@ -121,7 +170,7 @@ public class SkillItem extends Item {
 	 * 서버는 실제 게이지를, 클라이언트는 아이템에 붙은 게이지 상태를 본다.
 	 */
 	protected boolean hasSkillResource(Player player, ItemStack stack) {
-		if (!ultimate) {
+		if (!ultimate()) {
 			return true;
 		}
 		if (player instanceof ServerPlayer serverPlayer) {
@@ -136,7 +185,7 @@ public class SkillItem extends Item {
 	@Override
 	public boolean isBarVisible(ItemStack stack) {
 		UltCharge charge = stack.get(ModComponents.ULT_CHARGE);
-		return ultimate && charge != null && charge.max() > 0 && !charge.full();
+		return ultimate() && charge != null && charge.max() > 0 && !charge.full();
 	}
 
 	@Override
@@ -155,7 +204,7 @@ public class SkillItem extends Item {
 	@Override
 	public boolean isFoil(ItemStack stack) {
 		UltCharge charge = stack.get(ModComponents.ULT_CHARGE);
-		return ultimate && charge != null && charge.full();
+		return ultimate() && charge != null && charge.full();
 	}
 
 	/** 번들, 셜커 상자 등 아이템 보관 아이템에 넣을 수 없게 한다. */
@@ -179,15 +228,12 @@ public class SkillItem extends Item {
 			tooltip.accept(Component.translatable("tooltip.touhoumod.skill_damage", format(skillDamage))
 					.withStyle(ChatFormatting.GRAY));
 		}
-		if (ultimate) {
+		if (ultimate()) {
 			UltCharge charge = stack.get(ModComponents.ULT_CHARGE);
 			int max = charge == null ? character.ultimateGauge() : charge.max();
 			int value = charge == null ? 0 : charge.value();
 			tooltip.accept(Component.translatable("tooltip.touhoumod.ultimate_gauge", value, max)
 					.withStyle(charge != null && charge.full() ? ChatFormatting.GOLD : ChatFormatting.AQUA));
-		} else {
-			tooltip.accept(Component.translatable("tooltip.touhoumod.cooldown", format(stats.cooldownSeconds()))
-					.withStyle(ChatFormatting.GRAY));
 		}
 	}
 

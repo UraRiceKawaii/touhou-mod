@@ -17,7 +17,9 @@ import net.minecraft.world.phys.Vec3;
 
 import java.util.HashMap;
 import java.util.Iterator;
+import java.util.HashSet;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import java.util.function.Consumer;
 
@@ -29,6 +31,8 @@ public final class DashManager {
 	private static final double COLLISION_STEP = 0.05;
 
 	private static final Map<UUID, DashState> ACTIVE = new HashMap<>();
+	/** 공중에서 돌진을 쓴 뒤 아직 땅에 닿지 않은 플레이어. 공중 돌진은 땅에 닿기 전까지 한 번만 쓸 수 있다. */
+	private static final Set<UUID> AIR_DASHED = new HashSet<>();
 
 	private DashManager() {
 	}
@@ -57,6 +61,7 @@ public final class DashManager {
 		ServerPlayerEvents.LEAVE.register(DashManager::stop);
 		ServerPlayerEvents.AFTER_RESPAWN.register((oldPlayer, newPlayer, alive) -> {
 			ACTIVE.remove(oldPlayer.getUUID());
+			AIR_DASHED.remove(oldPlayer.getUUID());
 			newPlayer.setNoGravity(false);
 		});
 		// 대시 도중 서버가 꺼졌던 경우를 대비해 접속 시 중력을 되돌린다.
@@ -68,14 +73,21 @@ public final class DashManager {
 				}
 			}
 			ACTIVE.clear();
+			AIR_DASHED.clear();
 		});
 	}
 
-	/** 대시를 시작한다. 바로 앞이 막혀 있으면 false. */
+	/**
+	 * 대시를 시작한다. 바로 앞이 막혀 있거나, 공중 돌진을 이미 쓰고 아직 땅에 닿지 않았으면 false.
+	 * 공중에서 시작하면 땅에 닿을 때까지 다음 공중 돌진을 막는다 (모든 캐릭터의 돌진 공통).
+	 */
 	public static boolean start(ServerPlayer player, Request request) {
-		if (player.isPassenger() || request.blocksPerTick() <= 0.0
+		if (player.isPassenger() || request.blocksPerTick() <= 0.0 || !canDash(player)
 				|| freeDistance(player, player.position(), request.direction(), COLLISION_STEP) <= 0.0) {
 			return false;
+		}
+		if (!player.onGround()) {
+			AIR_DASHED.add(player.getUUID());
 		}
 		ACTIVE.put(player.getUUID(), new DashState(player.level(), request, player.position()));
 		player.setNoGravity(true);
@@ -87,6 +99,20 @@ public final class DashManager {
 		return ACTIVE.containsKey(player.getUUID());
 	}
 
+	/** 지금 돌진할 수 있는지: 땅 위이거나, 이번 체공 중에 아직 공중 돌진을 쓰지 않았으면 true. */
+	public static boolean canDash(ServerPlayer player) {
+		return player.onGround() || !AIR_DASHED.contains(player.getUUID());
+	}
+
+	/**
+	 * 지금 위치에서 direction으로 distance만큼 돌진하면 멈추는 발 위치.
+	 * 실제 돌진({@link #tick})과 같은 충돌 검사(벽, 땅, 상대 부활 지역)를 쓴다.
+	 */
+	public static Vec3 landing(ServerPlayer player, Vec3 direction, double distance) {
+		Vec3 from = player.position();
+		return from.add(direction.scale(freeDistance(player, from, direction, distance)));
+	}
+
 	/** 대시를 중단한다 (도착 후 동작은 실행하지 않음). */
 	public static void stop(ServerPlayer player) {
 		if (ACTIVE.remove(player.getUUID()) != null) {
@@ -95,6 +121,11 @@ public final class DashManager {
 	}
 
 	private static void tick(MinecraftServer server) {
+		// 땅에 닿으면 다시 공중 돌진을 쓸 수 있다 (돌진 중에는 그대로)
+		AIR_DASHED.removeIf(id -> {
+			ServerPlayer p = server.getPlayerList().getPlayer(id);
+			return p == null || (p.onGround() && !ACTIVE.containsKey(id));
+		});
 		Iterator<Map.Entry<UUID, DashState>> it = ACTIVE.entrySet().iterator();
 		while (it.hasNext()) {
 			Map.Entry<UUID, DashState> entry = it.next();

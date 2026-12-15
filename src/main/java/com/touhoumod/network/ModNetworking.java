@@ -31,6 +31,7 @@ public final class ModNetworking {
 		PayloadTypeRegistry.clientboundPlay().register(LevelSyncPayload.TYPE, LevelSyncPayload.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(PlayerStatusPayload.TYPE, PlayerStatusPayload.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(SpawnAreaSyncPayload.TYPE, SpawnAreaSyncPayload.CODEC);
+		PayloadTypeRegistry.clientboundPlay().register(LandingPreviewPayload.TYPE, LandingPreviewPayload.CODEC);
 	}
 
 	/** 렌더링 이펙트 하나에 붙이는 번호 (취소 패킷에서 같은 번호를 쓴다). */

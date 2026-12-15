@@ -18,7 +18,7 @@ import net.minecraft.server.level.ServerPlayer;
  *   <li>/touhou settings &lt;설정&gt;       : 설정 하나 보기</li>
  *   <li>/touhou settings &lt;설정&gt; on|off : 켜기 / 끄기</li>
  * </ul>
- * 서버 설정 (관리자): mobspawn (몹 자연 스폰), weather (맑음 고정), daytime (낮 고정), nocooldown (쿨타임 0 모드), xplog.
+ * 서버 설정 (관리자): mobspawn (몹 자연 스폰), weather (맑음 고정), daytime (낮 고정), nocooldown (쿨타임 0 모드: 궁극기 게이지 무시), xplog.
  * 내 설정 (누구나, 플레이어마다 따로 저장): cutscene (궁극기 카메라 연출, 기본 켜짐).
  */
 public final class SettingsCommand {

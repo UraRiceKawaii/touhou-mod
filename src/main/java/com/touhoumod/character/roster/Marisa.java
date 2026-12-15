@@ -7,6 +7,7 @@ import com.touhoumod.skill.ProjectileSkill;
 import com.touhoumod.skill.ProjectileSpec;
 import com.touhoumod.skill.Projectiles;
 import com.touhoumod.skill.SkillStats;
+import com.touhoumod.skill.SkillTiming;
 import com.touhoumod.skill.fx.BeamVisual;
 import com.touhoumod.skill.fx.Cutscene;
 import com.touhoumod.skill.fx.Cutscene.Shot;
@@ -119,7 +120,8 @@ public final class Marisa {
 	/** 궁극기 게이지 최대치. 이만큼 차야 마스터 스파크를 쓸 수 있다. */
 	static final int ULTIMATE_GAUGE = 100;
 
-	// 수치 순서: SkillStats(평타 배율, 스킬 배율, 고정 데미지, 쿨타임 초)
+	// 수치 순서: SkillStats(평타 배율, 스킬 배율, 고정 데미지)
+	// 발동 방식: SkillTiming.normal(선딜 초, 후딜 초) = 우클릭 한 번 / SkillTiming.charge(최대 충전 초, 후딜 초) = 누르고 있다가 떼면 발동
 	public static CharacterDefinition create() {
 		return CharacterDefinition.builder("marisa")
 				.maxHealth(15)
@@ -128,19 +130,20 @@ public final class Marisa {
 				.attackSpeed(1.6) // 초당 꽉 찬 평타 횟수 (검과 같음)
 				.ultimateGauge(ULTIMATE_GAUGE)
 
-				// 매직 미사일: 바라보는 방향(위아래 포함)으로 초당 50블록, 사거리 50, 판정 1x1x1, 처음 맞은 대상 하나에게 데미지 후 사라짐
-				.skill("marisa_magic_missile", new SkillStats(1.0, 1.0, 0.0, 1.0),
+				// 매직 미사일 (일반): 선딜 0.05초, 후딜 0.75초. 데미지 0 + 공격력 × 0.8
+				// 바라보는 방향(위아래 포함)으로 초당 50블록, 사거리 50, 판정 1x1x1, 처음 맞은 대상 하나에게 데미지 후 사라짐
+				.skill("marisa_magic_missile", new SkillStats(1.0, 0.8, 0.0), SkillTiming.normal(0.05, 0.75),
 						new ProjectileSkill(new ProjectileSpec(50.0, 50.0, 1.0, 1.0, 1.0, true), MAGIC_MISSILE_FX))
 
-				// 스킬 아이템 2: 미정. 여기에 .skill("marisa_...", new SkillStats(...), 스킬) 한 줄을 넣으면
+				// 스킬 아이템 2: 미정. 여기에 .skill("marisa_...", new SkillStats(...), SkillTiming.normal(선딜, 후딜), 스킬) 한 줄을 넣으면
 				// 핫바 2번 칸에 들어가고 마스터 스파크는 3번 칸으로 밀린다.
 				// (아이템 모델 assets/touhoumod/items/<id>.json 과 lang 번역도 같이 추가)
 
-				// 마스터 스파크 (궁극기, 게이지 사용. 쿨타임 칸은 무시됨): 3초 시전(고정됨 + 스킬 봉인, 눈 3블록 앞 마법진) → 지름 8 원기둥 빔
+				// 마스터 스파크 (궁극기, 게이지 사용): 3초 시전(고정됨 + 스킬 봉인, 눈 3블록 앞 마법진) → 지름 8 원기둥 빔
 				// 판정: 눈 1블록 앞에서 시작해 길이 100 / 모습: 마법진에서 시작해 판정과 같은 지점에서 끝남
 				// 빔 모습은 1.5초 보임 (0.75초 유지 후 0.75초 동안 줄어들며 사라짐)
 				// Shape(시전 초, 판정 시작 거리, 마법진 거리, 지름, 판정 길이, 빔이 보이는 초)
-				.ultimate("marisa_master_spark", new SkillStats(0.0, 3.0, 10.0, 0.0),
+				.ultimate("marisa_master_spark", new SkillStats(0.0, 3.0, 10.0),
 						new BeamSkill(new BeamSkill.Shape(3.0, 1.0, 3.0, 8.0, 100.0, 1.5), MASTER_SPARK_FX)
 								.cutscene(MASTER_SPARK_CUTSCENE))
 				.build();

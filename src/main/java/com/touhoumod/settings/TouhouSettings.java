@@ -14,7 +14,8 @@ import net.minecraft.world.level.saveddata.SavedDataType;
  *   <li>mobSpawn: 몹 자연 스폰 (기본 꺼짐). 스폰알, 명령어 소환은 항상 된다.</li>
  *   <li>clearWeather: 날씨 맑음 고정 (기본 켜짐)</li>
  *   <li>fixedDaytime: 낮(정오) 고정 (기본 켜짐)</li>
- *   <li>noCooldown: 쿨타임 0 모드 (기본 꺼짐). 모든 스킬 쿨타임과 궁극기 사용 조건을 무시한다.</li>
+ *   <li>noCooldown: 쿨타임 0 모드 (기본 꺼짐). 궁극기 게이지에만 적용: 게이지가 없어도 궁극기를 쓸 수 있고, 써도 줄지 않는다.
+ *       일반 스킬에는 쿨타임이 없다 (선딜, 후딜만 있음, {@link com.touhoumod.skill.SkillCasts}).</li>
  *   <li>xpLog: 게임이 끝나면 플레이어별 경험치 기록을 채팅에 보여 줌 (기본 켜짐, 테스트용)</li>
  * </ul>
  * 다른 코드는 static 메서드({@link #mobSpawn()} 등)로 읽는다. 서버가 없을 때(클라이언트 등)는 기본값.
@@ -116,7 +117,7 @@ public final class TouhouSettings extends SavedData {
 		return get(Key.MOB_SPAWN);
 	}
 
-	/** 쿨타임 0 모드인지 (모든 스킬 쿨타임 0, 궁극기 사용 조건 무시). */
+	/** 쿨타임 0 모드인지 (궁극기 게이지 무시: 게이지 없이 사용, 써도 줄지 않음). */
 	public static boolean noCooldown() {
 		return get(Key.NO_COOLDOWN);
 	}

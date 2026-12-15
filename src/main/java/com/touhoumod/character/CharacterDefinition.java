@@ -5,18 +5,26 @@ import com.touhoumod.item.CharacterSelectItem;
 import com.touhoumod.item.SkillItem;
 import com.touhoumod.skill.Skill;
 import com.touhoumod.skill.SkillStats;
+import com.touhoumod.skill.SkillTiming;
 import net.minecraft.resources.Identifier;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 
 /**
  * 캐릭터 하나의 정의. {@link Characters}에서 {@link #builder(String)}로 만든다.
  * 아이템(선택 아이템, 스킬 아이템)은 {@link com.touhoumod.item.ModItems}가 이 정의를 보고 자동으로 등록한다.
  */
 public final class CharacterDefinition {
-	/** 스킬 아이템 하나의 설정. id는 아이템 id가 된다. ultimate = 쿨타임 대신 궁극기 게이지로 쓰는 스킬. */
-	public record SkillSpec(String id, SkillStats stats, Skill skill, boolean ultimate) {
+	/**
+	 * 스킬 아이템 하나의 설정. id는 아이템 id가 된다.
+	 * timing = 일반 스킬의 발동 방식(일반/충전, 선딜, 후딜). 궁극기는 null (게이지로 쓰고, 시전은 스킬이 직접 처리).
+	 */
+	public record SkillSpec(String id, SkillStats stats, SkillTiming timing, Skill skill) {
+		public boolean ultimate() {
+			return timing == null;
+		}
 	}
 
 	private final Identifier id;
@@ -146,18 +154,21 @@ public final class CharacterDefinition {
 			return this;
 		}
 
-		/** 스킬 아이템 추가. 추가한 순서대로 핫바 1번 칸부터 지급된다. 최대 9개. */
-		public Builder skill(String itemId, SkillStats stats, Skill skill) {
-			skills.add(new SkillSpec(itemId, stats, skill, false));
+		/**
+		 * 스킬 아이템 추가. 추가한 순서대로 핫바 1번 칸부터 지급된다. 최대 9개.
+		 * timing으로 일반/충전, 선딜, 후딜을 정한다 ({@link SkillTiming#normal}, {@link SkillTiming#charge}).
+		 */
+		public Builder skill(String itemId, SkillStats stats, SkillTiming timing, Skill skill) {
+			skills.add(new SkillSpec(itemId, stats, Objects.requireNonNull(timing), skill));
 			return this;
 		}
 
 		/**
-		 * 궁극기 스킬 아이템 추가. 쿨타임 대신 궁극기 게이지가 다 차야 쓸 수 있고, 쓰면 게이지가 0이 된다
-		 * (stats의 쿨타임은 무시된다). 자리는 {@link #skill}과 같이 추가한 순서대로.
+		 * 궁극기 스킬 아이템 추가. 궁극기 게이지가 다 차야 쓸 수 있고, 쓰면 게이지가 0이 된다.
+		 * 선딜, 후딜 대신 스킬이 직접 시전 시간을 처리한다. 자리는 {@link #skill}과 같이 추가한 순서대로.
 		 */
 		public Builder ultimate(String itemId, SkillStats stats, Skill skill) {
-			skills.add(new SkillSpec(itemId, stats, skill, true));
+			skills.add(new SkillSpec(itemId, stats, null, skill));
 			return this;
 		}
 

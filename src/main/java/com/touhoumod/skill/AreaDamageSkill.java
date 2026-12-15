@@ -34,6 +34,7 @@ public class AreaDamageSkill implements Skill {
 	}
 
 	private final double radius;
+
 	private final Effects effects;
 
 	public AreaDamageSkill(double radius) {
@@ -43,6 +44,11 @@ public class AreaDamageSkill implements Skill {
 	public AreaDamageSkill(double radius, Effects effects) {
 		this.radius = radius;
 		this.effects = effects;
+	}
+
+	/** 판정 반경 (블록). */
+	public double radius() {
+		return radius;
 	}
 
 	@Override

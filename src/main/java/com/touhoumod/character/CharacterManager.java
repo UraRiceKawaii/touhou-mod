@@ -1,8 +1,8 @@
 package com.touhoumod.character;
 
+import com.touhoumod.skill.SkillCasts;
 import com.touhoumod.TouhouMod;
 import com.touhoumod.effect.ModEffects;
-import com.touhoumod.item.ModItems;
 import com.touhoumod.item.SkillItem;
 import com.touhoumod.level.PlayerLevels;
 import com.touhoumod.skill.DashManager;
@@ -17,7 +17,6 @@ import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.ItemCooldowns;
 import net.minecraft.world.item.ItemStack;
 
 import java.util.List;
@@ -40,13 +39,13 @@ public final class CharacterManager {
 		}
 
 		DashManager.stop(player);
+		SkillCasts.cancel(player);
 		ModEffects.clearAll(player);
 		clearInventory(player);
 		giveSkillItems(player, character);
 		PlayerCharacterData.set(player, character);
 		applyStats(player, character);
 		player.setHealth(player.getMaxHealth());
-		resetAllCooldowns(player);
 		UltimateGauge.reset(player); // 캐릭터를 바꾸면 궁극기 게이지는 0
 		PlayerLevels.reset(player); // 레벨과 경험치도 1레벨 0으로
 		syncInventory(player);
@@ -59,11 +58,11 @@ public final class CharacterManager {
 	/** 캐릭터를 완전히 해제한다 (스킬 아이템, 스탯, 저장된 선택 제거). 대전 종료 등에 사용. */
 	public static void clear(ServerPlayer player) {
 		DashManager.stop(player);
+		SkillCasts.cancel(player);
 		ModEffects.clearAll(player);
 		removeSkillItems(player);
 		removeStats(player);
 		PlayerCharacterData.set(player, null);
-		resetAllCooldowns(player);
 		UltimateGauge.reset(player);
 		PlayerLevels.reset(player);
 		syncInventory(player);
@@ -140,16 +139,6 @@ public final class CharacterManager {
 		AttributeInstance instance = player.getAttribute(attribute);
 		if (instance != null) {
 			instance.removeModifier(MODIFIER_ID);
-		}
-	}
-
-	// ---------- 쿨타임 ----------
-
-	/** 모든 캐릭터의 모든 스킬 아이템 쿨타임을 없앤다. */
-	public static void resetAllCooldowns(ServerPlayer player) {
-		ItemCooldowns cooldowns = player.getCooldowns();
-		for (SkillItem item : ModItems.allSkillItems()) {
-			cooldowns.removeCooldown(cooldowns.getCooldownGroup(new ItemStack(item)));
 		}
 	}
 

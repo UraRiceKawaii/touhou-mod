@@ -15,6 +15,7 @@ import com.touhoumod.item.ModItemGroups;
 import com.touhoumod.item.ModItems;
 import com.touhoumod.network.ModNetworking;
 import com.touhoumod.skill.DashManager;
+import com.touhoumod.skill.SkillCasts;
 import com.touhoumod.skill.SkillTasks;
 import com.touhoumod.skill.fx.Cutscenes;
 import com.touhoumod.skill.fx.LegacyDisplayCleanup;
@@ -40,6 +41,7 @@ public class TouhouMod implements ModInitializer {
 		ModItemGroups.register();
 		ModEvents.register();
 		DashManager.register();
+		SkillCasts.register();
 		RootedEnforcer.register();
 		SkillTasks.register();
 		LegacyDisplayCleanup.register();

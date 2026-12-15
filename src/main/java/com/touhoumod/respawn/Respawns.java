@@ -1,8 +1,8 @@
 package com.touhoumod.respawn;
 
+import com.touhoumod.skill.SkillCasts;
 import com.touhoumod.effect.ModEffects;
 import com.touhoumod.level.CombatCredit;
-import com.touhoumod.settings.WorldRules;
 import com.touhoumod.skill.DashManager;
 import com.touhoumod.team.Teams;
 import com.touhoumod.team.ZoneTeam;
@@ -37,7 +37,7 @@ import java.util.UUID;
  *
  * <ul>
  *   <li>실제로는 죽지 않으므로 아이템, 경험치를 떨어뜨리지 않고 캐릭터, 스킬 아이템, 궁극기 게이지도 그대로다.</li>
- *   <li>체력 최대, 모든 효과와 불 제거, 모든 스킬 쿨타임 초기화, 돌진/시전 중인 스킬 취소.</li>
+ *   <li>체력 최대, 모든 효과와 불 제거, 돌진/시전(선딜, 후딜) 중인 스킬 취소.</li>
  *   <li>부활 직후 {@link RespawnConfig#INVULNERABLE_SECONDS}초 무적. 평타나 스킬을 쓰면 바로 풀린다.</li>
  * </ul>
  * 팀이 없는 플레이어는 바닐라 그대로 죽는다.
@@ -100,6 +100,7 @@ public final class Respawns {
 		// 상태 초기화
 		DashManager.stop(player);
 		ZoneCapture.interrupt(player);
+		SkillCasts.cancel(player);
 		ModEffects.clearAll(player);
 		player.removeAllEffects();
 		player.clearFire();
@@ -108,7 +109,6 @@ public final class Respawns {
 		player.setAirSupply(player.getMaxAirSupply());
 		player.resetFallDistance();
 		player.setDeltaMovement(Vec3.ZERO);
-		WorldRules.clearSkillCooldowns(player);
 
 		// 이동
 		ZoneTeam team = Teams.get(player);

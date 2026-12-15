@@ -5,6 +5,7 @@ import com.touhoumod.respawn.Respawns;
 import com.touhoumod.zone.ZoneCapture;
 import net.minecraft.server.level.ServerPlayer;
 import com.touhoumod.character.CharacterManager;
+import com.touhoumod.effect.ModEffects;
 import com.touhoumod.item.SkillItem;
 import net.fabricmc.fabric.api.entity.event.v1.ServerPlayerEvents;
 import net.fabricmc.fabric.api.event.player.AttackEntityCallback;
@@ -21,6 +22,9 @@ public final class ModEvents {
 		// 같은 팀끼리는 평타가 들어가지 않는다 (팀이 없는 플레이어는 지금처럼 모두에게 맞는다).
 		// 평타를 쓰면 점령 시도에서 빠진다.
 		AttackEntityCallback.EVENT.register((player, level, hand, entity, hit) -> {
+			if (player.hasEffect(ModEffects.ACTION_LOCK)) {
+				return InteractionResult.FAIL; // 스킬 선딜, 후딜 중에는 평타 불가
+			}
 			if (Teams.allied(player, entity)) {
 				return InteractionResult.FAIL;
 			}

@@ -13,7 +13,7 @@ import net.minecraft.world.phys.Vec3;
 import java.util.UUID;
 
 /**
- * 방어 자세: 일정 시간 동안 고정됨 + 피해 상한 + 스킬 봉인 상태가 된다.
+ * 방어 자세: 일정 시간 동안 고정됨 + 피해 상한 + 스킬 봉인 상태가 된다. 방어 자세가 끝난 뒤 후딜이 시작된다.
  * 데미지를 막을 때의 소리는 {@link ModEffects#GUARD_BLOCK_SOUND}에서 바꾼다.
  *
  * <p>방어막 이펙트는 몸을 감싸며 천천히 도는 빛 점(TRAIL 파티클) 구다. 점마다 수명을 "남은 지속 시간"보다
@@ -48,6 +48,12 @@ public class GuardSkill implements Skill {
 	public GuardSkill(double durationSeconds, Effects effects) {
 		this.durationSeconds = durationSeconds;
 		this.effects = effects;
+	}
+
+	/** 방어 자세가 끝나야 후딜이 시작된다. */
+	@Override
+	public boolean busy(ServerPlayer player) {
+		return player.hasEffect(ModEffects.GUARD);
 	}
 
 	@Override

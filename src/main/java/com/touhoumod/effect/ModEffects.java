@@ -37,6 +37,19 @@ public final class ModEffects {
 	public static final Holder<MobEffect> GUARD = register("guard",
 			new ModMobEffect(MobEffectCategory.BENEFICIAL, 0xC0D8FF));
 
+	/**
+	 * 행동 불가: 스킬 선딜(충전 포함), 발동 중, 후딜 동안 걸린다 ({@link com.touhoumod.skill.SkillCasts}).
+	 * 이동, 점프, 평타, 스킬 사용 불가. 시야는 돌릴 수 있다 (고정됨과 다름).
+	 * 클라이언트: 이동 입력 차단(KeyboardInputMixin). 평타는 ModEvents, 스킬은 SkillItem이 막는다.
+	 * 지속 시간 없이 걸고, 스킬이 끝나면 SkillCasts가 지운다.
+	 */
+	public static final Holder<MobEffect> ACTION_LOCK = register("action_lock",
+			new ModMobEffect(MobEffectCategory.HARMFUL, 0x6A6A80)
+					.addAttributeModifier(Attributes.MOVEMENT_SPEED, TouhouMod.id("effect.action_lock.speed"),
+							-1.0, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL)
+					.addAttributeModifier(Attributes.JUMP_STRENGTH, TouhouMod.id("effect.action_lock.jump"),
+							-1.0, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
+
 	/** 스킬 봉인: 스킬 아이템 우클릭 사용 불가 (SkillItem.use). */
 	public static final Holder<MobEffect> SKILL_LOCK = register("skill_lock",
 			new ModMobEffect(MobEffectCategory.HARMFUL, 0x553366));
@@ -65,10 +78,16 @@ public final class ModEffects {
 		target.addEffect(new MobEffectInstance(effect, ticks, 0, false, false, false));
 	}
 
+	/** 상태 효과를 지속 시간 없이 건다 (직접 지울 때까지). 파티클과 아이콘은 숨긴다. */
+	public static void applyUntilRemoved(LivingEntity target, Holder<MobEffect> effect) {
+		target.addEffect(new MobEffectInstance(effect, MobEffectInstance.INFINITE_DURATION, 0, false, false, false));
+	}
+
 	/** 모드 상태 효과를 모두 제거한다 (캐릭터 변경 시 등). */
 	public static void clearAll(LivingEntity target) {
 		target.removeEffect(ROOTED);
 		target.removeEffect(GUARD);
 		target.removeEffect(SKILL_LOCK);
+		target.removeEffect(ACTION_LOCK);
 	}
 }

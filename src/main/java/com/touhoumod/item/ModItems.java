@@ -65,7 +65,7 @@ public final class ModItems {
 									EquipmentSlotGroup.MAINHAND)
 							.build());
 				}
-				skillItems.add(register(spec.id(), p -> new SkillItem(p, character, spec.stats(), spec.skill(), spec.ultimate()), props));
+				skillItems.add(register(spec.id(), p -> new SkillItem(p, character, spec.stats(), spec.timing(), spec.skill()), props));
 			}
 
 			character.bindItems(selectItem, skillItems);
