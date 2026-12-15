@@ -129,9 +129,10 @@ public final class Youmu {
 				.skill("youmu_hakurouken", new SkillStats(0.0, 0.0, 0.0), SkillTiming.normal(0.0, 1.0),
 						new GuardSkill(0.5, HAKUROUKEN_FX))
 
-				// 성불득탈참 (궁극기, 게이지 사용): 1초 시전 → 폭 6, 두께 6, 높이 10 검기(뒤쪽 끝이 요우무 1블록 앞)를 초당 15블록으로 40블록 발사
+				// 성불득탈참 (궁극기, 게이지 사용): 1초 시전 → 폭 6, 두께 6, 높이 15 검기(뒤쪽 끝이 요우무 1블록 앞)를 초당 15블록으로 100블록 발사
+				// 판정 높이 15 = 칼날 모습(JOUBUTSU_BLADE) 높이 15
 				.ultimate("youmu_joubutsu", new SkillStats(0.0, 2.0, 5.0),
-						new SwordWaveSkill(new SwordWaveSkill.Shape(1.0, 1.0, 6.0, 6.0, 10.0, 15.0, 40.0), JOUBUTSU_FX)
+						new SwordWaveSkill(new SwordWaveSkill.Shape(1.0, 1.0, 6.0, 6.0, 15.0, 15.0, 100.0), JOUBUTSU_FX)
 								.cutscene(JOUBUTSU_CUTSCENE))
 				.build();
 	}

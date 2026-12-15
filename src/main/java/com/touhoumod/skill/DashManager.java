@@ -4,6 +4,7 @@ import com.touhoumod.effect.ModEffects;
 import com.touhoumod.respawn.SpawnZones;
 import com.touhoumod.skill.fx.FxShapes;
 import com.touhoumod.skill.fx.ParticleFx;
+import com.touhoumod.skill.fx.UltimateFx;
 import net.fabricmc.fabric.api.entity.event.v1.ServerPlayerEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
@@ -47,6 +48,8 @@ public final class DashManager {
 		final Request request;
 		Vec3 position; // 대시 경로상 현재 위치 (클라이언트 입력에 흔들리지 않도록 서버가 직접 관리)
 		double remaining;
+		/** 궁극기 범위 안에서 시작한 돌진인지 ({@link UltimateFx}). */
+		final boolean ultimate = UltimateFx.active();
 
 		DashState(ServerLevel level, Request request, Vec3 start) {
 			this.level = level;
@@ -163,15 +166,21 @@ public final class DashManager {
 			// 다른 플레이어에게 위치를 매 틱 보낸다 (플레이어는 기본적으로 2틱마다 보내서 빠른 이동이 끊겨 보임).
 			player.needsSync = true;
 
-			// 지나간 자리에 잔상 (몸 중심 높이)
+			// 지나간 자리에 잔상 (몸 중심 높이). 궁극기 돌진이면 잔상, 도착 동작도 궁극기 범위 안에서 (UltimateFx)
 			Vec3 bodyOffset = new Vec3(0.0, player.getBbHeight() / 2.0, 0.0);
-			FxShapes.line(state.level, request.trail(), from.add(bodyOffset), target.add(bodyOffset));
+			UltimateFx.call(state.ultimate, () -> {
+				FxShapes.line(state.level, request.trail(), from.add(bodyOffset), target.add(bodyOffset));
+				return null;
+			});
 
 			if (finished) {
 				player.setNoGravity(false); // 속도 0인 상태에서 중력이 돌아오므로 자연스럽게 떨어진다
 				it.remove();
 				if (request.onFinish() != null) {
-					request.onFinish().accept(target);
+					UltimateFx.call(state.ultimate, () -> {
+						request.onFinish().accept(target);
+						return null;
+					});
 				}
 			}
 		}

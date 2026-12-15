@@ -8,6 +8,7 @@ import com.touhoumod.skill.SkillContext;
 import com.touhoumod.skill.SkillCasts;
 import com.touhoumod.skill.SkillStats;
 import com.touhoumod.skill.SkillTiming;
+import com.touhoumod.skill.fx.UltimateFx;
 import com.touhoumod.ultimate.ModComponents;
 import com.touhoumod.ultimate.UltCharge;
 import com.touhoumod.ultimate.UltimateConfig;
@@ -118,7 +119,7 @@ public class SkillItem extends Item {
 
 		SkillContext context = new SkillContext(serverPlayer, serverLevel, stack, character, stats, 1.0);
 		if (ultimate()) {
-			if (!skill.use(context)) {
+			if (!UltimateFx.call(() -> skill.use(context))) { // 궁극기 범위: 소리, 이펙트가 멀리까지 (UltimateFx)
 				return InteractionResult.FAIL;
 			}
 			ZoneCapture.interrupt(serverPlayer); // 궁극기를 쓰면 점령 시도에서 빠진다

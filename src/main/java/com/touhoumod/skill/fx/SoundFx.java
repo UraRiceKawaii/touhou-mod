@@ -27,6 +27,10 @@ public record SoundFx(Holder<SoundEvent> sound, float volume, float pitch) {
 
 	public void play(ServerLevel level, Vec3 pos) {
 		if (sound != null) {
+			if (UltimateFx.active()) {
+				UltimateFx.sound(level, sound, volume, pitch, pos); // 궁극기 소리: 팀 플레이어 모두에게, 방향은 그대로
+				return;
+			}
 			level.playSound(null, pos.x, pos.y, pos.z, sound, SoundSource.PLAYERS, volume, pitch);
 		}
 	}

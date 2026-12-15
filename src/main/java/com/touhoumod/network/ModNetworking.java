@@ -1,5 +1,6 @@
 package com.touhoumod.network;
 
+import com.touhoumod.skill.fx.UltimateFx;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 import net.fabricmc.fabric.api.networking.v1.PlayerLookup;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
@@ -39,9 +40,11 @@ public final class ModNetworking {
 		return NEXT_CAST_ID.incrementAndGet();
 	}
 
-	/** pos 주변의, 이 패킷을 받을 수 있는(모드가 설치된) 플레이어 모두에게 보낸다. */
+	/** pos 주변({@link #FX_RANGE} 안)의, 이 패킷을 받을 수 있는(모드가 설치된) 플레이어 모두에게 보낸다. 궁극기 범위 안이면 거리 제한 없음. */
 	public static void sendAround(ServerLevel level, Vec3 pos, CustomPacketPayload payload) {
-		for (ServerPlayer player : PlayerLookup.around(level, pos, FX_RANGE)) {
+		// 궁극기(마법진, 레이저, 검기 등)는 거리와 상관없이 같은 월드의 모든 플레이어에게 (UltimateFx)
+		Iterable<ServerPlayer> targets = UltimateFx.active() ? level.players() : PlayerLookup.around(level, pos, FX_RANGE);
+		for (ServerPlayer player : targets) {
 			if (ServerPlayNetworking.canSend(player, payload.type())) {
 				ServerPlayNetworking.send(player, payload);
 			}

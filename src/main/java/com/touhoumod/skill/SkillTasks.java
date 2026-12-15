@@ -1,5 +1,6 @@
 package com.touhoumod.skill;
 
+import com.touhoumod.skill.fx.UltimateFx;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.minecraft.server.MinecraftServer;
@@ -23,8 +24,22 @@ public final class SkillTasks {
 		}
 	}
 
-	private static final List<Task> ACTIVE = new ArrayList<>();
-	private static final List<Task> PENDING = new ArrayList<>();
+	/** 등록된 작업과, 등록될 때 궁극기 범위 안이었는지 (그렇다면 매 틱 궁극기 범위 안에서 실행, {@link UltimateFx}). */
+	private record Entry(Task task, boolean ultimate) {
+		boolean tick(MinecraftServer server) {
+			return UltimateFx.call(ultimate, () -> task.tick(server));
+		}
+
+		void cancel() {
+			UltimateFx.call(ultimate, () -> {
+				task.cancel();
+				return null;
+			});
+		}
+	}
+
+	private static final List<Entry> ACTIVE = new ArrayList<>();
+	private static final List<Entry> PENDING = new ArrayList<>();
 
 	private SkillTasks() {
 	}
@@ -32,21 +47,21 @@ public final class SkillTasks {
 	public static void register() {
 		ServerTickEvents.END_SERVER_TICK.register(SkillTasks::tick);
 		ServerLifecycleEvents.SERVER_STOPPING.register(server -> {
-			ACTIVE.forEach(Task::cancel);
-			PENDING.forEach(Task::cancel);
+			ACTIVE.forEach(Entry::cancel);
+			PENDING.forEach(Entry::cancel);
 			ACTIVE.clear();
 			PENDING.clear();
 		});
 	}
 
-	/** 작업을 등록한다. 다음 서버 틱부터 실행된다. */
+	/** 작업을 등록한다. 다음 서버 틱부터 실행된다. 궁극기 범위 안에서 등록하면 계속 궁극기 범위 안에서 실행된다. */
 	public static void add(Task task) {
-		PENDING.add(task);
+		PENDING.add(new Entry(task, UltimateFx.active()));
 	}
 
 	private static void tick(MinecraftServer server) {
 		ACTIVE.addAll(PENDING);
 		PENDING.clear();
-		ACTIVE.removeIf(task -> task.tick(server));
+		ACTIVE.removeIf(entry -> entry.tick(server));
 	}
 }

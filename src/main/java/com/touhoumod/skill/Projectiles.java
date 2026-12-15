@@ -2,6 +2,7 @@ package com.touhoumod.skill;
 
 import com.touhoumod.skill.fx.FxShapes;
 import com.touhoumod.skill.fx.ParticleFx;
+import com.touhoumod.skill.fx.UltimateFx;
 import com.touhoumod.skill.fx.SoundFx;
 import com.touhoumod.util.Ticks;
 import net.minecraft.server.MinecraftServer;
@@ -228,7 +229,7 @@ public final class Projectiles {
 			}
 			ParticleFx extra = effects.burstParticle();
 			if (!extra.isNone()) {
-				level.sendParticles(extra.particle(), true, true, pos.x, pos.y, pos.z,
+				UltimateFx.particles(level, extra.particle(), true, pos.x, pos.y, pos.z,
 						(int) Math.ceil(extra.density()), 0.15, 0.15, 0.15, 0.12);
 			}
 			effects.hitSound().play(level, pos);

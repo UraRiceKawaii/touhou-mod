@@ -18,7 +18,7 @@ public final class FxShapes {
 	/** 점 하나. 멀리서도 보이도록 항상 표시한다. */
 	public static void point(ServerLevel level, ParticleFx fx, Vec3 pos) {
 		if (!fx.isNone()) {
-			level.sendParticles(fx.particle(), false, true, pos.x, pos.y, pos.z, 1, 0.0, 0.0, 0.0, 0.0);
+			UltimateFx.particles(level, fx.particle(), false, pos.x, pos.y, pos.z, 1, 0.0, 0.0, 0.0, 0.0);
 		}
 	}
 
@@ -26,7 +26,7 @@ public final class FxShapes {
 	public static void moving(ServerLevel level, ParticleFx fx, Vec3 pos, Vec3 velocity) {
 		if (!fx.isNone()) {
 			// count가 0이면 (dx, dy, dz)가 방향, speed가 속력으로 쓰인다.
-			level.sendParticles(fx.particle(), false, true, pos.x, pos.y, pos.z, 0,
+			UltimateFx.particles(level, fx.particle(), false, pos.x, pos.y, pos.z, 0,
 					velocity.x, velocity.y, velocity.z, 1.0);
 		}
 	}
@@ -139,7 +139,7 @@ public final class FxShapes {
 		if (duration <= 0) {
 			return;
 		}
-		level.sendParticles(new TrailParticleOption(to, color, duration), far, true,
+		UltimateFx.particles(level, new TrailParticleOption(to, color, duration), far,
 				from.x, from.y, from.z, 1, 0.0, 0.0, 0.0, 0.0);
 	}
 
