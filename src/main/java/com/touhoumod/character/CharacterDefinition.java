@@ -23,6 +23,7 @@ public final class CharacterDefinition {
 	private final double maxHealth;
 	private final double attack;
 	private final double speedMultiplier;
+	private final double attackSpeed;
 	private final int ultimateGauge;
 	private final List<SkillSpec> skillSpecs;
 
@@ -35,6 +36,7 @@ public final class CharacterDefinition {
 		this.maxHealth = builder.maxHealth;
 		this.attack = builder.attack;
 		this.speedMultiplier = builder.speedMultiplier;
+		this.attackSpeed = builder.attackSpeed;
 		this.ultimateGauge = builder.ultimateGauge;
 		this.skillSpecs = List.copyOf(builder.skills);
 	}
@@ -59,6 +61,14 @@ public final class CharacterDefinition {
 	/** 바닐라 이동속도에 곱하는 배율 (1.0 = 바닐라). */
 	public double speedMultiplier() {
 		return speedMultiplier;
+	}
+
+	/**
+	 * 공격 속도: 초당 꽉 찬 평타 횟수 (마크 공격 속도 속성과 같음, 맨손 4.0, 검 1.6).
+	 * 플레이어 자체에 붙으므로 스킬 아이템을 바꿔 들어도 같고, 레벨로 바뀌지 않는다.
+	 */
+	public double attackSpeed() {
+		return attackSpeed;
 	}
 
 	/** 궁극기 게이지 최대치. 이만큼 차야 궁극기를 쓸 수 있다. */
@@ -97,6 +107,8 @@ public final class CharacterDefinition {
 		private double maxHealth = 20.0;
 		private double attack = 1.0;
 		private double speedMultiplier = 1.0;
+		/** 기본은 마크 플레이어 기본값 (맨손과 같은 4.0). */
+		private double attackSpeed = CharacterManager.VANILLA_ATTACK_SPEED;
 		private int ultimateGauge = com.touhoumod.ultimate.UltimateConfig.DEFAULT_MAX_GAUGE;
 		private final List<SkillSpec> skills = new ArrayList<>();
 
@@ -116,6 +128,15 @@ public final class CharacterDefinition {
 
 		public Builder speedMultiplier(double speedMultiplier) {
 			this.speedMultiplier = speedMultiplier;
+			return this;
+		}
+
+		/** 공격 속도 (초당 꽉 찬 평타 횟수). 0보다 커야 한다. */
+		public Builder attackSpeed(double attackSpeed) {
+			if (attackSpeed <= 0.0) {
+				throw new IllegalArgumentException("공격 속도는 0보다 커야 함: " + attackSpeed);
+			}
+			this.attackSpeed = attackSpeed;
 			return this;
 		}
 

@@ -97,6 +97,11 @@ public final class MapBuilder {
 		}
 	}
 
+	/** 문제 하나를 기록한다 (지은 뒤 명령어를 쓴 사람에게 알림). */
+	void problem(String message) {
+		problems.add(message);
+	}
+
 	void spawn(ZoneTeam team, SpawnPoint point) {
 		SpawnPoints.set(level.getServer(), team, point);
 	}

@@ -5,8 +5,8 @@ package com.touhoumod.zone;
  * 바닥 겹 수는 반지름 + 1 (중심 0겹 ~ 반지름 겹).
  *
  * <ul>
- *   <li>NORMAL: 기본 점령지. 반지름 11 (12겹), 기본 점령 시간 5초.</li>
- *   <li>SMALL: 작은 점령지. 반지름 7 (8겹), 기본 점령 시간 4초.</li>
+ *   <li>NORMAL: 기본 점령지. 반지름 9 (10겹), 기본 점령 시간 5초. 최대 재점령 10초, 1명 기준 끝까지 퍼지는 데 15초.</li>
+ *   <li>SMALL: 작은 점령지. 반지름 6 (7겹), 기본 점령 시간 4초. 최대 재점령 7.5초, 1명 기준 끝까지 퍼지는 데 10.5초.</li>
  * </ul>
  * 상대 팀 점령지를 뺏는 시간 = 기본 점령 시간 + 바뀐 겹당 {@link ZoneConfig#CAPTURE_SECONDS_PER_ENEMY_RING}초.
  *
@@ -15,8 +15,8 @@ package com.touhoumod.zone;
  * @param baseSeconds 1명 기준 기본 점령 시간 (초)
  */
 public enum ZoneType {
-	NORMAL("normal", 11, 5.0),
-	SMALL("small", 7, 4.0);
+	NORMAL("normal", 9, 5.0),
+	SMALL("small", 6, 4.0);
 
 	private final String id;
 	private final int radius;

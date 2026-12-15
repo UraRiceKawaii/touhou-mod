@@ -15,7 +15,7 @@ public final class ZoneConfig {
 
 	// ===================== 모양 =====================
 
-	// 바닥 원 반지름과 기본 점령 시간은 점령지 종류마다 다르다: {@link ZoneType} (기본 11 / 5초, 작은 7 / 4초).
+	// 바닥 원 반지름과 기본 점령 시간은 점령지 종류마다 다르다: {@link ZoneType} (기본 9 / 5초, 작은 6 / 4초).
 	// 중심 거리(반올림) 0~반지름인 블록이 원이다 → 지름 2*반지름+1, 겹 수 반지름+1.
 
 	/** 기둥 높이 (블록). */
@@ -30,7 +30,7 @@ public final class ZoneConfig {
 	/** 원 안 / 점령 범위로 치는 높이: 바닥 윗면에서 발까지 이 높이 이내 (블록). */
 	public static final double PRESENCE_HEIGHT = 4.0;
 	// 1명 기준 점령 시간: 중립 점령지는 그 점령지의 기본 점령 시간 ({@link ZoneType}), 상대 팀 점령지는 여기에 바뀐 겹당
-	// {@link #CAPTURE_SECONDS_PER_ENEMY_RING}초가 더해진다 (기본 점령지 12겹 모두면 5 + 6 = 11초).
+	// {@link #CAPTURE_SECONDS_PER_ENEMY_RING}초가 더해진다 (기본 점령지 10겹 모두면 5 + 5 = 10초).
 	// 여러 명이면 {@link #crowdSpeed} 배율만큼 빨라진다.
 
 	/** 상대 팀 점령지일 때, 상대 팀 색으로 바뀐 바닥 한 겹당 추가 시간 (초). */

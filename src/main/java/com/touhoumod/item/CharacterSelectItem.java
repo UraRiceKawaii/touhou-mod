@@ -48,6 +48,8 @@ public class CharacterSelectItem extends Item {
 				.withStyle(ChatFormatting.GRAY));
 		tooltip.accept(Component.translatable("tooltip.touhoumod.speed", SkillItem.format(character.speedMultiplier()))
 				.withStyle(ChatFormatting.GRAY));
+		tooltip.accept(Component.translatable("tooltip.touhoumod.attack_speed", SkillItem.format(character.attackSpeed()))
+				.withStyle(ChatFormatting.GRAY));
 		tooltip.accept(Component.translatable("tooltip.touhoumod.select_hint").withStyle(ChatFormatting.YELLOW));
 	}
 }

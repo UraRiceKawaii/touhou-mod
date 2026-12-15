@@ -26,19 +26,26 @@ import java.util.stream.LongStream;
  */
 final class PlacedMapData extends SavedData {
 	/** 지어 둔 맵 하나: 맵 번호, 차원, 바뀐 블록 위치와 원래 상태. */
-	record PlacedMap(int mapId, ResourceKey<Level> dimension, List<BlockState> palette, long[] positions,
-			int[] states) {
+	/** @param originX 맵 좌표 (0, 0)의 월드 x. 모르면 {@link #UNKNOWN} (위치를 저장하기 전에 지은 맵) */
+	record PlacedMap(int mapId, ResourceKey<Level> dimension, int originX, int floorY, int originZ,
+			List<BlockState> palette, long[] positions, int[] states) {
+		static final int UNKNOWN = Integer.MIN_VALUE;
+
 		static final Codec<PlacedMap> CODEC = RecordCodecBuilder.create(i -> i.group(
 				Codec.INT.fieldOf("map").forGetter(PlacedMap::mapId),
 				Level.RESOURCE_KEY_CODEC.fieldOf("dimension").forGetter(PlacedMap::dimension),
+				Codec.INT.optionalFieldOf("origin_x", UNKNOWN).forGetter(PlacedMap::originX),
+				Codec.INT.optionalFieldOf("floor_y", UNKNOWN).forGetter(PlacedMap::floorY),
+				Codec.INT.optionalFieldOf("origin_z", UNKNOWN).forGetter(PlacedMap::originZ),
 				BlockState.CODEC.listOf().fieldOf("palette").forGetter(PlacedMap::palette),
 				Codec.LONG_STREAM.fieldOf("positions").forGetter(m -> LongStream.of(m.positions())),
 				Codec.INT_STREAM.fieldOf("states").forGetter(m -> IntStream.of(m.states()))
-		).apply(i, (map, dimension, palette, positions, states) ->
-				new PlacedMap(map, dimension, palette, positions.toArray(), states.toArray())));
+		).apply(i, (map, dimension, ox, fy, oz, palette, positions, states) ->
+				new PlacedMap(map, dimension, ox, fy, oz, palette, positions.toArray(), states.toArray())));
 
 		/** 원래 블록 목록(위치 → 상태)으로 만든다. */
-		static PlacedMap of(int mapId, ResourceKey<Level> dimension, Map<Long, BlockState> originals) {
+		static PlacedMap of(int mapId, ResourceKey<Level> dimension, int originX, int floorY, int originZ,
+				Map<Long, BlockState> originals) {
 			List<BlockState> palette = new ArrayList<>();
 			Map<BlockState, Integer> index = new HashMap<>();
 			long[] positions = new long[originals.size()];
@@ -52,7 +59,11 @@ final class PlacedMapData extends SavedData {
 				});
 				n++;
 			}
-			return new PlacedMap(mapId, dimension, List.copyOf(palette), positions, states);
+			return new PlacedMap(mapId, dimension, originX, floorY, originZ, List.copyOf(palette), positions, states);
+		}
+
+		boolean knowsOrigin() {
+			return originX != UNKNOWN && floorY != UNKNOWN && originZ != UNKNOWN;
 		}
 
 		int size() {

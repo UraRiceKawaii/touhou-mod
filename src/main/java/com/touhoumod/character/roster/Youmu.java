@@ -112,6 +112,7 @@ public final class Youmu {
 				.maxHealth(20)
 				.attack(6)
 				.speedMultiplier(1.0)
+				.attackSpeed(1.6) // 초당 꽉 찬 평타 횟수 (검과 같음)
 				.ultimateGauge(ULTIMATE_GAUGE)
 
 				// 누관검: 최대 5블록 돌진(속도 배율 5.0, 대상 앞에서 멈춤) → 도착 지점 반경 2블록 구 판정

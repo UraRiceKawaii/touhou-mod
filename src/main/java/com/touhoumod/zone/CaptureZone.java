@@ -40,14 +40,21 @@ public final class CaptureZone {
 		).apply(i, OriginalBlock::new));
 	}
 
+	/**
+	 * 반지름, 기본 점령 시간을 저장하기 전에 설치한 점령지의 값 (그때는 모두 반지름 11, 5초였다).
+	 * 기본 점령지 크기가 바뀌어도 이미 깔린 바닥과 맞도록 따로 둔다.
+	 */
+	private static final int LEGACY_RADIUS = 11;
+	private static final double LEGACY_BASE_SECONDS = 5.0;
+
 	static final Codec<CaptureZone> CODEC = RecordCodecBuilder.create(i -> i.group(
 			Codec.INT.fieldOf("id").forGetter(CaptureZone::id),
 			Level.RESOURCE_KEY_CODEC.fieldOf("dimension").forGetter(CaptureZone::dimension),
 			BlockPos.CODEC.fieldOf("center").forGetter(CaptureZone::center),
 			Codec.STRING.optionalFieldOf("name", "").forGetter(CaptureZone::name),
 			ZoneTeam.CODEC.optionalFieldOf("owner").forGetter(z -> Optional.ofNullable(z.owner)),
-			Codec.INT.optionalFieldOf("radius", ZoneType.NORMAL.radius()).forGetter(CaptureZone::radius),
-			Codec.DOUBLE.optionalFieldOf("base_seconds", ZoneType.NORMAL.baseSeconds()).forGetter(CaptureZone::baseSeconds),
+			Codec.INT.optionalFieldOf("radius", LEGACY_RADIUS).forGetter(CaptureZone::radius),
+			Codec.DOUBLE.optionalFieldOf("base_seconds", LEGACY_BASE_SECONDS).forGetter(CaptureZone::baseSeconds),
 			Codec.INT.fieldOf("claimed_rings").forGetter(CaptureZone::claimedRings),
 			OriginalBlock.CODEC.listOf().fieldOf("originals").forGetter(z -> z.originals.entrySet().stream()
 					.map(e -> new OriginalBlock(e.getKey(), e.getValue())).toList())

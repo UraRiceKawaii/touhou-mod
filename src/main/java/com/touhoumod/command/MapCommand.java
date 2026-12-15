@@ -21,6 +21,8 @@ import java.util.Optional;
  * 기존 점령지와 부활 포인트는 모두 지우고 맵의 것으로 새로 설치한다. 게임 중에는 쓸 수 없다.
  * 클릭한 블록을 중심으로 지으려면 맵 설치 아이템을 쓴다.
  * 월드에는 맵이 하나만 있다: 새로 지으면 전에 지은 맵이 원래 블록으로 되돌아간다.
+ * /touhou map reset (관리자): 지어 둔 맵을 같은 자리에 지금 설정으로 다시 짓는다 (예전 크기 맵이면 예전 범위도 되돌린 뒤).
+ * 맵 짓기와 같이 한 번 더 입력해 확인한다.
  * /touhou map remove (관리자): 지어 둔 맵을 지우고 원래 블록으로 되돌린다 (점령지, 부활 포인트도 지움).
  */
 final class MapCommand {
@@ -35,6 +37,8 @@ final class MapCommand {
 								.suggests((ctx, builder) -> SharedSuggestionProvider.suggest(
 										GameMaps.ids().stream().map(String::valueOf), builder))
 								.executes(ctx -> build(ctx, IntegerArgumentType.getInteger(ctx, "map")))))
+				.then(Commands.literal("reset").executes(ctx -> MapRequests.requestReset(
+						ctx.getSource().getPlayerOrException(), "message.touhoumod.map.confirm_command") ? 1 : 0))
 				.then(Commands.literal("remove").executes(MapCommand::remove));
 	}
 

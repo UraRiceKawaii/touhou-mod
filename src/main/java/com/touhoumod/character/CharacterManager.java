@@ -26,6 +26,8 @@ import java.util.List;
 public final class CharacterManager {
 	private static final Identifier MODIFIER_ID = TouhouMod.id("character");
 	private static final double VANILLA_MAX_HEALTH = 20.0;
+	/** 마크 플레이어 기본 공격 속도 (맨손). 캐릭터 공격 속도와의 차이를 수정치로 더한다. */
+	public static final double VANILLA_ATTACK_SPEED = 4.0;
 
 	private CharacterManager() {
 	}
@@ -86,6 +88,9 @@ public final class CharacterManager {
 				character.maxHealth() - VANILLA_MAX_HEALTH, AttributeModifier.Operation.ADD_VALUE);
 		setModifier(player, Attributes.MOVEMENT_SPEED,
 				character.speedMultiplier() - 1.0, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
+		// 공격 속도는 플레이어 자체에 붙인다 (스킬 아이템에는 공격 속도 수정치가 없어 바꿔 들어도 그대로). 레벨은 건드리지 않음.
+		setModifier(player, Attributes.ATTACK_SPEED,
+				character.attackSpeed() - VANILLA_ATTACK_SPEED, AttributeModifier.Operation.ADD_VALUE);
 
 		if (player.getHealth() > player.getMaxHealth()) {
 			player.setHealth(player.getMaxHealth());
@@ -95,6 +100,7 @@ public final class CharacterManager {
 	public static void removeStats(ServerPlayer player) {
 		removeModifier(player, Attributes.MAX_HEALTH);
 		removeModifier(player, Attributes.MOVEMENT_SPEED);
+		removeModifier(player, Attributes.ATTACK_SPEED);
 		if (player.getHealth() > player.getMaxHealth()) {
 			player.setHealth(player.getMaxHealth());
 		}

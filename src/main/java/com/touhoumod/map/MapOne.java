@@ -1,7 +1,6 @@
 package com.touhoumod.map;
 
 import com.touhoumod.respawn.SpawnPoint;
-import com.touhoumod.respawn.SpawnPoints;
 import com.touhoumod.team.ZoneTeam;
 import com.touhoumod.zone.ZoneType;
 import net.minecraft.core.Direction;
@@ -11,90 +10,94 @@ import net.minecraft.world.level.block.StairBlock;
 import net.minecraft.world.level.block.state.BlockState;
 
 /**
- * 1번 맵. x, z는 맵 좌표 (명령어로 지으면 절대 좌표 그대로, 아이템으로 지으면 클릭한 블록이 (0, 0)), 높이는 명령어를 쓴 플레이어 발밑 블록(= 1층 바닥 블록 높이, 아래 "높이 0") 기준.
+ * 1번 맵. 맵 좌표: 중심 (0, 0), x는 동쪽 +, z는 남쪽 +, 높이 0 = 1층 바닥 블록. 180도 회전 대칭.
+ * (명령어 /touhou map build 1은 맵 좌표 = 절대 x, z, 1층 바닥 = 내 발밑 블록 높이. 아이템은 클릭한 블록이 (0, 0).)
  *
  * <pre>
- *            x -41 ............................. 41
- *   z -63           ┌ 블루 부활 구역 (x 18~40) ┐   ← 1층 위 높이 6, 남쪽만 열림
- *   z -39 ┌─────────┘                           │
- *         │ 계단  B(-11,-25)          A(29,-25)  │  위쪽 1층
- *   z -10 ├──────────── 성벽 2층 (높이 6) ────────┤
- *         │            C(0,0) 작은 점령지          │
- *   z  10 ├─────────────────────────────────────┤
- *         │ E(-29,25)          D(11,25)    계단  │  아래쪽 1층
- *   z  39 │                          ┌──────────┘
- *   z  63 └ 레드 부활 구역 (x -40~-18) ┘            ← 1층 위 높이 6, 북쪽만 열림
+ *  z -51           ┌ 블루 부활 구역 x 15~33 ┐            ← 높이 6 단상, 블루 부활 포인트 (24, -42)
+ *  z -33 ┌─────────┘                        └──┐
+ *        │ L자 계단(북서)   B(0,-20)     A(24,-20) │  위쪽 1층 z -32 ~ -8
+ *  z  -8 ├────────── 성벽 2층 (높이 6) ──────────┤
+ *        │               C(0,0) 작은               │
+ *  z   8 ├──────────────────────────────────────┤
+ *        │ E(-24,20)     D(0,20)   L자 계단(남동) │  아래쪽 1층 z 8 ~ 32
+ *  z  33 └──┐                        ┌─────────┘
+ *  z  51    └ 레드 부활 구역 x -33~-15 ┘            ← 높이 6 단상, 레드 부활 포인트 (-24, 42)
+ *        x -35                               x 35
  * </pre>
  *
  * <ul>
- *   <li>1층: x -41~41, z -39~39 바닥. 부활 구역 자리(블루 x 18~40, z -63~-40 / 레드 x -40~-18, z 40~63)까지 바닥을 깔고,
- *       부활 구역 아래는 발코니를 지을 때 꽉 채워진다.</li>
- *   <li>성벽(2층): z -10~10을 가로지르는 높이 6 덩어리. 위쪽과 아래쪽 1층을 나눈다. 가장자리에서 1층으로 뛰어내릴 수 있다.</li>
- *   <li>계단: B 서쪽(x -41~-27, 성벽 북쪽 면)과 D 동쪽(x 27~41, 성벽 남쪽 면)에서 성벽 위로 올라간다.</li>
- *   <li>바깥 벽: 1층 바닥을 둘러싼 칸에 자동으로 세운다 (부활 구역 쪽으로 튀어나온 모양까지). 벽 위는 배리어.</li>
- *   <li>부활 구역: 23×23 발코니 ({@link SpawnPoints}가 지음). 아래는 1층 바닥까지 꽉 차 있고, 본체 쪽 면은 높이 6의
- *       수직 벽이라 1층에서 다시 올라올 수 없다. 단상 위에는 벽이 없고, 바깥 벽과 배리어가 세 면을 감싼다.</li>
- *   <li>점령지: A, B, D, E 기본 점령지 (1층), C 작은 점령지 (성벽 위).</li>
+ *   <li>본체 바닥: x -35~35, z -32~32. 부활 구역 자리(블루 x 15~33, z -51~-33 / 레드 x -33~-15, z 33~51)까지 바닥을 깔고,
+ *       부활 구역은 높이 6 단상으로 지어진다 (아래는 1층까지 꽉 참, 옆면은 수직 벽이라 1층에서 올라올 수 없음).</li>
+ *   <li>성벽(2층): z -8~8을 가로지르는 높이 6 덩어리. 옆면은 수직 벽, 위 가장자리에 낮은 성가퀴가 드문드문 (C 원 안에는 없음).</li>
+ *   <li>계단 (꺾이는 L자, 위쪽은 북서쪽 구석):
+ *       첫 계단 x -22~-11, z -32~-20 (북쪽 벽에 붙음, 동쪽 x -11에서 올라 서쪽으로 높이 3까지, 입구가 B 쪽),
+ *       층계참 x -35~-23, z -32~-20 (높이 3, 북서 구석),
+ *       두 번째 계단 x -35~-23, z -19~-9 (서쪽 벽에 붙음, 남쪽으로 높이 6까지 올라 z -8 성벽 윗면과 이어짐).
+ *       아래쪽 계단은 180도 돌린 모양 (남동쪽 구석). 4칸마다 1칸씩, 각 단 첫 줄은 계단 블록이라 걸어서 오른다.
+ *       계단과 층계참 아래는 1층 바닥까지 꽉 차 있다.</li>
+ *   <li>1층에는 엄폐물이 없다.</li>
+ *   <li>경계: 바닥을 둘러싼 칸에 높이 12 벽, 그 위는 건축 높이 끝까지 배리어.</li>
+ *   <li>점령지 A, B, D, E 기본 점령지 (1층), C 작은 점령지 (성벽 위). 지은 사람은 C 옆 성벽 위로 옮겨진다.</li>
  * </ul>
  * 치수와 블록은 아래 상수에서 바꾼다.
  */
 public final class MapOne {
 	// ===================== 높이 (1층 바닥 블록 = 0) =====================
 
-	/** 바깥 벽 높이 (바닥 위 블록 수). 부활 구역 단상(6)보다 충분히 높게. 그 위는 배리어라 단상에서 맵 밖으로 나갈 수 없다. */
-	static final int WALL_HEIGHT = 14;
-	/** 바깥 벽 위 배리어가 올라가는 높이, 맵 안쪽을 비우는 높이. */
-	static final int TOP = 40;
-	/** 성벽(2층) 윗면 높이. 부활 구역 바닥과 같은 높이. */
+	/** 바깥 벽 높이 (바닥 위 블록 수). 벽 위는 건축 높이 끝까지 배리어. */
+	static final int WALL_HEIGHT = 12;
+	/** 맵 안쪽을 비우는 높이 (바닥 위 블록 수). */
+	static final int CLEAR_HEIGHT = 40;
+	/** 성벽(2층) 윗면 블록 높이. 부활 구역 단상과 같은 높이. */
 	static final int RAMPART_HEIGHT = 6;
 
-	// ===================== 평면 (절대 좌표) =====================
+	// ===================== 평면 (맵 좌표) =====================
 
-	/** 1층 본체 바닥 (벽 안쪽). A 원의 동쪽 끝(x 40)이 바깥 벽(x 42)에서 2블록 떨어진다. */
-	static final int BODY_MIN_X = -41;
-	static final int BODY_MAX_X = 41;
-	static final int BODY_MIN_Z = -39;
-	static final int BODY_MAX_Z = 39;
-	/**
-	 * 블루 부활 구역 자리 (본체 북쪽으로 튀어나옴): 부활 구역 x 18~40, z -63~-41과 그 앞 한 줄(z -40).
-	 * 부활 구역 아래는 발코니를 지을 때 1층 바닥 바로 위까지 꽉 채워진다. 바깥 벽이 부활 구역 세 면에 바로 붙는다.
-	 */
-	static final int BLUE_WING_MIN_X = 18;
-	static final int BLUE_WING_MAX_X = 40;
-	static final int BLUE_WING_MIN_Z = -63;
-	/** 레드 부활 구역 자리 (본체 남쪽으로 튀어나옴): 부활 구역 x -40~-18, z 41~63과 그 앞 한 줄(z 40). */
-	static final int RED_WING_MIN_X = -40;
-	static final int RED_WING_MAX_X = -18;
-	static final int RED_WING_MAX_Z = 63;
-	/** 성벽(2층)이 차지하는 z 범위 (x는 본체 전체). C 작은 점령지(반지름 7)가 들어간다. */
-	static final int RAMPART_MIN_Z = -10;
-	static final int RAMPART_MAX_Z = 10;
-	/** 계단 x 범위: 북쪽 계단(B 서쪽, 성벽 북쪽 면), 남쪽 계단(D 동쪽, 성벽 남쪽 면). */
-	static final int NORTH_STAIR_MIN_X = -41;
-	static final int NORTH_STAIR_MAX_X = -27;
-	static final int SOUTH_STAIR_MIN_X = 27;
-	static final int SOUTH_STAIR_MAX_X = 41;
+	/** 1층 본체 바닥 (벽 안쪽). A 원의 동쪽 끝(x 33)이 바깥 벽(x 36)에서 2블록(x 34, 35) 떨어진다. */
+	static final int BODY_MIN_X = -35;
+	static final int BODY_MAX_X = 35;
+	static final int BODY_MIN_Z = -32;
+	static final int BODY_MAX_Z = 32;
+	/** 블루 부활 구역 자리 (본체 북쪽 바깥). 19×19 단상이 그대로 들어간다. 레드는 180도 돌린 자리. */
+	static final int BLUE_WING_MIN_X = 15;
+	static final int BLUE_WING_MAX_X = 33;
+	static final int BLUE_WING_MIN_Z = -51;
+	/** 성벽(2층)이 차지하는 z 범위 -8 ~ 8 (x는 본체 전체). */
+	static final int RAMPART_HALF_Z = 8;
+	// 위쪽 L자 계단 (북서쪽 구석). 아래쪽은 180도 돌린 자리 (남동쪽 구석).
+	/** 첫 계단: x FLIGHT1_LOW_X(-11, 높이 0쪽 입구) ~ FLIGHT1_HIGH_X(-22), z STAIR_NORTH_Z ~ LANDING_SOUTH_Z. 북쪽 벽에 붙음. */
+	static final int FLIGHT1_LOW_X = -11;
+	static final int FLIGHT1_HIGH_X = -22;
+	/** 층계참: x BODY_MIN_X(-35) ~ LANDING_EAST_X(-23), z STAIR_NORTH_Z(-32) ~ LANDING_SOUTH_Z(-20). 높이 LANDING_HEIGHT. */
+	static final int LANDING_EAST_X = -23;
+	static final int STAIR_NORTH_Z = BODY_MIN_Z;
+	static final int LANDING_SOUTH_Z = -20;
+	static final int LANDING_HEIGHT = 3;
+	// 두 번째 계단: x BODY_MIN_X ~ LANDING_EAST_X, z LANDING_SOUTH_Z + 1(-19) ~ 성벽 바로 앞(-9). 서쪽 벽에 붙음.
+	/** 계단 한 단의 길이 (블록). 이 길이마다 1칸씩 올라간다. */
+	static final int STAIR_RUN = 4;
+	/** 성가퀴 간격 (블록). x를 이 수로 나눈 나머지가 2인 칸에 놓는다 (180도 대칭이 맞음). */
+	static final int MERLON_SPACING = 4;
 
-	/** 부활 포인트 (부활 구역 바닥 한가운데). 블루는 남쪽, 레드는 북쪽(본체 쪽)을 바라본다. */
-	static final int BLUE_SPAWN_X = 29;
-	static final int BLUE_SPAWN_Z = -52;
-	static final int RED_SPAWN_X = -29;
-	static final int RED_SPAWN_Z = 52;
+	/** 블루 부활 포인트 (부활 구역 바닥 한가운데, 남쪽을 바라봄). 레드는 (-24, 42), 북쪽. */
+	static final int BLUE_SPAWN_X = 24;
+	static final int BLUE_SPAWN_Z = -42;
 
 	/** 맵을 지은 플레이어가 옮겨지는 곳: C(0, 0) 기둥 남쪽 성벽 위. */
 	static final int ARRIVAL_X = 0;
-	static final int ARRIVAL_Z = 4;
+	static final int ARRIVAL_Z = 3;
 
 	/** 점령지 중심 (x, z, 높이, 종류). 설치 순서대로 이름이 A, B, C, D, E. */
-	private record ZoneSpot(int x, int z, int height, ZoneType type) {
+	record ZoneSpot(int x, int z, int height, ZoneType type) {
 	}
 
-	private static final ZoneSpot[] ZONES = {
-			new ZoneSpot(29, -25, 0, ZoneType.NORMAL),               // A: 위쪽 1층, 블루 부활 구역과 같은 세로줄
-			new ZoneSpot(-11, -25, 0, ZoneType.NORMAL),              // B: 위쪽 1층
+	static final ZoneSpot[] ZONES = {
+			new ZoneSpot(24, -20, 0, ZoneType.NORMAL),               // A: 위쪽 1층, 블루 부활 구역과 같은 세로줄
+			new ZoneSpot(0, -20, 0, ZoneType.NORMAL),                // B: 위쪽 1층
 			new ZoneSpot(0, 0, RAMPART_HEIGHT, ZoneType.SMALL),      // C: 성벽 위 2층, 작은 점령지
-			new ZoneSpot(11, 25, 0, ZoneType.NORMAL),                // D: 아래쪽 1층
-			new ZoneSpot(-29, 25, 0, ZoneType.NORMAL)};              // E: 아래쪽 1층, 레드 부활 구역과 같은 세로줄
+			new ZoneSpot(0, 20, 0, ZoneType.NORMAL),                 // D: 아래쪽 1층
+			new ZoneSpot(-24, 20, 0, ZoneType.NORMAL)};              // E: 아래쪽 1층, 레드 부활 구역과 같은 세로줄
 
 	// ===================== 블록 =====================
 
@@ -102,17 +105,22 @@ public final class MapOne {
 	static final BlockState WALL = Blocks.STONE_BRICKS.defaultBlockState();
 	static final BlockState RAMPART = Blocks.STONE_BRICKS.defaultBlockState();
 	static final BlockState RAMPART_TOP = Blocks.POLISHED_ANDESITE.defaultBlockState();
+	static final BlockState MERLON = Blocks.STONE_BRICKS.defaultBlockState();
 	static final BlockState STAIR = Blocks.STONE_BRICK_STAIRS.defaultBlockState();
 
 	private MapOne() {
 	}
 
-	/** 1층 바닥인 칸인지 (본체 + 부활 구역 아래 공간). */
+	// ===================== 모양 판정 (맵 좌표) =====================
+
+	/** 1층 바닥인 칸인지 (본체 + 두 부활 구역 자리). */
 	static boolean isFloor(int x, int z) {
 		boolean body = x >= BODY_MIN_X && x <= BODY_MAX_X && z >= BODY_MIN_Z && z <= BODY_MAX_Z;
-		boolean blueWing = x >= BLUE_WING_MIN_X && x <= BLUE_WING_MAX_X && z >= BLUE_WING_MIN_Z && z < BODY_MIN_Z;
-		boolean redWing = x >= RED_WING_MIN_X && x <= RED_WING_MAX_X && z > BODY_MAX_Z && z <= RED_WING_MAX_Z;
-		return body || blueWing || redWing;
+		return body || inBlueWing(x, z) || inBlueWing(-x, -z);
+	}
+
+	private static boolean inBlueWing(int x, int z) {
+		return x >= BLUE_WING_MIN_X && x <= BLUE_WING_MAX_X && z >= BLUE_WING_MIN_Z && z < BODY_MIN_Z;
 	}
 
 	/** 바깥 벽 칸인지: 바닥이 아니면서 바로 옆(대각선 포함)에 바닥이 있는 칸. */
@@ -130,58 +138,99 @@ public final class MapOne {
 		return false;
 	}
 
+	/** 위쪽 L자 계단(첫 계단, 층계참, 두 번째 계단)이 차지하는 칸인지. 아래쪽 계단은 (-x, -z)로 확인. */
+	static boolean inNorthStair(int x, int z) {
+		boolean flight1 = x >= FLIGHT1_HIGH_X && x <= FLIGHT1_LOW_X && z >= STAIR_NORTH_Z && z <= LANDING_SOUTH_Z;
+		boolean landing = x >= BODY_MIN_X && x <= LANDING_EAST_X && z >= STAIR_NORTH_Z && z <= LANDING_SOUTH_Z;
+		boolean flight2 = x >= BODY_MIN_X && x <= LANDING_EAST_X && z > LANDING_SOUTH_Z && z < -RAMPART_HALF_Z;
+		return flight1 || landing || flight2;
+	}
+
+	private static double sq(double v) {
+		return v * v;
+	}
+
+	// ===================== 짓기 =====================
+
 	/**
-	 * 짓는다. 기존 점령지와 부활 포인트는 {@link MapBuilder}가 먼저 지운다.
+	 * 짓는다. 기존 점령지, 부활 포인트, 전에 지은 맵은 {@link GameMaps}가 먼저 지운다.
 	 *
 	 * @param y0 1층 바닥 블록 높이
 	 */
 	static void build(MapBuilder builder, int y0) {
 		ServerLevel level = builder.level();
-		int minX = Math.min(BODY_MIN_X, RED_WING_MIN_X) - 1;
-		int maxX = Math.max(BODY_MAX_X, BLUE_WING_MAX_X) + 1;
-		int minZ = BLUE_WING_MIN_Z - 1;
-		int maxZ = RED_WING_MAX_Z + 1;
+		int top = level.getMaxY();
 
-		// 바닥, 안쪽 비우기, 바깥 벽 + 배리어
-		for (int x = minX; x <= maxX; x++) {
-			for (int z = minZ; z <= maxZ; z++) {
+		// 바닥, 안쪽 비우기, 바깥 벽 + 배리어 (건축 높이 끝까지)
+		for (int x = BODY_MIN_X - 1; x <= BODY_MAX_X + 1; x++) {
+			for (int z = BLUE_WING_MIN_Z - 1; z <= -BLUE_WING_MIN_Z + 1; z++) {
 				if (isFloor(x, z)) {
 					builder.set(x, y0, z, FLOOR);
-					builder.column(x, z, y0 + 1, y0 + TOP, MapBuilder.AIR);
+					builder.column(x, z, y0 + 1, y0 + CLEAR_HEIGHT, MapBuilder.AIR);
 				} else if (isWall(x, z)) {
 					builder.column(x, z, y0, y0 + WALL_HEIGHT, WALL);
-					builder.column(x, z, y0 + WALL_HEIGHT + 1, y0 + TOP, MapBuilder.BARRIER);
+					builder.column(x, z, y0 + WALL_HEIGHT + 1, top, MapBuilder.BARRIER);
 				}
 			}
 		}
 
-		// 성벽 (2층)
+		// 성벽 (2층): 옆면 수직, 윗면은 다른 블록
 		for (int x = BODY_MIN_X; x <= BODY_MAX_X; x++) {
-			for (int z = RAMPART_MIN_Z; z <= RAMPART_MAX_Z; z++) {
+			for (int z = -RAMPART_HALF_Z; z <= RAMPART_HALF_Z; z++) {
 				builder.column(x, z, y0 + 1, y0 + RAMPART_HEIGHT - 1, RAMPART);
 				builder.set(x, y0 + RAMPART_HEIGHT, z, RAMPART_TOP);
 			}
 		}
 
-		// 계단: 높이 h 칸이 성벽에서 (RAMPART_HEIGHT - h)칸 떨어져 있다. 맨 위 칸이 성벽에 붙는다.
-		for (int h = 1; h <= RAMPART_HEIGHT; h++) {
-			int northZ = RAMPART_MIN_Z - 1 - (RAMPART_HEIGHT - h);
-			int southZ = RAMPART_MAX_Z + 1 + (RAMPART_HEIGHT - h);
-			for (int x = NORTH_STAIR_MIN_X; x <= NORTH_STAIR_MAX_X; x++) {
-				builder.column(x, northZ, y0 + 1, y0 + h - 1, RAMPART);
-				builder.set(x, y0 + h, northZ, STAIR.setValue(StairBlock.FACING, Direction.SOUTH));
+		// 성가퀴: 성벽 북쪽, 남쪽 가장자리 윗면에 1칸짜리를 드문드문. 계단이 붙는 곳과 C 원 안은 비운다.
+		ZoneSpot c = ZONES[2];
+		for (int x = BODY_MIN_X + 1; x <= BODY_MAX_X - 1; x++) {
+			if (Math.floorMod(x, MERLON_SPACING) != 2) {
+				continue;
 			}
-			for (int x = SOUTH_STAIR_MIN_X; x <= SOUTH_STAIR_MAX_X; x++) {
-				builder.column(x, southZ, y0 + 1, y0 + h - 1, RAMPART);
-				builder.set(x, y0 + h, southZ, STAIR.setValue(StairBlock.FACING, Direction.NORTH));
+			for (int z : new int[] {-RAMPART_HALF_Z, RAMPART_HALF_Z}) {
+				boolean stairJoin = z < 0 ? inNorthStair(x, z - 1) : inNorthStair(-x, -z - 1);
+				boolean inC = Math.round(Math.sqrt(sq(x - c.x()) + sq(z - c.z()))) <= c.type().radius();
+				if (!stairJoin && !inC) {
+					builder.set(x, y0 + RAMPART_HEIGHT + 1, z, MERLON);
+				}
 			}
 		}
 
-		// 부활 구역 (발코니): 1층 바닥 블록 기준 6칸 위
+		// L자 계단 (위쪽 + 180도 대칭). 아래는 1층 바닥까지 꽉 채운다. 각 단 첫 줄은 계단 블록이라 걸어서 오른다.
+		// 첫 계단: 동쪽 입구(x -11)에서 서쪽으로 STAIR_RUN칸마다 1칸씩, 층계참 높이(3)까지.
+		for (int x = FLIGHT1_LOW_X; x >= FLIGHT1_HIGH_X; x--) {
+			int i = FLIGHT1_LOW_X - x;
+			int h = Math.min(LANDING_HEIGHT, i / STAIR_RUN + 1);
+			boolean front = i % STAIR_RUN == 0;
+			for (int z = STAIR_NORTH_Z; z <= LANDING_SOUTH_Z; z++) {
+				stairColumn(builder, x, z, y0, h, front, Direction.WEST);
+				stairColumn(builder, -x, -z, y0, h, front, Direction.EAST);
+			}
+		}
+		// 층계참: 높이 3의 평평한 바닥 (구석).
+		for (int x = BODY_MIN_X; x <= LANDING_EAST_X; x++) {
+			for (int z = STAIR_NORTH_Z; z <= LANDING_SOUTH_Z; z++) {
+				stairColumn(builder, x, z, y0, LANDING_HEIGHT, false, Direction.SOUTH);
+				stairColumn(builder, -x, -z, y0, LANDING_HEIGHT, false, Direction.NORTH);
+			}
+		}
+		// 두 번째 계단: 층계참에서 남쪽으로 성벽 바로 앞까지 올라 성벽 윗면(높이 6)과 이어진다.
+		for (int z = LANDING_SOUTH_Z + 1; z < -RAMPART_HALF_Z; z++) {
+			int i = z - (LANDING_SOUTH_Z + 1);
+			int h = Math.min(RAMPART_HEIGHT, LANDING_HEIGHT + i / STAIR_RUN + 1);
+			boolean front = i % STAIR_RUN == 0;
+			for (int x = BODY_MIN_X; x <= LANDING_EAST_X; x++) {
+				stairColumn(builder, x, z, y0, h, front, Direction.SOUTH);
+				stairColumn(builder, -x, -z, y0, h, front, Direction.NORTH);
+			}
+		}
+
+		// 부활 구역 (높이 6 단상): 1층 바닥 블록 기준 6칸 위
 		builder.spawn(ZoneTeam.BLUE, SpawnPoint.balcony(level.dimension(),
 				builder.pos(BLUE_SPAWN_X, y0, BLUE_SPAWN_Z), Direction.SOUTH.toYRot()));
 		builder.spawn(ZoneTeam.RED, SpawnPoint.balcony(level.dimension(),
-				builder.pos(RED_SPAWN_X, y0, RED_SPAWN_Z), Direction.NORTH.toYRot()));
+				builder.pos(-BLUE_SPAWN_X, y0, -BLUE_SPAWN_Z), Direction.NORTH.toYRot()));
 
 		// 맵을 지은 플레이어: C 기둥 남쪽 성벽 위 (시야 방향은 그대로)
 		builder.arrival(ARRIVAL_X, y0 + RAMPART_HEIGHT + 1, ARRIVAL_Z);
@@ -190,5 +239,11 @@ public final class MapOne {
 		for (ZoneSpot spot : ZONES) {
 			builder.zone(builder.pos(spot.x(), y0 + spot.height(), spot.z()), spot.type());
 		}
+	}
+
+	/** 계단 한 칸: 높이 h까지 채우고, 단의 첫 줄(front)이면 맨 위를 계단 블록(오르는 방향 up)으로. */
+	private static void stairColumn(MapBuilder builder, int x, int z, int y0, int h, boolean front, Direction up) {
+		builder.column(x, z, y0 + 1, y0 + h - 1, RAMPART);
+		builder.set(x, y0 + h, z, front ? STAIR.setValue(StairBlock.FACING, up) : RAMPART);
 	}
 }

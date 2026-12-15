@@ -30,8 +30,8 @@ import java.util.concurrent.CompletableFuture;
  * /touhou 아래의 점령전 명령어 ({@link TouhouCommand}가 등록).
  * <ul>
  *   <li>/touhou team blue | red | leave : 팀 들어가기 / 나오기 (누구나)</li>
- *   <li>/touhou zone create : 발밑 블록을 중심으로 기본 점령지 설치 (반지름 11, 5초) (관리자)</li>
- *   <li>/touhou zone create small : 작은 점령지 설치 (반지름 7, 4초) (관리자)</li>
+ *   <li>/touhou zone create : 발밑 블록을 중심으로 기본 점령지 설치 (반지름 9, 5초) (관리자)</li>
+ *   <li>/touhou zone create small : 작은 점령지 설치 (반지름 6, 4초) (관리자)</li>
  *   <li>/touhou zone remove : 가장 가까운 점령지 삭제, 원래 블록으로 되돌림 (관리자)</li>
  *   <li>/touhou zone reset  : 모든 점령지를 중립(회색)으로 초기화 (관리자)</li>
  *   <li>/touhou zone list   : 점령지 목록, 위치, 소유 팀 (관리자)</li>

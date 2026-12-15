@@ -125,10 +125,11 @@ public final class Marisa {
 				.maxHealth(15)
 				.attack(4)
 				.speedMultiplier(0.9)
+				.attackSpeed(1.6) // 초당 꽉 찬 평타 횟수 (검과 같음)
 				.ultimateGauge(ULTIMATE_GAUGE)
 
 				// 매직 미사일: 바라보는 방향(위아래 포함)으로 초당 50블록, 사거리 50, 판정 1x1x1, 처음 맞은 대상 하나에게 데미지 후 사라짐
-				.skill("marisa_magic_missile", new SkillStats(1.0, 1.0, 0.0, 1.5),
+				.skill("marisa_magic_missile", new SkillStats(1.0, 1.0, 0.0, 1.0),
 						new ProjectileSkill(new ProjectileSpec(50.0, 50.0, 1.0, 1.0, 1.0, true), MAGIC_MISSILE_FX))
 
 				// 스킬 아이템 2: 미정. 여기에 .skill("marisa_...", new SkillStats(...), 스킬) 한 줄을 넣으면
