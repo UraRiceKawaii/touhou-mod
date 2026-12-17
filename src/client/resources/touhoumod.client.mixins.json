@@ -3,6 +3,7 @@
 	"package": "com.touhoumod.client.mixin",
 	"compatibilityLevel": "JAVA_25",
 	"client": [
+		"AbstractClientPlayerMixin",
 		"CameraMixin",
 		"EntityTurnMixin",
 		"GameRendererMixin",

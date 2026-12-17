@@ -54,6 +54,81 @@ public final class SkillTargets {
 		});
 	}
 
+	/**
+	 * 앞쪽 반원(수평) 기둥 안의 생명체 (exclude 제외). 반원은 feet를 중심으로 forward 쪽 180도, 반지름 radius이고,
+	 * 높이는 feet부터 height만큼. 히트박스가 조금이라도 걸치면 맞는다.
+	 *
+	 * @param forward 앞 방향 (수평 단위 벡터)
+	 */
+	public static List<LivingEntity> inHalfDisk(ServerLevel level, Entity exclude, Vec3 feet, Vec3 forward,
+			double radius, double height) {
+		AABB broad = new AABB(feet.x - radius, feet.y, feet.z - radius, feet.x + radius, feet.y + height,
+				feet.z + radius);
+		return level.getEntitiesOfClass(LivingEntity.class, broad, e -> {
+			if (!isValidTarget(e, exclude)) {
+				return false;
+			}
+			AABB box = e.getBoundingBox();
+			if (box.maxY < feet.y || box.minY > feet.y + height) {
+				return false;
+			}
+			return halfDiskDistanceSqr(box, feet, forward) <= radius * radius;
+		});
+	}
+
+	/**
+	 * 히트박스의 수평 사각형 중 앞쪽 반평면(forward 쪽)에 있는 부분과 중심 사이의 가장 가까운 거리 제곱.
+	 * 앞쪽에 걸친 부분이 없으면 무한대.
+	 */
+	private static double halfDiskDistanceSqr(AABB box, Vec3 center, Vec3 forward) {
+		// 사각형을 반평면 dot(p - center, forward) >= 0 으로 자른다 (Sutherland-Hodgman, 변 하나)
+		double[][] rect = {{box.minX, box.minZ}, {box.maxX, box.minZ}, {box.maxX, box.maxZ}, {box.minX, box.maxZ}};
+		List<double[]> poly = new java.util.ArrayList<>();
+		for (int i = 0; i < 4; i++) {
+			double[] a = rect[i];
+			double[] b = rect[(i + 1) % 4];
+			double da = (a[0] - center.x) * forward.x + (a[1] - center.z) * forward.z;
+			double db = (b[0] - center.x) * forward.x + (b[1] - center.z) * forward.z;
+			if (da >= 0) {
+				poly.add(a);
+			}
+			if ((da >= 0) != (db >= 0)) {
+				double t = da / (da - db);
+				poly.add(new double[]{a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t});
+			}
+		}
+		if (poly.isEmpty()) {
+			return Double.POSITIVE_INFINITY;
+		}
+		// 중심이 잘린 다각형 안이면 0, 아니면 변까지의 가장 가까운 거리
+		boolean inside = true;
+		double best = Double.POSITIVE_INFINITY;
+		int n = poly.size();
+		double sign = 0.0;
+		for (int i = 0; i < n; i++) {
+			double[] a = poly.get(i);
+			double[] b = poly.get((i + 1) % n);
+			double ex = b[0] - a[0];
+			double ez = b[1] - a[1];
+			double px = center.x - a[0];
+			double pz = center.z - a[1];
+			double cross = ex * pz - ez * px;
+			if (Math.abs(cross) > 1.0E-12) {
+				if (sign == 0.0) {
+					sign = Math.signum(cross);
+				} else if (Math.signum(cross) != sign) {
+					inside = false;
+				}
+			}
+			double len = ex * ex + ez * ez;
+			double t = len <= 0.0 ? 0.0 : Math.max(0.0, Math.min(1.0, (px * ex + pz * ez) / len));
+			double dx = px - ex * t;
+			double dz = pz - ez * t;
+			best = Math.min(best, dx * dx + dz * dz);
+		}
+		return inside ? 0.0 : best;
+	}
+
 	/** 분리축 정리(SAT)로 수평면에서 회전된 사각형과 축 정렬 사각형이 겹치는지 검사. */
 	private static boolean overlapsXZ(AABB box, Vec3 center, Vec3 right, Vec3 forward, double hw, double ht) {
 		double ex = (box.maxX - box.minX) / 2.0;

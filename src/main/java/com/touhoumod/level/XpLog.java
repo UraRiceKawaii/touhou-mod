@@ -1,5 +1,6 @@
 package com.touhoumod.level;
 
+import com.touhoumod.contribution.Contributions;
 import com.touhoumod.match.Match;
 import com.touhoumod.match.MatchConfig;
 import com.touhoumod.match.MatchEvents;
@@ -23,6 +24,7 @@ import java.util.UUID;
 /**
  * 테스트용 경험치 기록. 게임을 시작하면 비우고, 게임이 끝나면 플레이어별로 경험치를 어디서 얼마나 얻었는지
  * (서 있기, 점령, 킬, 어시스트, 역전 보너스 합계), 최종 레벨, 만렙 도달 시간을 채팅으로 모두에게 보여 준다.
+ * 플레이어마다 아래 줄에 기여도 항목별 합계와 킬 / 데스 / 어시스트도 붙인다 ({@link Contributions#chatLine}).
  * {@code /touhou settings xplog on|off}로 켜고 끈다 (기본 켜짐). 기록 자체는 항상 한다.
  * 캐릭터를 바꿔 레벨이 초기화되어도 합계는 그대로 남는다.
  */
@@ -93,6 +95,10 @@ public final class XpLog {
 		}
 		for (Map.Entry<UUID, Entry> row : rows) {
 			lines.add(line(server, row.getKey(), row.getValue()));
+			Component contribution = Contributions.chatLine(row.getKey());
+			if (contribution != null) {
+				lines.add(contribution);
+			}
 		}
 		for (ServerPlayer player : server.getPlayerList().getPlayers()) {
 			lines.forEach(player::sendSystemMessage);

@@ -3,6 +3,7 @@ package com.touhoumod.character.roster;
 import com.touhoumod.TouhouMod;
 import com.touhoumod.character.CharacterDefinition;
 import com.touhoumod.skill.BeamSkill;
+import com.touhoumod.skill.GroundWingSkill;
 import com.touhoumod.skill.ProjectileSkill;
 import com.touhoumod.skill.ProjectileSpec;
 import com.touhoumod.skill.Projectiles;
@@ -16,6 +17,7 @@ import com.touhoumod.skill.fx.MagicCircle;
 import com.touhoumod.skill.fx.ParticleFx;
 import com.touhoumod.skill.fx.RuneRings;
 import com.touhoumod.skill.fx.SoundFx;
+import com.touhoumod.skill.fx.SoundLayers;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.sounds.SoundEvents;
 
@@ -90,6 +92,36 @@ public final class Marisa {
 							0xB04AFF)),  // 보라 (먼 쪽)
 			new GlowOrb(0xFFFFFF, 0xFFF4C0, 1.0, 3.2, 1.8, 4));
 
+	/**
+	 * 그라운드 윙 이펙트 (파티클, 효과음만).
+	 * 기 모으기: 노란 빛 점이 몸으로 빨려 들고 반짝이 + 바람을 들이마시는 소리, 맑은 충전음 (주변에도 들림).
+	 *   멈춰 기다리는 0.2초: 빨려 드는 빛과 반짝이가 더 많아지고 몸 둘레에 노란 빛 고리가 돈다 + 높게 울리는 소리.
+	 * 돌진: 빗자루 높이에 돌며 남는 노란 별 잔상 + 반짝이. 닿으면 사방으로 튀는 불꽃 + 번쩍임 + 묵직한 충돌음.
+	 * 날려 보낼 때: 짧게 터지는 폭죽, 바람 소리 + 사방으로 터지는 구름.
+	 * Effects(기 모으기 소리, 멈춰 기다릴 때 소리, 빨려 드는 빛 색, 기 모으기 반짝이, 돌진 소리, 별 색, 별 크기, 별 남는 틱, 잔상 반짝이(1블록당),
+	 *         충돌 불꽃(개수), 충돌 번쩍임, 충돌 소리, 날려 보내는 소리, 날려 보낼 때 구름(개수))
+	 */
+	static final GroundWingSkill.Effects GROUND_WING_FX = new GroundWingSkill.Effects(
+			SoundLayers.of(
+					SoundFx.of(SoundEvents.BREEZE_INHALE, 1.0f, 1.3f),          // 기를 들이마심
+					SoundFx.of(SoundEvents.BEACON_POWER_SELECT, 0.6f, 1.8f)),   // 맑게 차오르는 소리
+			SoundLayers.of(
+					SoundFx.of(SoundEvents.AMETHYST_BLOCK_CHIME, 1.0f, 1.9f),   // 기가 꽉 찬 높은 울림
+					SoundFx.of(SoundEvents.FIREWORK_ROCKET_TWINKLE, 0.6f, 1.6f)),
+			0xFFE45C, ParticleFx.of(ParticleTypes.WAX_ON, 1.0),
+			SoundLayers.of(
+					SoundFx.of(SoundEvents.FIREWORK_ROCKET_LAUNCH, 1.0f, 0.8f), // 쉬익 출발
+					SoundFx.of(SoundEvents.WIND_CHARGE_THROW, 0.8f, 1.2f)),
+			0xFFD21F, 0.28, 8, ParticleFx.of(ParticleTypes.WAX_ON, 2.0),
+			ParticleFx.of(ParticleTypes.CRIT, 14), ParticleFx.of(ParticleTypes.EXPLOSION, 1.0),
+			SoundLayers.of(
+					SoundFx.of(SoundEvents.PLAYER_ATTACK_KNOCKBACK, 1.0f, 0.9f), // 퍽
+					SoundFx.of(SoundEvents.MACE_SMASH_AIR, 0.7f, 1.3f)),       // 묵직한 충돌
+			SoundLayers.of(
+					SoundFx.of(SoundEvents.FIREWORK_ROCKET_BLAST, 1.0f, 0.7f),  // 팡
+					SoundFx.of(SoundEvents.BREEZE_WIND_CHARGE_BURST, 0.8f, 1.4f)),
+			ParticleFx.of(ParticleTypes.CLOUD, 10));
+
 	static final BeamSkill.Effects MASTER_SPARK_FX = new BeamSkill.Effects(
 			MASTER_SPARK_VISUAL,
 			ParticleFx.of(ParticleTypes.END_ROD, 1.5),
@@ -121,7 +153,8 @@ public final class Marisa {
 	static final int ULTIMATE_GAUGE = 100;
 
 	// 수치 순서: SkillStats(평타 배율, 스킬 배율, 고정 데미지)
-	// 발동 방식: SkillTiming.normal(선딜 초, 후딜 초) = 우클릭 한 번 / SkillTiming.charge(최대 충전 초, 후딜 초) = 누르고 있다가 떼면 발동
+	// 사용 방식: SkillTiming.normal() = 우클릭하면 바로 발동 / SkillTiming.charge(최대 충전 초) = 누르고 있다가 떼면 발동
+	// .internalCooldown(초) = 내부 쿨타임 (다시 쓸 수 있을 때까지, 표시 없음. 충전 스킬은 동작이 끝난 뒤부터). 기본 0.8초
 	public static CharacterDefinition create() {
 		return CharacterDefinition.builder("marisa")
 				.maxHealth(15)
@@ -130,14 +163,24 @@ public final class Marisa {
 				.attackSpeed(1.6) // 초당 꽉 찬 평타 횟수 (검과 같음)
 				.ultimateGauge(ULTIMATE_GAUGE)
 
-				// 매직 미사일 (일반): 선딜 0.05초, 후딜 0.75초. 데미지 0 + 공격력 × 0.8
+				// 매직 미사일 (일반): 우클릭하면 바로 발사, 내부 쿨타임 0.8초
+				// 데미지 0 + 공격력 × 0.8
 				// 바라보는 방향(위아래 포함)으로 초당 50블록, 사거리 50, 판정 1x1x1, 처음 맞은 대상 하나에게 데미지 후 사라짐
-				.skill("marisa_magic_missile", new SkillStats(1.0, 0.8, 0.0), SkillTiming.normal(0.05, 0.75),
+				.skill("marisa_magic_missile", new SkillStats(1.0, 0.8, 0.0),
+						SkillTiming.normal().internalCooldown(0.8),
 						new ProjectileSkill(new ProjectileSpec(50.0, 50.0, 1.0, 1.0, 1.0, true), MAGIC_MISSILE_FX))
 
-				// 스킬 아이템 2: 미정. 여기에 .skill("marisa_...", new SkillStats(...), SkillTiming.normal(선딜, 후딜), 스킬) 한 줄을 넣으면
-				// 핫바 2번 칸에 들어가고 마스터 스파크는 3번 칸으로 밀린다.
-				// (아이템 모델 assets/touhoumod/items/<id>.json 과 lang 번역도 같이 추가)
+				// 그라운드 윙 (일반): 우클릭하면 바로 시작, 평타 불가, 내부 쿨타임 0.5초 (돌진과 날려 보내기가 모두 끝난 뒤부터)
+				// 데미지 0 + 공격력 × 2.0. 땅 위에서만. 진행 중 마리사는 행동 불가(시야는 자유), 맞아도 취소되지 않음
+				// 1) 기 모으기 0.5초: 0.3초 동안 뒤로 1블록 물러난 뒤 0.2초 멈춰 기다림 (이펙트 최고조)  2) 돌진: 초당 15블록으로 10블록 (지형 따라감, 방향은 우클릭한 순간 고정)
+				//    앞쪽 폭 3 × 마리사 키 판정에 닿은 상대를 행동 불가로 붙잡고 앞 1블록에 붙여 함께 밀고 감
+				// 3) 날려 보내기: 붙잡은 상대를 돌진과 같은 속도로 5블록 더 밀어냄, 끝나는 순간 행동 불가 풀림
+				// Motion(뒤로 물러나는 초, 멈춰 기다리는 초, 뒤로 물러나는 거리, 돌진 속도(블록/초), 돌진 거리, 판정 폭, 붙는 위치(앞 블록),
+				//        날려 보내는 거리) — 날려 보내는 속도는 항상 돌진 속도와 같다
+				.skill("marisa_ground_wing", new SkillStats(0.0, 2.0, 0.0),
+						SkillTiming.normal().internalCooldown(0.5),
+						new GroundWingSkill(new GroundWingSkill.Motion(0.3, 0.2, 1.0, 15.0, 10.0, 3.0, 1.0, 5.0),
+								GROUND_WING_FX))
 
 				// 마스터 스파크 (궁극기, 게이지 사용): 3초 시전(고정됨 + 스킬 봉인, 눈 3블록 앞 마법진) → 지름 8 원기둥 빔
 				// 판정: 눈 1블록 앞에서 시작해 길이 100 / 모습: 마법진에서 시작해 판정과 같은 지점에서 끝남

@@ -5,9 +5,13 @@ import com.touhoumod.client.render.FxFrame;
 import com.touhoumod.client.render.FxRender;
 import com.touhoumod.network.BeamCastPayload;
 import com.touhoumod.network.BladeCastPayload;
+import com.touhoumod.network.BurstCastPayload;
+import com.touhoumod.network.WingCastPayload;
 import com.touhoumod.network.FxCancelPayload;
 import com.touhoumod.skill.fx.BeamVisual;
 import com.touhoumod.skill.fx.BladeVisual;
+import com.touhoumod.skill.fx.BurstVisual;
+import com.touhoumod.skill.fx.WingVisual;
 import com.touhoumod.skill.fx.FxVisual;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
@@ -49,6 +53,18 @@ public final class ClientFx {
 			BladeVisual visual = FxVisual.get(payload.visual(), BladeVisual.class);
 			if (visual != null) {
 				add(new BladeEffect(payload, visual, isLocalPlayer(context.client(), payload.casterId())));
+			}
+		});
+		ClientPlayNetworking.registerGlobalReceiver(BurstCastPayload.TYPE, (payload, context) -> {
+			BurstVisual visual = FxVisual.get(payload.visual(), BurstVisual.class);
+			if (visual != null) {
+				add(new BurstEffect(payload, visual, isLocalPlayer(context.client(), payload.casterId())));
+			}
+		});
+		ClientPlayNetworking.registerGlobalReceiver(WingCastPayload.TYPE, (payload, context) -> {
+			WingVisual visual = FxVisual.get(payload.visual(), WingVisual.class);
+			if (visual != null) {
+				add(new WingEffect(payload, visual, isLocalPlayer(context.client(), payload.casterId())));
 			}
 		});
 		ClientPlayNetworking.registerGlobalReceiver(FxCancelPayload.TYPE,

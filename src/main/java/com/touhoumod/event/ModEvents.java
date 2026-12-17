@@ -22,8 +22,8 @@ public final class ModEvents {
 		// 같은 팀끼리는 평타가 들어가지 않는다 (팀이 없는 플레이어는 지금처럼 모두에게 맞는다).
 		// 평타를 쓰면 점령 시도에서 빠진다.
 		AttackEntityCallback.EVENT.register((player, level, hand, entity, hit) -> {
-			if (player.hasEffect(ModEffects.ACTION_LOCK)) {
-				return InteractionResult.FAIL; // 스킬 선딜, 후딜 중에는 평타 불가
+			if (ModEffects.blocksActions(player)) {
+				return InteractionResult.FAIL; // 충전 / 유지 중, 행동 불가, 부활 대기 중에는 평타 불가
 			}
 			if (Teams.allied(player, entity)) {
 				return InteractionResult.FAIL;

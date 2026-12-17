@@ -4,8 +4,14 @@ import com.touhoumod.character.CharacterDefinition;
 import com.touhoumod.character.Characters;
 import com.touhoumod.client.render.HudCanvas;
 import com.touhoumod.client.render.HudRender;
+import com.touhoumod.client.result.MatchResultClientState;
+import com.touhoumod.client.status.BuffIcons;
+import com.touhoumod.client.status.TeamEffectsClientState;
+import com.touhoumod.network.MatchResultPayload;
 import com.touhoumod.network.PlayerStatusPayload;
 import com.touhoumod.team.ZoneTeam;
+import net.minecraft.core.Holder;
+import net.minecraft.world.effect.MobEffect;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientPacketListener;
 import net.minecraft.client.multiplayer.PlayerInfo;
@@ -21,7 +27,11 @@ import java.util.Map;
 
 /**
  * 탭 플레이어 목록 (바닐라 목록을 대신한다). 탭을 누르고 있는 동안 화면 위쪽 가운데에 보인다.
- * 블루 팀, 레드 팀, 팀 없음 순서로 나눠서, 플레이어마다 이름(팀 색), 캐릭터, 레벨, 궁극기 상태를 보여 준다.
+ * 블루 팀, 레드 팀, 팀 없음 순서로 나눠서, 플레이어마다 이름(팀 색), 캐릭터, 레벨, 기여도, 궁극기 상태를 보여 준다.
+ * 같은 팀 플레이어 옆에는 지금 받고 있는 효과를 작은 아이콘으로 보여 준다 (상대 팀 효과는 보이지 않는다).
+ * 팀 안에서는 기여도가 높은 순서 (같으면 이름 순). 게임 중에는 기여도가 실시간으로 바뀐다.
+ * 게임이 끝난 뒤 다음 게임 전까지는 레벨과 기여도를 마지막 게임 결과 값으로 보여 주고, 탭을 누르면 결과 화면이
+ * 대신 뜬다 ({@code MatchResultClientState}).
  * 궁극기는 가득 차면 금색으로 깜빡이는 "준비!", 아니면 게이지 %. 우리 팀, 상대 팀 모두 보인다.
  * 레벨, 캐릭터, 궁극기 정보는 서버가 보낸 {@link PlayerStatusPayload}에서 읽는다.
  */
@@ -42,9 +52,12 @@ public final class PlayerListHud {
 	private static final int DIM_TEXT = 0xFF888888;
 	private static final int LEVEL_TEXT = 0xFFFFE066;
 	private static final int ULT_TEXT = 0xFF8FD8FF;
+	private static final int POINTS_TEXT = 0xFFFFC94A;
+	/** 탭 목록 효과 아이콘 크기 (테두리 포함). */
+	private static final int EFFECT_ICON = 9;
 	private static final int ULT_READY_RGB = 0xFFC21A;
 
-	private record Row(PlayerInfo info, String name, int nameRgb, String character, String level,
+	private record Row(PlayerInfo info, String name, int nameRgb, String character, String level, int points,
 			String ult, boolean ultReady, boolean self) {
 	}
 
@@ -58,7 +71,8 @@ public final class PlayerListHud {
 	private static void draw(HudCanvas canvas) {
 		Minecraft mc = Minecraft.getInstance();
 		ClientPacketListener connection = mc.getConnection();
-		if (mc.player == null || mc.level == null || connection == null || !mc.options.keyPlayerList.isDown()) {
+		if (mc.player == null || mc.level == null || connection == null || !mc.options.keyPlayerList.isDown()
+				|| MatchResultClientState.showing()) {
 			return;
 		}
 
@@ -76,17 +90,20 @@ public final class PlayerListHud {
 			}
 		}
 		Comparator<Row> byName = Comparator.comparing(Row::name, String.CASE_INSENSITIVE_ORDER);
-		teams.values().forEach(list -> list.sort(byName));
+		Comparator<Row> byPoints = Comparator.comparingInt((Row row) -> -row.points()).thenComparing(byName);
+		teams.values().forEach(list -> list.sort(byPoints));
 		noTeam.sort(byName);
 
 		// 열 너비
 		String colName = Component.translatable("tablist.touhoumod.col.name").getString();
 		String colCharacter = Component.translatable("tablist.touhoumod.col.character").getString();
 		String colLevel = Component.translatable("tablist.touhoumod.col.level").getString();
+		String colPoints = Component.translatable("tablist.touhoumod.col.contribution").getString();
 		String colUlt = Component.translatable("tablist.touhoumod.col.ultimate").getString();
 		int wName = canvas.textWidth(colName);
 		int wCharacter = canvas.textWidth(colCharacter);
 		int wLevel = canvas.textWidth(colLevel);
+		int wPoints = canvas.textWidth(colPoints);
 		int wUlt = canvas.textWidth(colUlt);
 		List<Row> all = new ArrayList<>(noTeam);
 		teams.values().forEach(all::addAll);
@@ -94,10 +111,20 @@ public final class PlayerListHud {
 			wName = Math.max(wName, canvas.textWidth(row.name()));
 			wCharacter = Math.max(wCharacter, canvas.textWidth(row.character()));
 			wLevel = Math.max(wLevel, canvas.textWidth(row.level()));
+			wPoints = Math.max(wPoints, canvas.textWidth(pointsText(row)));
 			wUlt = Math.max(wUlt, canvas.textWidth(row.ult()));
 		}
-		int[] columns = {wName, wCharacter, wLevel, wUlt};
-		int width = wName + wCharacter + wLevel + wUlt + COLUMN_GAP * 3;
+		int[] columns = {wName, wCharacter, wLevel, wPoints, wUlt};
+		int width = wName + wCharacter + wLevel + wPoints + wUlt + COLUMN_GAP * 4;
+		// 같은 팀 효과 아이콘 (서버가 같은 팀 것만 보낸다)
+		int wEffects = 0;
+		for (Row row : all) {
+			wEffects = Math.max(wEffects, TeamEffectsClientState.effects(row.info().getProfile().id()).size() * (EFFECT_ICON + 1));
+		}
+		int effectsX = width + COLUMN_GAP;
+		if (wEffects > 0) {
+			width += COLUMN_GAP + wEffects;
+		}
 
 		// 섹션 목록 (빈 팀도 머리줄은 보여 준다)
 		List<Section> sections = new ArrayList<>();
@@ -124,8 +151,8 @@ public final class PlayerListHud {
 		canvas.fill(x - PADDING, y - PADDING, x + width + PADDING, y + height + PADDING, BACKGROUND);
 
 		// 열 이름
-		drawColumns(canvas, x, y, columns, new String[]{colName, colCharacter, colLevel, colUlt},
-				new int[]{HEADER_TEXT, HEADER_TEXT, HEADER_TEXT, HEADER_TEXT});
+		drawColumns(canvas, x, y, columns, new String[]{colName, colCharacter, colLevel, colPoints, colUlt},
+				new int[]{HEADER_TEXT, HEADER_TEXT, HEADER_TEXT, HEADER_TEXT, HEADER_TEXT});
 		y += ROW_HEIGHT;
 
 		float time = mc.level.getGameTime() + canvas.partialTick();
@@ -143,10 +170,12 @@ public final class PlayerListHud {
 				}
 				int ultColor = row.ultReady() ? argb(ULT_READY_RGB, blink)
 						: row.ult().equals("-") ? DIM_TEXT : ULT_TEXT;
+				String points = pointsText(row);
 				drawColumns(canvas, x, y, columns,
-						new String[]{row.name(), row.character(), row.level(), row.ult()},
+						new String[]{row.name(), row.character(), row.level(), points, row.ult()},
 						new int[]{0xFF000000 | row.nameRgb(), row.character().equals("-") ? DIM_TEXT : TEXT,
-								LEVEL_TEXT, ultColor});
+								LEVEL_TEXT, points.equals("-") ? DIM_TEXT : POINTS_TEXT, ultColor});
+				drawEffects(canvas, x + effectsX, y - 1, row);
 				y += ROW_HEIGHT;
 			}
 		}
@@ -162,20 +191,35 @@ public final class PlayerListHud {
 		}
 	}
 
+	/** 같은 팀 플레이어가 받고 있는 효과를 작은 아이콘으로 (상대 팀 것은 서버가 보내지 않아 비어 있다). */
+	private static void drawEffects(HudCanvas canvas, int x, int y, Row row) {
+		for (Identifier id : TeamEffectsClientState.effects(row.info().getProfile().id())) {
+			Holder<MobEffect> effect = BuffIcons.effect(id);
+			if (effect != null) {
+				BuffIcons.draw(canvas, effect, x, y, EFFECT_ICON);
+				x += EFFECT_ICON + 1;
+			}
+		}
+	}
+
+	private static String pointsText(Row row) {
+		return row.points() < 0 ? "-" : String.valueOf(row.points());
+	}
+
 	private static Row row(PlayerInfo info, ZoneTeam team, Minecraft mc) {
 		String name = info.getProfile().name();
 		int nameRgb = team == null ? 0xFFFFFF : team.nameColor().rgb();
 		PlayerStatusPayload.Entry status = LevelClientState.status(info.getProfile().id());
 		String character = "-";
 		String level = "-";
+		int points = -1;
 		String ult = "-";
 		boolean ready = false;
 		if (status != null) {
 			level = "Lv." + status.level();
-			Identifier id = status.character().isEmpty() ? null : Identifier.tryParse(status.character());
-			CharacterDefinition definition = id == null ? null : Characters.get(id);
-			if (definition != null && definition.selectItem() != null) {
-				character = Component.translatable(definition.selectItem().getDescriptionId()).getString();
+			character = characterName(status.character());
+			if (team != null) {
+				points = status.contribution();
 			}
 			if (status.ultPercent() >= 0) {
 				ready = status.ultReady();
@@ -183,8 +227,24 @@ public final class PlayerListHud {
 						: status.ultPercent() + "%";
 			}
 		}
+		// 게임이 끝난 뒤 다음 게임 전까지: 레벨, 기여도는 마지막 게임 결과 값
+		MatchResultPayload.Row result = MatchResultClientState.row(info.getProfile().id());
+		if (result != null) {
+			level = "Lv." + result.level();
+			points = result.total();
+		}
 		boolean self = mc.player != null && info.getProfile().id().equals(mc.player.getUUID());
-		return new Row(info, name, nameRgb, character, level, ult, ready, self);
+		return new Row(info, name, nameRgb, character, level, points, ult, ready, self);
+	}
+
+	/** 캐릭터 id → 이름 (선택 아이템 이름). 없거나 모르는 캐릭터면 "-". 결과 화면에서도 쓴다. */
+	public static String characterName(String characterId) {
+		Identifier id = characterId == null || characterId.isEmpty() ? null : Identifier.tryParse(characterId);
+		CharacterDefinition definition = id == null ? null : Characters.get(id);
+		if (definition == null || definition.selectItem() == null) {
+			return "-";
+		}
+		return Component.translatable(definition.selectItem().getDescriptionId()).getString();
 	}
 
 	private static int argb(int rgb, float alpha) {

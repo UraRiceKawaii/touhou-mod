@@ -1,5 +1,7 @@
 package com.touhoumod.client.render;
 
+import net.minecraft.resources.Identifier;
+
 /**
  * 화면(HUD)에 그리는 붓. HUD 코드는 이 인터페이스만 쓰므로 마인크래프트 화면 그리기 API가 바뀌어도 손댈 필요가 없다.
  * 실제 구현은 {@link HudRender}에 있다. 좌표는 GUI 좌표(화면 크기 설정이 반영된 픽셀)이고, 색은 0xAARRGGBB.
@@ -27,6 +29,26 @@ public interface HudCanvas {
 
 	/** 크게(작게) 키운 가운데 정렬 글자. (cx, y) = 키운 글자의 가운데 위. */
 	void scaledCenteredText(String text, int cx, int y, float scale, int argb);
+
+	/**
+	 * GUI 그림 모음의 그림 하나를 그린다 (크기에 맞게 늘이거나 줄임).
+	 * sprite = {@code assets/<네임스페이스>/textures/gui/sprites/<경로>.png}의 &lt;네임스페이스&gt;:&lt;경로&gt;.
+	 */
+	void sprite(Identifier sprite, int x, int y, int width, int height);
+
+	/** 마우스 위치 (GUI 좌표). 커서가 보이지 않을 때(채팅, 인벤토리 등 창이 없을 때)는 null. */
+	Cursor cursor();
+
+	/** 마우스 위치 (GUI 좌표). */
+	record Cursor(int x, int y) {
+	}
+
+	/** 한 줄 글자와 색 (말풍선 등). rgb = 0xRRGGBB. */
+	record TextLine(String text, int rgb) {
+	}
+
+	/** 마우스 말풍선 (x, y = 마우스 위치). 이번 프레임의 다른 그림 위에 그려진다. 여러 번 부르면 마지막 것만 보인다. */
+	void tooltip(java.util.List<TextLine> lines, int x, int y);
 
 	/** 가운데 정렬 글자 (x = 가운데). */
 	default void centeredText(String text, int x, int y, int argb) {

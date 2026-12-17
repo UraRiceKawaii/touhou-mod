@@ -35,7 +35,7 @@ import java.util.function.Consumer;
 /**
  * 캐릭터 스킬 아이템. 좌클릭 평타 + 우클릭 스킬.
  * 평타 데미지는 등록 시 아이템 공격력 속성으로 들어가 바닐라 공격 판정을 그대로 쓴다 ({@link ModItems}).
- * 일반 스킬은 쿨타임 없이 선딜, 후딜로 쓴다 ({@link SkillTiming}, 진행은 {@link SkillCasts}).
+ * 일반 스킬은 우클릭하면 바로 발동하거나 충전하고, 내부 쿨타임으로 다시 쓸 수 있는 간격을 정한다 ({@link SkillTiming}, 진행은 {@link SkillCasts}).
  * 궁극기 아이템({@link #isUltimate()})은 궁극기 게이지({@link UltimateGauge})가 다 차야 쓸 수 있다.
  */
 public class SkillItem extends Item {
@@ -63,7 +63,7 @@ public class SkillItem extends Item {
 		return skill;
 	}
 
-	/** 일반 스킬의 발동 방식 (일반/충전, 선딜, 후딜). 궁극기는 null. */
+	/** 일반 스킬의 사용 방식 (일반/충전, 내부 쿨타임). 궁극기는 null. */
 	public SkillTiming timing() {
 		return timing;
 	}
@@ -109,8 +109,8 @@ public class SkillItem extends Item {
 			return InteractionResult.FAIL;
 		}
 		if (!(level instanceof ServerLevel serverLevel) || !(player instanceof ServerPlayer serverPlayer)) {
-			// 클라이언트: 실제 판정은 서버. 충전 스킬은 누르고 있는 동안 아이템 사용 상태를 유지해야 뗄 때 서버에 알려진다.
-			if (timing != null && timing.isCharge()) {
+			// 클라이언트: 실제 판정은 서버. 충전 / 유지형 스킬은 누르고 있는 동안 아이템 사용 상태를 유지해야 뗄 때 서버에 알려진다.
+			if (timing != null && timing.isHeld()) {
 				player.startUsingItem(hand);
 				return InteractionResult.CONSUME;
 			}
@@ -128,22 +128,22 @@ public class SkillItem extends Item {
 			return InteractionResult.SUCCESS;
 		}
 
-		// 일반 스킬: 선딜(충전) → 발동 → 후딜은 SkillCasts가 진행한다
+		// 일반 스킬: 바로 발동(또는 충전 시작), 내부 쿨타임은 SkillCasts가 처리한다
 		if (!SkillCasts.begin(serverPlayer, this, context)) {
 			return InteractionResult.FAIL;
 		}
-		if (timing.isCharge()) {
+		if (timing.isHeld()) {
 			player.startUsingItem(hand);
 			return InteractionResult.CONSUME;
 		}
 		return InteractionResult.SUCCESS;
 	}
 
-	// ---------- 충전 스킬: 누르고 있는 동안 아이템 사용 상태, 떼면 발동 ----------
+	// ---------- 충전 / 유지형 스킬: 누르고 있는 동안 아이템 사용 상태, 떼면 발동 / 끝 ----------
 
 	@Override
 	public int getUseDuration(ItemStack stack, LivingEntity entity) {
-		return timing != null && timing.isCharge() ? CHARGE_USE_DURATION : 0;
+		return timing != null && timing.isHeld() ? CHARGE_USE_DURATION : 0;
 	}
 
 	@Override
@@ -160,10 +160,10 @@ public class SkillItem extends Item {
 	}
 
 	/**
-	 * 스킬을 쓸 수 있는 상태인지. 스킬 봉인(궁극기 시전, 방어 자세 등)이나 행동 불가(다른 스킬의 선딜, 후딜 중)면 불가.
+	 * 스킬을 쓸 수 있는 상태인지. 스킬 봉인(궁극기 시전, 방어 자세 등), 충전 / 유지 중, 행동 불가, 부활 대기면 불가 (궁극기 포함).
 	 */
 	protected boolean canUseSkill(Player player) {
-		return !player.hasEffect(ModEffects.SKILL_LOCK) && !player.hasEffect(ModEffects.ACTION_LOCK);
+		return !player.hasEffect(ModEffects.SKILL_LOCK) && !ModEffects.blocksActions(player);
 	}
 
 	/**

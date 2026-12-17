@@ -10,8 +10,11 @@ import net.minecraft.client.gui.Font;
 import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.renderer.rendertype.RenderSetup;
 import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
+import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
@@ -35,6 +38,7 @@ import java.util.function.Consumer;
  *     </ul>
  *   </li>
  *   <li>글자: 이름표처럼 카메라 방향으로 돌린 뒤 {@code submitText} (NORMAL: 벽, 블록에 가려진다)</li>
+ *   <li>그림: 카메라 방향으로 돌린 사각형을 {@code entityTranslucentEmissive}(그림 파일, 반투명, 가장 밝게)로 제출</li>
  *   <li>화면 위치 변환({@link ScreenProjection})에 쓸 카메라 위치, 투영 행렬도 여기서 매 프레임 기억한다.</li>
  * </ul>
  */
@@ -91,6 +95,34 @@ public final class FxRender {
 			context.submitNodeCollector().submitText(pose, -font.width(sequence) / 2f, -font.lineHeight / 2f,
 					sequence, false, Font.DisplayMode.NORMAL, FULL_BRIGHT, argb, 0, 0);
 			pose.popPose();
+		}
+
+		@Override
+		public void billboardSprite(Identifier texture, Vec3 center, double size, int argb) {
+			float h = (float) (size / 2.0);
+			PoseStack pose = context.poseStack();
+			pose.pushPose();
+			pose.translate(center.x, center.y, center.z);
+			pose.mulPose(new Matrix4f().rotation(context.levelState().cameraRenderState.orientation));
+			context.submitNodeCollector().submitCustomGeometry(pose, RenderTypes.entityTranslucentEmissive(texture),
+					(p, buffer) -> {
+						// 앞뒤 모두 그린다 (어느 쪽이 카메라를 향해도 보이게). 그림 방향은 위치와 UV로 정해져 뒤집히지 않는다
+						spriteVertex(p, buffer, -h, -h, 0f, 1f, argb);
+						spriteVertex(p, buffer, h, -h, 1f, 1f, argb);
+						spriteVertex(p, buffer, h, h, 1f, 0f, argb);
+						spriteVertex(p, buffer, -h, h, 0f, 0f, argb);
+						spriteVertex(p, buffer, -h, h, 0f, 0f, argb);
+						spriteVertex(p, buffer, h, h, 1f, 0f, argb);
+						spriteVertex(p, buffer, h, -h, 1f, 1f, argb);
+						spriteVertex(p, buffer, -h, -h, 0f, 1f, argb);
+					});
+			pose.popPose();
+		}
+
+		private static void spriteVertex(PoseStack.Pose pose, VertexConsumer buffer, float x, float y, float u, float v,
+				int argb) {
+			buffer.addVertex(pose, x, y, 0f).setColor(argb).setUv(u, v).setOverlay(OverlayTexture.NO_OVERLAY)
+					.setLight(FULL_BRIGHT).setNormal(pose, 0f, 0f, 1f);
 		}
 
 		private static void vertex(PoseStack.Pose pose, VertexConsumer buffer, Vec3 p, int argb) {

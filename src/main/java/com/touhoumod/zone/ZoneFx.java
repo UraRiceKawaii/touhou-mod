@@ -46,4 +46,16 @@ final class ZoneFx {
 			FxShapes.glow(level, from, to, team.rgb(), ZoneConfig.RING_PARTICLE_TICKS, false);
 		}
 	}
+
+	/** 바닥 한 겹이 회색으로 돌아감 (상대 팀이 뺏는 중): 그 겹의 블록마다 회색 빛이 위에서 바닥으로 짧게 내려앉는다. */
+	static void ringReleased(ServerLevel level, CaptureZone zone, int ring) {
+		RandomSource random = level.getRandom();
+		for (BlockPos pos : zone.ringCells(ring)) {
+			Vec3 to = new Vec3(pos.getX() + 0.2 + random.nextDouble() * 0.6, pos.getY() + 1.02,
+					pos.getZ() + 0.2 + random.nextDouble() * 0.6);
+			Vec3 from = to.add(0.0, ZoneConfig.RING_RELEASE_PARTICLE_DROP * (0.6 + random.nextDouble() * 0.4), 0.0);
+			FxShapes.glow(level, from, to, ZoneConfig.RING_RELEASE_PARTICLE_RGB, ZoneConfig.RING_RELEASE_PARTICLE_TICKS,
+					false);
+		}
+	}
 }

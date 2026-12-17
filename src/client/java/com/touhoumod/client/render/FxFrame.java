@@ -1,5 +1,6 @@
 package com.touhoumod.client.render;
 
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.function.Consumer;
@@ -23,4 +24,14 @@ public interface FxFrame {
 	 * @param argb   글자 색 (0xAARRGGBB)
 	 */
 	void billboardText(Vec3 center, String text, double height, int argb);
+
+	/**
+	 * 항상 카메라를 바라보는 그림 한 장 (가장 밝게, 반투명 섞기). 벽, 블록 뒤에 있으면 가려진다.
+	 *
+	 * @param texture 그림 파일 ({@code <네임스페이스>:textures/.../이름.png})
+	 * @param center  그림 가운데 (카메라 기준 좌표)
+	 * @param size    그림 한 변 길이 (블록)
+	 * @param argb    곱할 색과 불투명도 (0xFFFFFFFF면 그림 그대로)
+	 */
+	void billboardSprite(Identifier texture, Vec3 center, double size, int argb);
 }

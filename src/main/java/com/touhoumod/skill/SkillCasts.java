@@ -1,6 +1,7 @@
 package com.touhoumod.skill;
 
 import com.touhoumod.effect.ModEffects;
+import com.touhoumod.effect.StatusDisplay;
 import com.touhoumod.item.SkillItem;
 import com.touhoumod.respawn.Respawns;
 import com.touhoumod.team.Teams;
@@ -15,244 +16,333 @@ import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Iterator;
+import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 
 /**
- * 궁극기가 아닌 스킬의 공통 시전 진행: 선딜(충전) → 발동 → 동작(돌진, 방어 자세 등) → 후딜.
- * 스킬마다 정하는 것은 {@link SkillTiming}(일반/충전, 선딜, 후딜)뿐이다.
+ * 궁극기가 아닌 스킬의 공통 사용 처리: 즉시 발동 / 충전, 그리고 내부 쿨타임. 스킬마다 정하는 것은 {@link SkillTiming}뿐이다.
  *
  * <ul>
- *   <li>시전이 시작되면 끝날 때까지 행동 불가({@link ModEffects#ACTION_LOCK}):
- *       이동, 점프, 평타, 다른 스킬 불가. 시야는 돌릴 수 있다.</li>
- *   <li>선딜(충전) 중 상대 팀(같은 팀이 아닌 다른 생명체)에게 데미지를 받으면 취소되고 바로 움직일 수 있다.
- *       후딜 중에는 맞아도 끊기지 않는다.</li>
- *   <li>충전 스킬은 우클릭을 떼는 순간({@link #release}) 발동한다. 다른 칸으로 바꾸는 등 떼지 않고 사용이 끊기면 취소.</li>
- *   <li>발동에 실패하면(예: 바로 앞이 막힌 돌진) 후딜 없이 끝난다.</li>
+ *   <li>일반 스킬: 우클릭하면 바로 발동한다. 발동한 순간부터 내부 쿨타임이 시작된다.</li>
+ *   <li>충전 스킬: 우클릭을 누르고 있는 동안 충전, 떼는 순간({@link #release}) 발동한다.
+ *       충전 중에는 행동 불가({@link ModEffects#ACTION_LOCK}: 이동, 점프, 평타, 다른 스킬 불가, 시야는 돌릴 수 있음)이고,
+ *       상대 팀(같은 팀이 아닌 다른 생명체)에게 데미지를 받으면 취소된다. 다른 칸으로 바꾸는 등 떼지 않고 사용이 끊겨도 취소.
+ *       내부 쿨타임은 발동한 동작(돌진 등, {@link Skill#busy})이 끝난 순간부터 시작된다.</li>
+ *   <li>유지형 스킬: 우클릭을 누르고 있는 동안 매 틱 효과({@link Skill#channelTick}), 떼면 끝난다. 유지 중에는 충전과 같은 행동 제한.
+ *       일반 데미지로는 끊기지 않고, CC에 걸리면 바로 끊긴다 ({@link #interruptChannel}). 내부 쿨타임은 유지가 끝난 순간부터.</li>
+ *   <li>내부 쿨타임: 그 시간이 지나기 전에는 같은 스킬을 다시 쓸 수 없다. 그동안 이동, 점프, 평타, 다른 스킬은 자유롭다.
+ *       화면이나 아이템에는 표시하지 않는다. 캐릭터를 바꾸거나 부활하면 초기화된다 ({@link #reset}).
+ *       쿨타임 0 모드는 궁극기 게이지에만 적용되고 내부 쿨타임에는 영향이 없다.</li>
+ *   <li>발동에 실패하면(예: 바로 앞이 막힌 돌진) 내부 쿨타임 없이 끝난다.</li>
  *   <li>스킬을 발동하면 점령 시도에서 빠지고 부활 무적이 풀린다.</li>
  * </ul>
  */
 public final class SkillCasts {
-	private enum Phase {
-		/** 일반 스킬 선딜 */
-		STARTUP,
-		/** 충전 스킬 충전 중 (= 선딜) */
-		CHARGING,
-		/** 발동한 동작이 진행 중 (돌진 이동, 방어 자세 등). 끝나면 후딜 */
-		ACTIVE,
-		/** 후딜 */
-		RECOVERY
-	}
-
-	private static final class Cast {
+	/** 충전 중인 스킬. */
+	private static final class Charge {
 		final SkillItem item;
-		final Skill skill;
-		final SkillTiming timing;
 		final SkillContext context;
-		Phase phase;
 		int age;
 		boolean full;
 
-		Cast(SkillItem item, SkillContext context) {
+		Charge(SkillItem item, SkillContext context) {
 			this.item = item;
-			this.skill = item.skill();
-			this.timing = item.timing();
 			this.context = context;
 		}
 
 		/** 충전 정도 (0~1). 최대 충전 시간이 0이면 바로 1. */
-		double chargeProgress() {
-			int full = timing.fullChargeTicks();
+		double progress() {
+			int full = item.timing().fullChargeTicks();
 			return full <= 0 ? 1.0 : Math.min(1.0, (double) age / full);
-		}
-
-		boolean cancellable() {
-			return phase == Phase.STARTUP || phase == Phase.CHARGING;
 		}
 	}
 
-	private static final Map<UUID, Cast> CASTS = new HashMap<>();
+	/** 충전 중인 플레이어 (한 번에 하나). */
+	private static final Map<UUID, Charge> CHARGES = new HashMap<>();
+	/** 유지 중인 유지형 스킬. */
+	private static final class Channel {
+		final SkillItem item;
+		final SkillContext context;
+		int age;
+
+		Channel(SkillItem item, SkillContext context) {
+			this.item = item;
+			this.context = context;
+		}
+	}
+
+	/** 유지 중인 플레이어 (한 번에 하나). */
+	private static final Map<UUID, Channel> CHANNELS = new HashMap<>();
+	/** 내부 쿨타임: 플레이어별로 스킬 아이템을 다시 쓸 수 있게 되는 서버 틱. */
+	private static final Map<UUID, Map<SkillItem, Integer>> COOLDOWNS = new HashMap<>();
+	/** 발동한 동작이 아직 진행 중인 충전 스킬: 동작이 끝나면 내부 쿨타임을 시작한다. 그전까지는 다시 쓸 수 없다. */
+	private static final Map<UUID, Set<SkillItem>> PENDING = new HashMap<>();
 
 	private SkillCasts() {
 	}
 
 	public static void register() {
 		ServerTickEvents.END_SERVER_TICK.register(SkillCasts::tick);
-		ServerPlayerEvents.LEAVE.register(player -> CASTS.remove(player.getUUID()));
+		ServerPlayerEvents.LEAVE.register(SkillCasts::forget);
 		ServerPlayerEvents.AFTER_RESPAWN.register((oldPlayer, newPlayer, alive) -> {
-			CASTS.remove(oldPlayer.getUUID());
+			forget(oldPlayer);
 			newPlayer.removeEffect(ModEffects.ACTION_LOCK);
 		});
-		// 시전 도중 서버가 꺼졌던 경우를 대비해 접속 시 행동 불가를 푼다 (효과는 저장되므로).
-		ServerPlayerEvents.JOIN.register(player -> player.removeEffect(ModEffects.ACTION_LOCK));
+		// 충전, 그라운드 윙 등 도중 서버가 꺼지거나 나갔던 경우를 대비해 접속 시 행동 제한을 푼다 (효과는 저장되므로).
+		ServerPlayerEvents.JOIN.register(player -> {
+			player.removeEffect(ModEffects.ACTION_LOCK);
+			player.removeEffect(ModEffects.STUNNED);
+		});
 		ServerLifecycleEvents.SERVER_STOPPING.register(server -> {
 			for (ServerPlayer player : server.getPlayerList().getPlayers()) {
-				cancel(player);
+				reset(player);
 			}
-			CASTS.clear();
+			CHARGES.clear();
+			CHANNELS.clear();
+			COOLDOWNS.clear();
+			PENDING.clear();
 		});
 		ServerLivingEntityEvents.AFTER_DAMAGE.register((entity, source, baseDamage, damageTaken, blocked) -> {
 			if (entity instanceof ServerPlayer player && isEnemyHit(player, source)) {
-				Cast cast = CASTS.get(player.getUUID());
-				if (cast != null && cast.cancellable()) {
-					cancel(player);
-				}
+				cancelCharge(player); // 충전 중 상대 팀에게 맞으면 취소
 			}
 		});
 	}
 
-	/** 선딜, 충전, 동작, 후딜 중 하나인지. */
-	public static boolean isCasting(ServerPlayer player) {
-		return CASTS.containsKey(player.getUUID());
-	}
-
 	/**
-	 * 스킬 시전을 시작한다 (스킬 아이템 우클릭, 서버). 이미 시전 중이거나 지금 시작할 수 없으면 false.
-	 * 선딜이 0인 일반 스킬은 바로 발동한다.
+	 * 스킬을 쓴다 (스킬 아이템 우클릭, 서버). 일반 스킬은 바로 발동하고, 충전 스킬은 충전을 시작한다.
+	 * 충전 중이거나, 내부 쿨타임 중이거나, 지금 쓸 수 없거나, 발동에 실패하면 false.
 	 */
 	public static boolean begin(ServerPlayer player, SkillItem item, SkillContext context) {
-		if (CASTS.containsKey(player.getUUID()) || !item.skill().canStart(player)) {
+		if (CHARGES.containsKey(player.getUUID()) || CHANNELS.containsKey(player.getUUID()) || coolingDown(player, item)
+				|| !item.skill().canStart(player)) {
 			return false;
 		}
-		Cast cast = new Cast(item, context);
-		CASTS.put(player.getUUID(), cast);
-		ModEffects.applyUntilRemoved(player, ModEffects.ACTION_LOCK);
-
-		if (cast.timing.isCharge()) {
-			cast.phase = Phase.CHARGING;
-			cast.timing.fx().start(context.level(), player);
-			chargeTick(player, cast);
-		} else if (cast.timing.startupTicks() <= 0) {
-			fire(player, cast, 1.0);
-		} else {
-			cast.phase = Phase.STARTUP;
-			cast.timing.fx().start(context.level(), player);
-			cast.timing.fx().startupTick(context.level(), player, 0, cast.timing.startupTicks());
+		SkillTiming timing = item.timing();
+		if (timing.isChannel()) {
+			return startChannel(player, item, context);
 		}
+		if (!timing.isCharge()) {
+			return fire(player, item, context, 1.0);
+		}
+		Charge charge = new Charge(item, context);
+		CHARGES.put(player.getUUID(), charge);
+		ModEffects.applyUntilRemoved(player, ModEffects.ACTION_LOCK);
+		timing.fx().start(context.level(), player);
+		chargeTick(player, charge);
 		return true;
 	}
 
-	/** 충전 스킬의 우클릭을 뗐을 때 (서버). 지금 충전 정도로 발동한다. */
+	/** 충전 / 유지형 스킬의 우클릭을 뗐을 때 (서버). 충전 스킬은 지금 충전 정도로 발동하고, 유지형 스킬은 끝난다. */
 	public static void release(ServerPlayer player, SkillItem item) {
-		Cast cast = CASTS.get(player.getUUID());
-		if (cast != null && cast.phase == Phase.CHARGING && cast.item == item) {
-			fire(player, cast, cast.chargeProgress());
+		Channel channel = CHANNELS.get(player.getUUID());
+		if (channel != null && channel.item == item) {
+			endChannel(player, channel, false);
+			return;
+		}
+		Charge charge = CHARGES.get(player.getUUID());
+		if (charge != null && charge.item == item) {
+			endCharge(player, charge);
+			fire(player, item, charge.context, charge.progress());
 		}
 	}
 
-	/** 진행 중인 시전을 없애고 바로 움직일 수 있게 한다 (캐릭터 변경, 부활, 선딜 중 피격 등). */
-	public static void cancel(ServerPlayer player) {
-		Cast cast = CASTS.remove(player.getUUID());
-		if (cast == null) {
-			return;
-		}
-		if (cast.phase == Phase.CHARGING) {
-			cast.skill.endPreview(player);
+	/** 충전 중이면 취소하고 바로 움직일 수 있게 한다 (발동하지 않음, 내부 쿨타임 없음). */
+	public static void cancelCharge(ServerPlayer player) {
+		Charge charge = CHARGES.get(player.getUUID());
+		if (charge != null) {
+			endCharge(player, charge);
 			if (player.isUsingItem()) {
 				player.stopUsingItem();
 			}
 		}
+	}
+
+	/** 충전을 취소하고 유지형 스킬을 끝낸 뒤 내부 쿨타임도 모두 초기화한다 (캐릭터 변경, 캐릭터 해제, 부활). */
+	public static void reset(ServerPlayer player) {
+		cancelCharge(player);
+		interruptChannel(player);
+		COOLDOWNS.remove(player.getUUID());
+		PENDING.remove(player.getUUID());
+	}
+
+	/** 유지 중인지. */
+	public static boolean isChanneling(ServerPlayer player) {
+		return CHANNELS.containsKey(player.getUUID());
+	}
+
+	/**
+	 * 유지형 스킬을 지금 끊는다 (CC에 걸림, 게임 시작 이동 등). 내부 쿨타임은 지금부터 센다. 유지 중이 아니면 아무 일도 없다.
+	 * CC는 {@code StatusEffectHooksMixin}이 효과가 걸리는 순간 자동으로 부른다.
+	 */
+	public static void interruptChannel(ServerPlayer player) {
+		Channel channel = CHANNELS.get(player.getUUID());
+		if (channel != null) {
+			endChannel(player, channel, true);
+		}
+	}
+
+	/** 유지형 스킬을 시작한다. 스킬이 시작을 거부하거나 CC에 걸려 있으면 false. */
+	private static boolean startChannel(ServerPlayer player, SkillItem item, SkillContext context) {
+		if (StatusDisplay.hasCrowdControl(player) || !item.skill().use(context)) {
+			return false;
+		}
+		Channel channel = new Channel(item, context);
+		CHANNELS.put(player.getUUID(), channel);
+		ModEffects.applyUntilRemoved(player, ModEffects.ACTION_LOCK); // 이동, 점프, 평타, 다른 스킬 불가 (시야는 자유)
+		ZoneCapture.interrupt(player); // 스킬을 쓰면 점령 시도에서 빠진다
+		Respawns.endProtection(player); // 부활 무적 중에 스킬을 쓰면 무적이 풀린다
+		item.skill().channelTick(context, 0);
+		return true;
+	}
+
+	/**
+	 * 유지를 끝낸다: 스킬 정리, 행동 제한 해제, 내부 쿨타임 시작.
+	 *
+	 * @param stopUsing 아이템 사용 상태도 끝낼지 (떼서 끝날 때는 이미 끝나는 중이라 false)
+	 */
+	private static void endChannel(ServerPlayer player, Channel channel, boolean stopUsing) {
+		CHANNELS.remove(player.getUUID());
+		channel.item.skill().channelEnd(player);
 		player.removeEffect(ModEffects.ACTION_LOCK);
+		startCooldown(player, channel.item);
+		if (stopUsing && player.isUsingItem()) {
+			player.stopUsingItem();
+		}
+	}
+
+	private static void forget(ServerPlayer player) {
+		Channel channel = CHANNELS.remove(player.getUUID());
+		if (channel != null) {
+			channel.item.skill().channelEnd(player);
+		}
+		CHARGES.remove(player.getUUID());
+		COOLDOWNS.remove(player.getUUID());
+		PENDING.remove(player.getUUID());
 	}
 
 	private static void tick(MinecraftServer server) {
-		Iterator<Map.Entry<UUID, Cast>> it = CASTS.entrySet().iterator();
+		// 유지형 스킬
+		for (Map.Entry<UUID, Channel> entry : List.copyOf(CHANNELS.entrySet())) {
+			Channel channel = entry.getValue();
+			ServerPlayer player = server.getPlayerList().getPlayer(entry.getKey());
+			if (player == null) {
+				CHANNELS.remove(entry.getKey());
+				continue;
+			}
+			if (!player.isAlive() || player.level() != channel.context.level()
+					|| !player.isUsingItem() || player.getUseItem().getItem() != channel.item) {
+				endChannel(player, channel, true); // 죽음, 차원 이동, 떼지 않고 사용이 끊김 (다른 칸으로 바꿈 등)
+				continue;
+			}
+			if (!player.hasEffect(ModEffects.ACTION_LOCK)) {
+				ModEffects.applyUntilRemoved(player, ModEffects.ACTION_LOCK); // 우유 등으로 지워져도 다시 건다
+			}
+			channel.age++;
+			channel.item.skill().channelTick(channel.context, channel.age);
+		}
+
+		Iterator<Map.Entry<UUID, Charge>> it = CHARGES.entrySet().iterator();
 		while (it.hasNext()) {
-			Map.Entry<UUID, Cast> entry = it.next();
-			Cast cast = entry.getValue();
+			Map.Entry<UUID, Charge> entry = it.next();
+			Charge charge = entry.getValue();
 			ServerPlayer player = server.getPlayerList().getPlayer(entry.getKey());
 			if (player == null) {
 				it.remove();
 				continue;
 			}
-			if (!player.isAlive() || player.level() != cast.context.level()) {
+			if (!player.isAlive() || player.level() != charge.context.level()
+					|| !player.isUsingItem() || player.getUseItem().getItem() != charge.item) {
+				// 죽음, 차원 이동, 떼지 않고 사용이 끊김 (다른 칸으로 바꿈 등): 취소
 				it.remove();
-				if (cast.phase == Phase.CHARGING) {
-					cast.skill.endPreview(player);
-				}
+				charge.item.skill().endPreview(player);
 				player.removeEffect(ModEffects.ACTION_LOCK);
 				continue;
 			}
 			if (!player.hasEffect(ModEffects.ACTION_LOCK)) {
 				ModEffects.applyUntilRemoved(player, ModEffects.ACTION_LOCK); // 우유 등으로 지워져도 다시 건다
 			}
-			boolean done = switch (cast.phase) {
-				case STARTUP -> {
-					cast.age++;
-					if (cast.age >= cast.timing.startupTicks()) {
-						yield fire(player, cast, 1.0);
-					}
-					cast.timing.fx().startupTick(cast.context.level(), player, cast.age, cast.timing.startupTicks());
-					yield false;
+			charge.age++;
+			chargeTick(player, charge);
+		}
+
+		// 동작이 끝난 충전 스킬의 내부 쿨타임 시작
+		Iterator<Map.Entry<UUID, Set<SkillItem>>> pending = PENDING.entrySet().iterator();
+		while (pending.hasNext()) {
+			Map.Entry<UUID, Set<SkillItem>> entry = pending.next();
+			ServerPlayer player = server.getPlayerList().getPlayer(entry.getKey());
+			if (player == null) {
+				pending.remove();
+				continue;
+			}
+			entry.getValue().removeIf(item -> {
+				if (player.isAlive() && item.skill().busy(player)) {
+					return false;
 				}
-				case CHARGING -> {
-					if (!player.isUsingItem() || player.getUseItem().getItem() != cast.item) {
-						// 떼지 않고 사용이 끊김 (다른 칸으로 바꿈 등): 취소
-						cast.skill.endPreview(player);
-						yield true;
-					}
-					cast.age++;
-					chargeTick(player, cast);
-					yield false;
-				}
-				case ACTIVE -> afterAction(player, cast);
-				case RECOVERY -> {
-					cast.age++;
-					yield cast.age >= cast.timing.recoveryTicks();
-				}
-			};
-			if (done) {
-				it.remove();
-				player.removeEffect(ModEffects.ACTION_LOCK);
+				startCooldown(player, item);
+				return true;
+			});
+			if (entry.getValue().isEmpty()) {
+				pending.remove();
 			}
 		}
 	}
 
-	private static void chargeTick(ServerPlayer player, Cast cast) {
-		double progress = cast.chargeProgress();
-		boolean justFull = !cast.full && progress >= 1.0;
+	private static void chargeTick(ServerPlayer player, Charge charge) {
+		double progress = charge.progress();
+		boolean justFull = !charge.full && progress >= 1.0;
 		if (justFull) {
-			cast.full = true;
+			charge.full = true;
 		}
-		cast.timing.fx().chargeTick(cast.context.level(), player, cast.age, progress, justFull);
-		cast.skill.preview(cast.context.withCharge(progress));
+		charge.item.timing().fx().chargeTick(charge.context.level(), player, charge.age, progress, justFull);
+		charge.item.skill().preview(charge.context.withCharge(progress));
 	}
 
-	/**
-	 * 스킬을 발동한다. 시전이 바로 끝나면 true (발동 실패, 또는 동작과 후딜이 모두 없음).
-	 * {@link #begin}이나 {@link #release}에서 불렸을 때는 시전 목록에서 직접 지운다.
-	 */
-	private static boolean fire(ServerPlayer player, Cast cast, double charge) {
-		boolean fromTick = cast.phase == Phase.STARTUP;
-		if (cast.phase == Phase.CHARGING) {
-			cast.skill.endPreview(player);
+	/** 충전 상태를 끝낸다: 미리보기를 지우고 행동 불가를 푼다. */
+	private static void endCharge(ServerPlayer player, Charge charge) {
+		CHARGES.remove(player.getUUID());
+		charge.item.skill().endPreview(player);
+		player.removeEffect(ModEffects.ACTION_LOCK);
+	}
+
+	/** 스킬을 발동한다. 발동했으면 내부 쿨타임을 건다 (충전 스킬, cooldownAfterAction 스킬은 동작이 끝난 뒤). */
+	private static boolean fire(ServerPlayer player, SkillItem item, SkillContext context, double charge) {
+		if (!item.skill().use(context.withCharge(charge))) {
+			return false; // 발동 실패: 내부 쿨타임 없음
 		}
-		cast.phase = Phase.ACTIVE;
-		boolean activated = cast.skill.use(cast.context.withCharge(charge));
-		boolean done;
-		if (activated) {
-			ZoneCapture.interrupt(player); // 스킬을 쓰면 점령 시도에서 빠진다
-			Respawns.endProtection(player); // 부활 무적 중에 스킬을 쓰면 무적이 풀린다
-			done = afterAction(player, cast);
+		ZoneCapture.interrupt(player); // 스킬을 쓰면 점령 시도에서 빠진다
+		Respawns.endProtection(player); // 부활 무적 중에 스킬을 쓰면 무적이 풀린다
+		if ((item.timing().isCharge() || item.skill().cooldownAfterAction()) && item.skill().busy(player)) {
+			PENDING.computeIfAbsent(player.getUUID(), id -> new HashSet<>()).add(item);
 		} else {
-			done = true; // 발동 실패: 후딜 없이 끝
+			startCooldown(player, item);
 		}
-		if (done && !fromTick) {
-			CASTS.remove(player.getUUID());
-			player.removeEffect(ModEffects.ACTION_LOCK);
-		}
-		return done;
+		return true;
 	}
 
-	/** 동작 중이면 그대로, 동작이 끝났으면 후딜을 시작한다. 후딜이 0이면 바로 끝 (true). */
-	private static boolean afterAction(ServerPlayer player, Cast cast) {
-		if (cast.skill.busy(player)) {
-			return false;
+	/** 내부 쿨타임 중이라 아직 이 스킬을 쓸 수 없는지 (충전 스킬의 동작이 아직 진행 중인 것도 포함). */
+	private static boolean coolingDown(ServerPlayer player, SkillItem item) {
+		Set<SkillItem> pending = PENDING.get(player.getUUID());
+		if (pending != null && pending.contains(item)) {
+			return true;
 		}
-		cast.phase = Phase.RECOVERY;
-		cast.age = 0;
-		return cast.timing.recoveryTicks() <= 0;
+		Map<SkillItem, Integer> readyAt = COOLDOWNS.get(player.getUUID());
+		Integer tick = readyAt == null ? null : readyAt.get(item);
+		return tick != null && player.level().getServer().getTickCount() < tick;
+	}
+
+	private static void startCooldown(ServerPlayer player, SkillItem item) {
+		int ticks = item.timing().internalCooldownTicks();
+		Map<SkillItem, Integer> readyAt = COOLDOWNS.computeIfAbsent(player.getUUID(), id -> new HashMap<>());
+		if (ticks <= 0) {
+			readyAt.remove(item);
+			return;
+		}
+		readyAt.put(item, player.level().getServer().getTickCount() + ticks);
 	}
 
 	/** 같은 팀이 아닌 다른 생명체(플레이어, 몹, 그 투사체)에게 맞았는지. */

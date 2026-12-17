@@ -1,5 +1,6 @@
 package com.touhoumod.level;
 
+import com.touhoumod.contribution.Contributions;
 import com.touhoumod.team.Teams;
 import com.touhoumod.util.Ticks;
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
@@ -15,7 +16,7 @@ import java.util.Map;
 import java.util.UUID;
 
 /**
- * 킬 / 어시스트 / 역전 보너스 경험치.
+ * 킬 / 어시스트 / 역전 보너스 경험치. 같은 판정으로 기여도의 킬 / 데스 / 어시스트도 센다 ({@link Contributions}).
  *
  * <ul>
  *   <li>적 팀 플레이어에게 데미지를 줄 때마다 "누가 언제 때렸는지"를 기록한다.</li>
@@ -63,6 +64,15 @@ public final class CombatCredit {
 		});
 	}
 
+	/**
+	 * 이 죽음은 죽은 것으로 치지 않는다 (부활 보호 발동): 킬, 어시스트, 데스, 경험치, 기여도 모두 없이
+	 * 맞은 기록만 지운다. 막타 데미지가 뒤늦게 기록되지 않게 이번 틱에 죽은 것으로 표시한다.
+	 */
+	public static void forget(ServerPlayer victim) {
+		DAMAGERS.remove(victim.getUUID());
+		DIED_AT.put(victim.getUUID(), victim.level().getServer().getTickCount());
+	}
+
 	/** 팀이 있는 플레이어가 죽었을 때 (즉시 부활 직전). */
 	public static void onDeath(ServerPlayer victim, DamageSource source) {
 		MinecraftServer server = victim.level().getServer();
@@ -90,6 +100,7 @@ public final class CombatCredit {
 			}
 		}
 
+		Contributions.onDeath(victim);
 		int victimLevel = PlayerLevels.level(victim);
 		if (killer != null) {
 			int diff = victimLevel - PlayerLevels.level(killer); // 킬 경험치를 받기 전 레벨로 비교
@@ -97,10 +108,12 @@ public final class CombatCredit {
 			if (diff > 0) {
 				PlayerLevels.grant(killer, diff * LevelConfig.COMEBACK_XP_PER_LEVEL, XpSource.COMEBACK);
 			}
+			Contributions.onKill(killer);
 		}
 		for (ServerPlayer player : recent.values()) {
 			if (player != killer) {
 				PlayerLevels.grant(player, LevelConfig.ASSIST_XP, XpSource.ASSIST);
+				Contributions.onAssist(player);
 			}
 		}
 	}

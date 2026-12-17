@@ -7,14 +7,17 @@
 		"BlockStateBaseMixin",
 		"CharacterAirSpeedMixin",
 		"CharacterSprintJumpMixin",
+		"ContributionDamageMixin",
 		"FoodDataMixin",
 		"GuardDamageMixin",
 		"LivingEntityMixin",
+		"MobStunMixin",
 		"NaturalSpawnerMixin",
 		"PlayerMixin",
 		"ServerPlayerMixin",
 		"ServerPlayerRegenMixin",
 		"SpawnAreaWallMixin",
+		"StatusEffectHooksMixin",
 		"ServerLevelMixin"
 	],
 	"injectors": {

@@ -4,6 +4,7 @@ import com.touhoumod.client.cutscene.CameraControl;
 import com.touhoumod.client.cutscene.CaptureViewHud;
 import com.touhoumod.client.cutscene.CutsceneHud;
 import com.touhoumod.client.fx.ClientFx;
+import com.touhoumod.client.fx.ReviveGuardIcons;
 import com.touhoumod.client.fx.LandingPreview;
 import com.touhoumod.client.hud.MatchClientState;
 import com.touhoumod.client.hud.MatchHud;
@@ -11,6 +12,9 @@ import com.touhoumod.client.hud.UltGaugeHud;
 import com.touhoumod.client.level.LevelClientState;
 import com.touhoumod.client.level.LevelHud;
 import com.touhoumod.client.level.PlayerListHud;
+import com.touhoumod.client.result.MatchResultClientState;
+import com.touhoumod.client.status.BuffBarHud;
+import com.touhoumod.client.status.TeamEffectsClientState;
 import com.touhoumod.client.zone.SpawnAreaClientSync;
 import com.touhoumod.client.zone.ZoneClientState;
 import com.touhoumod.client.zone.ZoneWaypointHud;
@@ -21,6 +25,7 @@ public class TouhouModClient implements ClientModInitializer {
 	@Override
 	public void onInitializeClient() {
 		ClientFx.register();
+		ReviveGuardIcons.register();
 		LandingPreview.register();
 		ZoneClientState.register();
 		ZoneWorldMarkers.register();
@@ -30,6 +35,9 @@ public class TouhouModClient implements ClientModInitializer {
 		LevelClientState.register();
 		LevelHud.register();
 		PlayerListHud.register();
+		MatchResultClientState.register();
+		TeamEffectsClientState.register();
+		BuffBarHud.register();
 		SpawnAreaClientSync.register();
 		ZoneWaypointHud.register();
 		CameraControl.register();

@@ -19,7 +19,7 @@ import java.util.Objects;
 public final class CharacterDefinition {
 	/**
 	 * 스킬 아이템 하나의 설정. id는 아이템 id가 된다.
-	 * timing = 일반 스킬의 발동 방식(일반/충전, 선딜, 후딜). 궁극기는 null (게이지로 쓰고, 시전은 스킬이 직접 처리).
+	 * timing = 일반 스킬의 사용 방식(일반/충전, 내부 쿨타임). 궁극기는 null (게이지로 쓰고, 시전은 스킬이 직접 처리).
 	 */
 	public record SkillSpec(String id, SkillStats stats, SkillTiming timing, Skill skill) {
 		public boolean ultimate() {
@@ -156,7 +156,7 @@ public final class CharacterDefinition {
 
 		/**
 		 * 스킬 아이템 추가. 추가한 순서대로 핫바 1번 칸부터 지급된다. 최대 9개.
-		 * timing으로 일반/충전, 선딜, 후딜을 정한다 ({@link SkillTiming#normal}, {@link SkillTiming#charge}).
+		 * timing으로 일반/충전, 내부 쿨타임을 정한다 ({@link SkillTiming#normal}, {@link SkillTiming#charge}).
 		 */
 		public Builder skill(String itemId, SkillStats stats, SkillTiming timing, Skill skill) {
 			skills.add(new SkillSpec(itemId, stats, Objects.requireNonNull(timing), skill));
@@ -165,7 +165,7 @@ public final class CharacterDefinition {
 
 		/**
 		 * 궁극기 스킬 아이템 추가. 궁극기 게이지가 다 차야 쓸 수 있고, 쓰면 게이지가 0이 된다.
-		 * 선딜, 후딜 대신 스킬이 직접 시전 시간을 처리한다. 자리는 {@link #skill}과 같이 추가한 순서대로.
+		 * 내부 쿨타임 대신 궁극기 게이지를 쓰고, 스킬이 직접 시전 시간을 처리한다. 자리는 {@link #skill}과 같이 추가한 순서대로.
 		 */
 		public Builder ultimate(String itemId, SkillStats stats, Skill skill) {
 			skills.add(new SkillSpec(itemId, stats, null, skill));

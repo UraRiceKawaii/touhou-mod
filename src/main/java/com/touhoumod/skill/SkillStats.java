@@ -1,7 +1,7 @@
 package com.touhoumod.skill;
 
 /**
- * 스킬 아이템 하나의 데미지 수치. 선딜, 후딜은 {@link SkillTiming}.
+ * 스킬 아이템 하나의 데미지 수치. 사용 방식과 내부 쿨타임은 {@link SkillTiming}.
  *
  * @param attackMultiplier 평타 배율. 평타 데미지 = 캐릭터 공격력 × 이 값. 0 이하면 좌클릭 공격이 막힌다.
  * @param skillMultiplier  스킬 배율. 스킬 데미지 = 고정 데미지 + 캐릭터 공격력 × 이 값.

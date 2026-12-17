@@ -26,6 +26,7 @@ import java.util.List;
  *   <li>키프레임 사이: 속도가 끊기지 않는 곡선(에르미트 보간, 가운데 키프레임 접선은 앞뒤 키프레임으로 정함).</li>
  *   <li>블록 충돌: 시전자 눈에서 카메라까지 막히면 카메라를 눈 쪽으로 당긴다 (가까워질 때는 바로, 멀어질 때는 부드럽게).</li>
  *   <li>발사 순간(시전 시간 끝): 무조건 1인칭으로 돌아오고, 남은 화면 흔들림만 1인칭 시야에 더한다.</li>
+ *   <li>1인칭 키프레임은 그 순간의 플레이어 눈 위치와 보는 방향이다. 마지막 키프레임을 1인칭으로 두면 1인칭으로 부드럽게 돌아온다.</li>
  *   <li>시전 취소(같은 castId의 취소 패킷), 시전자 사망, 월드 변경, 접속 끊김: 즉시 끝난다.</li>
  * </ul>
  */
@@ -200,8 +201,12 @@ public final class CutsceneDirector {
 		Vec3 camera;
 		Vec3 lookAt;
 		if (shot.firstPerson()) {
-			camera = a.eye();
-			lookAt = a.eye().add(a.look().scale(FIRST_PERSON_LOOK_DISTANCE));
+			// 지금 플레이어의 눈과 보는 방향 (연출 끝에 1인칭으로 돌아올 때 실제 1인칭 화면과 정확히 이어지게)
+			LocalPlayer player = Minecraft.getInstance().player;
+			Vec3 eye = player != null ? player.getEyePosition(lastPartialTick) : a.eye();
+			Vec3 look = player != null ? player.getViewVector(lastPartialTick).normalize() : a.look();
+			camera = eye;
+			lookAt = eye.add(look.scale(FIRST_PERSON_LOOK_DISTANCE));
 		} else {
 			camera = a.local(shot.camera());
 			lookAt = a.local(shot.lookAt());

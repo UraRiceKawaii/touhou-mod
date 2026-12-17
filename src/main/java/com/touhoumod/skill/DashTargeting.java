@@ -19,6 +19,7 @@ import java.util.Optional;
  *   <li>땅 + 수평보다 위를 봄, 또는 공중: 바라보는 방향 그대로(위아래 포함). 커서가 가리키는 블록이 사거리 안이면 그 지점까지.</li>
  *   <li>땅 + 수평이거나 아래를 봄: 높이는 그대로 수평으로만. 커서가 가리키는 바닥이 사거리 안이면 그 지점까지.</li>
  *   <li>커서가 생명체를 가리키면 {@link EntityMode}에 따라 앞에서 멈춤 / 통과 / 무시.</li>
+ *   <li>지형 따라가기 돌진({@link DashSkill#followTerrain()}): 위 규칙 대신 항상 수평, 거리는 사거리 그대로.</li>
  * </ul>
  * 실제 이동 중 벽이나 땅에 막히는 것은 {@link DashManager}가 처리한다.
  */
@@ -33,8 +34,12 @@ public final class DashTargeting {
 		IGNORE
 	}
 
-	/** 돌진 계획: 이동 방향(단위 벡터)과 이동 거리. */
-	public record Plan(Vec3 direction, double distance) {
+	/**
+	 * 돌진 계획: 이동 방향(단위 벡터)과 이동 거리.
+	 * stopTarget: {@link EntityMode#STOP_BEFORE}로 앞에서 멈출 대상 (없으면 null). 돌진 중 이 대상이 경로에 들어오면
+	 * 그 앞에서 멈춘다 ({@link DashManager}).
+	 */
+	public record Plan(Vec3 direction, double distance, LivingEntity stopTarget) {
 	}
 
 	/** 대상 앞에서 멈출 때, 대상 히트박스와 남겨 둘 여유 거리. */
@@ -46,10 +51,22 @@ public final class DashTargeting {
 	}
 
 	public static Plan plan(ServerPlayer player, double maxRange, EntityMode mode) {
+		return plan(player, maxRange, mode, false);
+	}
+
+	/**
+	 * followTerrain(지형 따라가기)이면 시선의 위아래와 상관없이 항상 수평 방향, 거리는 사거리 그대로다
+	 * (커서가 가리키는 블록으로 줄이지 않는다. 턱은 타고 올라가고 높은 벽은 {@link DashManager}가 멈춘다).
+	 * 커서가 생명체를 가리키면 {@link EntityMode}는 그대로 적용된다.
+	 */
+	public static Plan plan(ServerPlayer player, double maxRange, EntityMode mode, boolean followTerrain) {
 		Vec3 look = player.getLookAngle().normalize();
+		if (followTerrain) {
+			return horizontalPlan(player, look, maxRange, mode, false);
+		}
 		boolean lookingUp = look.y > 1.0E-3; // 수평보다 위
 		if (player.onGround() && !lookingUp) {
-			return horizontalPlan(player, look, maxRange, mode);
+			return horizontalPlan(player, look, maxRange, mode, true);
 		}
 		return directPlan(player, look, maxRange, mode);
 	}
@@ -64,10 +81,14 @@ public final class DashTargeting {
 
 		double blockDist = blockHitDistance(player, eye, end);
 		double distance = Math.min(maxRange, blockDist);
+		LivingEntity stopTarget = null;
 
 		if (mode != EntityMode.IGNORE) {
 			Optional<Hit> hit = firstEntity(level, player, eye, end, radius, Math.min(blockDist, maxRange + radius));
 			if (hit.isPresent()) {
+				if (mode == EntityMode.STOP_BEFORE) {
+					stopTarget = hit.get().target();
+				}
 				distance = switch (mode) {
 					case STOP_BEFORE -> hit.get().entry() - GAP;
 					case PASS_THROUGH -> Math.min(Math.min(maxRange, blockDist), hit.get().exit() + GAP);
@@ -75,11 +96,14 @@ public final class DashTargeting {
 				};
 			}
 		}
-		return new Plan(look, Math.max(0.0, distance));
+		return new Plan(look, Math.max(0.0, distance), stopTarget);
 	}
 
-	/** 높이를 바꾸지 않고 수평으로만 이동. 거리는 발에서 커서 지점까지의 수평 거리로 잰다. */
-	private static Plan horizontalPlan(ServerPlayer player, Vec3 look, double maxRange, EntityMode mode) {
+	/**
+	 * 수평으로만 이동. cursorLimitsDistance면 거리는 발에서 커서 지점까지의 수평 거리로 잰다 (사거리 안일 때).
+	 */
+	private static Plan horizontalPlan(ServerPlayer player, Vec3 look, double maxRange, EntityMode mode,
+			boolean cursorLimitsDistance) {
 		ServerLevel level = player.level();
 		Vec3 horizontal = new Vec3(look.x, 0.0, look.z);
 		double horizontalLength = horizontal.length();
@@ -102,7 +126,8 @@ public final class DashTargeting {
 		BlockHitResult blockHit = level.clip(new ClipContext(eye, end, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player));
 		double blockRayDist = blockHit.getType() == HitResult.Type.MISS ? Double.MAX_VALUE : eye.distanceTo(blockHit.getLocation());
 		double distance = maxRange;
-		if (blockHit.getType() != HitResult.Type.MISS) {
+		LivingEntity stopTarget = null;
+		if (cursorLimitsDistance && blockHit.getType() != HitResult.Type.MISS) {
 			distance = Math.min(maxRange, horizontalDistance(feet, blockHit.getLocation()));
 		}
 
@@ -113,6 +138,9 @@ public final class DashTargeting {
 				AABB box = cursorHit.get().target().getBoundingBox().inflate(radius, 0.0, radius);
 				Optional<double[]> span = horizontalSpan(box, feet, direction);
 				if (span.isPresent() && span.get()[0] <= maxRange) {
+					if (mode == EntityMode.STOP_BEFORE) {
+						stopTarget = cursorHit.get().target();
+					}
 					distance = switch (mode) {
 						case STOP_BEFORE -> span.get()[0] - GAP;
 						case PASS_THROUGH -> Math.min(maxRange, span.get()[1] + GAP);
@@ -121,7 +149,7 @@ public final class DashTargeting {
 				}
 			}
 		}
-		return new Plan(direction, Math.max(0.0, distance));
+		return new Plan(direction, Math.max(0.0, distance), stopTarget);
 	}
 
 	private static double blockHitDistance(ServerPlayer player, Vec3 from, Vec3 to) {

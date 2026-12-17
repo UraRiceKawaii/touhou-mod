@@ -87,6 +87,13 @@ public final class CaptureZone {
 	ZoneTeam attemptTeam;
 	/** 점령 게이지 (틱 단위로 쌓임). */
 	double progressTicks;
+	/**
+	 * 이번 점령 시도에 필요한 시간 (틱, 1명 기준). 시도를 시작할 때({@link #beginAttempt}) 그때 남은 겹 수로 정하고,
+	 * 시도 중에 겹이 줄어들어도 바뀌지 않는다.
+	 */
+	double attemptRequiredTicks;
+	/** 이번 점령 시도를 시작할 때 남아 있던 상대 팀 겹 수. 진행에 맞춰 바깥 겹부터 회색으로 돌아간다. 중립이면 0. */
+	int attemptStartRings;
 	/** 점령이 취소된 플레이어: 웅크리기를 뗐다가 다시 눌러야 다시 시도할 수 있다. */
 	final Set<UUID> excluded = new HashSet<>();
 	/** 다음 겹까지 확장 진행도 (0~1). */
@@ -164,10 +171,15 @@ public final class CaptureZone {
 	/** 점령 진행률 (0~1). 시도가 없으면 0. */
 	public double captureProgress() {
 		ZoneTeam team = capturingTeam();
-		return team == null ? 0.0 : Math.min(1.0, progressTicks / requiredTicks(team));
+		return team == null || attemptRequiredTicks <= 0.0 ? 0.0 : Math.min(1.0, progressTicks / attemptRequiredTicks);
 	}
 
-	/** team이 이 점령지를 점령하는 데 필요한 시간 (틱, 1명 기준). */
+	/** 지금 시도 중인 점령에 필요한 시간 (틱, 1명 기준). 시도 시작 때 정해진 값. */
+	public double attemptRequiredTicks() {
+		return attemptRequiredTicks;
+	}
+
+	/** team이 지금 이 점령지를 점령하기 시작하면 필요한 시간 (틱, 1명 기준). 기본 점령 시간 + 남은 상대 겹당 시간. */
 	public double requiredTicks(ZoneTeam team) {
 		double seconds = baseSeconds;
 		if (owner != null && owner != team) {
@@ -190,10 +202,36 @@ public final class CaptureZone {
 		this.claimedRings = claimedRings;
 	}
 
+	/**
+	 * team의 새 점령 시도를 시작한다: 게이지 0, 필요 시간과 줄어들 겹 수를 지금 남은 겹 수로 정한다.
+	 * (지난 시도에서 이미 회색이 된 겹은 빠진 채로 계산된다.)
+	 */
+	void beginAttempt(ZoneTeam team) {
+		attemptTeam = team;
+		progressTicks = 0.0;
+		attemptRequiredTicks = requiredTicks(team);
+		attemptStartRings = owner != null && owner != team ? claimedRings : 0;
+	}
+
+	/**
+	 * 지금 게이지에서 남아 있어야 하는 상대 팀 겹 수. 시작 때 겹 수 N을 시도 시간 전체에 고르게 나눠,
+	 * 진행률이 k/N이 되는 순간 k번째 겹이 회색이 된다 (진행률 100%에 마지막 가운데 겹).
+	 */
+	int ringsLeftAtProgress() {
+		if (attemptStartRings <= 0 || attemptRequiredTicks <= 0.0) {
+			return claimedRings;
+		}
+		double progress = Math.min(1.0, progressTicks / attemptRequiredTicks);
+		int removed = (int) Math.floor(progress * attemptStartRings + 1.0E-9);
+		return Math.max(0, attemptStartRings - removed);
+	}
+
 	void clearRuntime() {
 		attempters.clear();
 		attemptTeam = null;
 		progressTicks = 0.0;
+		attemptRequiredTicks = 0.0;
+		attemptStartRings = 0;
 		ringProgress = 0.0;
 	}
 
@@ -279,8 +317,14 @@ public final class CaptureZone {
 		return ringOf(dx, dz) <= radius;
 	}
 
-	/** 기둥에서 점령 시도 가능 거리 안인지. */
+	/** 기둥 중심축에서 옆면까지 (기둥 굵기 1블록의 절반). */
+	private static final double PILLAR_HALF_WIDTH = 0.5;
+	/** 플레이어 위치(몸 가운데)에서 몸 가장자리까지 (플레이어 폭 0.6의 절반). */
+	private static final double PLAYER_HALF_WIDTH = 0.3;
+
+	/** 기둥에서 점령 시도 가능 거리 안인지 (기둥 옆면에서 몸 가장자리까지 {@link ZoneConfig#CAPTURE_RANGE} 이내). */
 	public boolean inCaptureRange(Vec3 feet) {
-		return inHeight(feet) && horizontalDistance(feet) <= ZoneConfig.CAPTURE_RANGE;
+		return inHeight(feet)
+				&& horizontalDistance(feet) <= ZoneConfig.CAPTURE_RANGE + PILLAR_HALF_WIDTH + PLAYER_HALF_WIDTH;
 	}
 }

@@ -24,6 +24,9 @@ public final class ModNetworking {
 	public static void register() {
 		PayloadTypeRegistry.clientboundPlay().register(BeamCastPayload.TYPE, BeamCastPayload.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(BladeCastPayload.TYPE, BladeCastPayload.CODEC);
+		PayloadTypeRegistry.clientboundPlay().register(BurstCastPayload.TYPE, BurstCastPayload.CODEC);
+		PayloadTypeRegistry.clientboundPlay().register(WingCastPayload.TYPE, WingCastPayload.CODEC);
+		PayloadTypeRegistry.clientboundPlay().register(ReviveGuardHoldersPayload.TYPE, ReviveGuardHoldersPayload.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(FxCancelPayload.TYPE, FxCancelPayload.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(CutscenePayload.TYPE, CutscenePayload.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(CaptureViewPayload.TYPE, CaptureViewPayload.CODEC);
@@ -31,6 +34,8 @@ public final class ModNetworking {
 		PayloadTypeRegistry.clientboundPlay().register(MatchSyncPayload.TYPE, MatchSyncPayload.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(LevelSyncPayload.TYPE, LevelSyncPayload.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(PlayerStatusPayload.TYPE, PlayerStatusPayload.CODEC);
+		PayloadTypeRegistry.clientboundPlay().register(MatchResultPayload.TYPE, MatchResultPayload.CODEC);
+		PayloadTypeRegistry.clientboundPlay().register(TeamEffectsPayload.TYPE, TeamEffectsPayload.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(SpawnAreaSyncPayload.TYPE, SpawnAreaSyncPayload.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(LandingPreviewPayload.TYPE, LandingPreviewPayload.CODEC);
 	}

@@ -25,7 +25,10 @@ public final class ZoneConfig {
 
 	// ===================== 점령 시도 =====================
 
-	/** 점령 시도 가능 거리: 기둥 중심에서 수평 거리 (블록). */
+	/**
+	 * 점령 시도 가능 거리 (블록): 기둥 옆면에서 플레이어 몸 가장자리까지의 수평 거리. 기본 점령지, 작은 점령지 모두 같다.
+	 * 시도를 시작할 때와, 시도 중 범위를 벗어나 취소되는 판정 모두 이 값을 쓴다 ({@link CaptureZone#inCaptureRange}).
+	 */
 	public static final double CAPTURE_RANGE = 2.0;
 	/** 원 안 / 점령 범위로 치는 높이: 바닥 윗면에서 발까지 이 높이 이내 (블록). */
 	public static final double PRESENCE_HEIGHT = 4.0;
@@ -144,4 +147,8 @@ public final class ZoneConfig {
 	/** 바닥 한 겹이 바뀔 때 올라오는 빛의 높이 (블록)와 수명 (틱). */
 	public static final double RING_PARTICLE_RISE = 1.4;
 	public static final int RING_PARTICLE_TICKS = 10;
+	/** 상대 팀에게 뺏기며 한 겹이 회색으로 돌아갈 때: 위에서 내려앉는 빛의 색, 시작 높이 (블록), 수명 (틱). */
+	public static final int RING_RELEASE_PARTICLE_RGB = 0x9A9A9A;
+	public static final double RING_RELEASE_PARTICLE_DROP = 1.2;
+	public static final int RING_RELEASE_PARTICLE_TICKS = 10;
 }

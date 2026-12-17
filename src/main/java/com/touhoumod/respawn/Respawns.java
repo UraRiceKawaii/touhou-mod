@@ -3,6 +3,7 @@ package com.touhoumod.respawn;
 import com.touhoumod.skill.SkillCasts;
 import com.touhoumod.effect.ModEffects;
 import com.touhoumod.level.CombatCredit;
+import com.touhoumod.match.MatchEvents;
 import com.touhoumod.skill.DashManager;
 import com.touhoumod.team.Teams;
 import com.touhoumod.team.ZoneTeam;
@@ -37,10 +38,12 @@ import java.util.UUID;
  *
  * <ul>
  *   <li>실제로는 죽지 않으므로 아이템, 경험치를 떨어뜨리지 않고 캐릭터, 스킬 아이템, 궁극기 게이지도 그대로다.</li>
- *   <li>체력 최대, 모든 효과와 불 제거, 돌진/시전(선딜, 후딜) 중인 스킬 취소.</li>
+ *   <li>체력 최대, 모든 효과와 불 제거, 돌진, 충전 중인 스킬 취소, 내부 쿨타임 초기화.</li>
  *   <li>부활 직후 {@link RespawnConfig#INVULNERABLE_SECONDS}초 무적. 평타나 스킬을 쓰면 바로 풀린다.</li>
  * </ul>
+ * 부활 보호가 있으면 부활 포인트로 가지 않고 그 자리에서 다시 일어난다 ({@link ReviveGuards}).
  * 팀이 없는 플레이어는 바닐라 그대로 죽는다.
+ * 게임이 시작되면 팀이 있는 플레이어를 모두 자기 팀 부활 포인트로 보낸다 ({@link #sendTeamsToSpawn}).
  */
 public final class Respawns {
 	/** 무적이 남은 틱. */
@@ -56,7 +59,11 @@ public final class Respawns {
 	public static void register() {
 		ServerLivingEntityEvents.ALLOW_DEATH.register((entity, source, amount) -> {
 			if (entity instanceof ServerPlayer player && shouldInstantRespawn(player)) {
-				respawn(player, source);
+				if (ReviveGuards.tryRevive(player, source)) {
+					LIVES.merge(player.getUUID(), 1, Integer::sum); // 진행 중이던 스킬 작업이 이어지지 않게
+				} else {
+					respawn(player, source);
+				}
 				return false;
 			}
 			return true;
@@ -69,7 +76,10 @@ public final class Respawns {
 			LIVES.clear();
 		});
 		ServerTickEvents.END_SERVER_TICK.register(Respawns::tick);
+		MatchEvents.STARTED.register(Respawns::sendTeamsToSpawn); // 게임 시작: 모두 자기 팀 부활 포인트로
 		SpawnZones.register();
+		ReviveGuards.register();
+		DeathCleanup.register();
 	}
 
 	private static boolean shouldInstantRespawn(ServerPlayer player) {
@@ -93,16 +103,18 @@ public final class Respawns {
 
 	private static void respawn(ServerPlayer player, DamageSource source) {
 		MinecraftServer server = player.level().getServer();
+		ReviveGuards.cancel(player);
 		announceDeath(server, player);
-		CombatCredit.onDeath(player, source); // 킬, 어시스트, 역전 보너스 경험치
+		CombatCredit.onDeath(player, source); // 킬, 어시스트, 역전 보너스 경험치 + 기여도
+		// 적에게 맞아 죽었으면 점령 시도는 "맞아서 끊김"으로 처리한다 (점령 끊기 기여도). 아래 정리에서는 그냥 빠진다.
+		if (source.getEntity() instanceof ServerPlayer attacker && Teams.enemies(player, attacker)) {
+			ZoneCapture.interruptByAttack(player, attacker);
+		}
 		LIVES.merge(player.getUUID(), 1, Integer::sum);
 
-		// 상태 초기화
-		DashManager.stop(player);
-		ZoneCapture.interrupt(player);
-		SkillCasts.cancel(player);
-		ModEffects.clearAll(player);
-		player.removeAllEffects();
+		// 상태 초기화: 텔레포트하기 전에 모든 상태 효과, 강제 이동, 스킬 진행, 속도를 먼저 정리한다
+		// (강제 이동이 남아 있으면 부활 위치를 덮어써서 죽은 자리로 되돌려 놓는다)
+		DeathCleanup.run(player);
 		player.clearFire();
 		player.stopRiding();
 		player.setHealth(player.getMaxHealth());
@@ -112,20 +124,65 @@ public final class Respawns {
 
 		// 이동
 		ZoneTeam team = Teams.get(player);
-		Target target = SpawnPoints.get(server, team)
-				.map(point -> new Target(server.getLevel(point.dimension()), point.pos(), point.yaw()))
-				.filter(t -> t.level() != null)
-				.orElseGet(() -> worldSpawn(server, player));
-		player.teleportTo(target.level(), target.pos().x, target.pos().y, target.pos().z, Set.of(),
-				target.yaw(), 0.0f, true);
-		player.setDeltaMovement(Vec3.ZERO);
-		player.needsSync = true; // 넉백 등 남은 속도를 클라이언트에서도 지운다
+		Target target = team == null ? null : spawnTarget(server, team);
+		if (target == null) {
+			target = worldSpawn(server, player);
+		}
+		moveTo(player, target);
 
 		PROTECTED.put(player.getUUID(), Ticks.fromSecondsAtLeastOne(RespawnConfig.INVULNERABLE_SECONDS));
 		player.sendOverlayMessage(Component.translatable("message.touhoumod.respawned"));
 	}
 
 	private record Target(ServerLevel level, Vec3 pos, float yaw) {
+	}
+
+	private static void moveTo(ServerPlayer player, Target target) {
+		player.teleportTo(target.level(), target.pos().x, target.pos().y, target.pos().z, Set.of(),
+				target.yaw(), 0.0f, true);
+		player.setDeltaMovement(Vec3.ZERO);
+		player.needsSync = true; // 넉백 등 남은 속도를 클라이언트에서도 지운다
+	}
+
+	/** team의 부활 포인트가 설치되어 있고 그 차원이 있는지 (게임 시작 조건). */
+	public static boolean hasSpawnPoint(MinecraftServer server, ZoneTeam team) {
+		return spawnTarget(server, team) != null;
+	}
+
+	/** team 부활 포인트의 위치와 방향 (부활할 때와 같음). 없으면 null. */
+	private static Target spawnTarget(MinecraftServer server, ZoneTeam team) {
+		return SpawnPoints.get(server, team)
+				.map(point -> new Target(server.getLevel(point.dimension()), point.pos(), point.yaw()))
+				.filter(t -> t.level() != null)
+				.orElse(null);
+	}
+
+	/**
+	 * 게임 시작: 팀이 있는 플레이어를 모두 자기 팀 부활 포인트로 보낸다 (부활할 때와 같은 위치, 바라보는 방향).
+	 * 체력은 최대로, 떨어지던 속도 등 움직임은 초기화한다. 팀이 없는 플레이어는 그 자리에 둔다.
+	 * (모든 팀의 부활 포인트가 있어야 게임이 시작된다: {@link com.touhoumod.match.Match#start})
+	 * 진행 중이던 돌진, 충전, 고정됨 등은 풀고 보낸다 (고정됨이 남아 있으면 원래 자리로 되돌려지므로).
+	 */
+	private static void sendTeamsToSpawn(MinecraftServer server) {
+		for (ServerPlayer player : server.getPlayerList().getPlayers()) {
+			ZoneTeam team = Teams.get(player);
+			if (team == null || !player.isAlive()) {
+				continue;
+			}
+			Target target = spawnTarget(server, team);
+			if (target == null) {
+				continue;
+			}
+			DashManager.stop(player);
+			ZoneCapture.interrupt(player);
+			SkillCasts.cancelCharge(player);
+			SkillCasts.interruptChannel(player);
+			ModEffects.clearAll(player);
+			player.stopRiding();
+			player.resetFallDistance();
+			player.setHealth(player.getMaxHealth());
+			moveTo(player, target);
+		}
 	}
 
 	/** 월드 기본 스폰 지점 (바닐라처럼 주변의 안전한 칸을 찾는다). */

@@ -5,24 +5,32 @@ import net.minecraft.server.level.ServerPlayer;
 /**
  * 스킬 아이템의 우클릭 효과. 서버에서만 호출된다.
  * 새 스킬은 이 인터페이스를 구현하는 클래스를 하나 만들면 된다.
- * 궁극기가 아닌 스킬의 선딜, 충전, 후딜은 {@link SkillCasts}가 처리하고, 스킬은 발동 순간({@link #use})만 구현한다.
+ * 궁극기가 아닌 스킬의 충전과 내부 쿨타임은 {@link SkillCasts}가 처리하고, 스킬은 발동 순간({@link #use})만 구현한다.
  */
 @FunctionalInterface
 public interface Skill {
 	/**
-	 * 스킬을 발동한다 (선딜이 끝난 순간, 충전 스킬은 뗀 순간).
+	 * 스킬을 발동한다 (우클릭한 순간, 충전 스킬은 뗀 순간).
 	 *
-	 * @return 실제로 발동했으면 true (후딜이 시작된다). false면 후딜 없이 끝난다.
+	 * @return 실제로 발동했으면 true (내부 쿨타임이 시작된다). false면 내부 쿨타임 없이 끝난다.
 	 */
 	boolean use(SkillContext context);
 
-	/** 지금 시작할 수 있는지 (선딜을 시작하기 전에 확인). 예: 공중 돌진은 땅에 닿기 전까지 한 번. */
+	/** 지금 시작할 수 있는지 (발동, 충전을 시작하기 전에 확인). 예: 공중 돌진은 땅에 닿기 전까지 한 번. */
 	default boolean canStart(ServerPlayer player) {
 		return true;
 	}
 
-	/** 발동한 동작이 아직 진행 중인지 (돌진 이동, 방어 자세 등). true인 동안 후딜을 세지 않는다. */
+	/** 발동한 동작이 아직 진행 중인지 (돌진 이동, 방어 자세 등). 충전 스킬은 이것이 false가 된 순간부터 내부 쿨타임을 센다. */
 	default boolean busy(ServerPlayer player) {
+		return false;
+	}
+
+	/**
+	 * true면 일반 스킬도 발동한 동작이 끝난 뒤({@link #busy}가 false가 된 순간)부터 내부 쿨타임을 센다.
+	 * (충전 스킬은 항상 그렇다.) 예: 그라운드 윙은 돌진과 날려 보내기가 모두 끝난 순간부터.
+	 */
+	default boolean cooldownAfterAction() {
 		return false;
 	}
 
@@ -32,5 +40,17 @@ public interface Skill {
 
 	/** 충전이 끝나거나(발동, 취소) 시전이 사라질 때. 미리보기를 지운다. */
 	default void endPreview(ServerPlayer player) {
+	}
+
+	// ---------- 유지형 스킬 ({@link SkillTiming#channel}) ----------
+	// 유지형 스킬은 우클릭한 순간 {@link #use}로 시작한다 (false면 시작하지 않고 내부 쿨타임도 없음).
+	// 누르고 있는 동안 매 틱 {@link #channelTick}, 떼거나 끊기면 {@link #channelEnd}가 한 번 불린다.
+
+	/** 유지 중 매 틱. age = 시작 뒤 지난 틱 (시작한 틱이 0). */
+	default void channelTick(SkillContext context, int age) {
+	}
+
+	/** 유지가 끝났을 때 (뗌, CC, 죽음, 다른 칸으로 바꿈 등). 남은 효과를 정리한다. */
+	default void channelEnd(ServerPlayer player) {
 	}
 }

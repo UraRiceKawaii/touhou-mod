@@ -1,0 +1,39 @@
+package com.touhoumod.mixin;
+
+import com.touhoumod.effect.StatusDisplay;
+import com.touhoumod.skill.SkillCasts;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Unique;
+import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+
+/**
+ * CC(행동 방해)에 걸리는 순간 유지형 스킬을 끊는다. 새로 걸릴 때와 이미 걸린 효과가 다시 걸릴 때 모두.
+ * 어떤 효과가 CC인지는 {@link StatusDisplay#isCrowdControl} (나쁜 효과는 따로 빼지 않으면 모두 CC)이라,
+ * 앞으로 만드는 CC 효과에도 자동으로 적용된다.
+ */
+@Mixin(LivingEntity.class)
+public abstract class StatusEffectHooksMixin {
+	@Inject(method = "onEffectAdded", at = @At("HEAD"))
+	private void touhoumod$interruptOnCrowdControl(MobEffectInstance instance, Entity source, CallbackInfo ci) {
+		touhoumod$check(instance);
+	}
+
+	@Inject(method = "onEffectUpdated", at = @At("HEAD"))
+	private void touhoumod$interruptOnCrowdControlRefresh(MobEffectInstance instance, boolean doRefreshAttributes,
+			Entity source, CallbackInfo ci) {
+		touhoumod$check(instance);
+	}
+
+	@Unique
+	private void touhoumod$check(MobEffectInstance instance) {
+		if ((Object) this instanceof ServerPlayer player && StatusDisplay.isCrowdControl(instance.getEffect())) {
+			SkillCasts.interruptChannel(player);
+		}
+	}
+}

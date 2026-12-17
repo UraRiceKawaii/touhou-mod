@@ -1,6 +1,7 @@
 package com.touhoumod;
 
 import com.touhoumod.character.PlayerCharacterData;
+import com.touhoumod.contribution.Contributions;
 import com.touhoumod.level.PlayerLevels;
 import com.touhoumod.command.TouhouCommand;
 import com.touhoumod.match.Match;
@@ -21,6 +22,7 @@ import com.touhoumod.skill.fx.Cutscenes;
 import com.touhoumod.skill.fx.LegacyDisplayCleanup;
 import com.touhoumod.effect.ModEffects;
 import com.touhoumod.effect.RootedEnforcer;
+import com.touhoumod.effect.TeamEffectSync;
 import net.fabricmc.api.ModInitializer;
 import net.minecraft.resources.Identifier;
 import org.slf4j.Logger;
@@ -43,6 +45,7 @@ public class TouhouMod implements ModInitializer {
 		DashManager.register();
 		SkillCasts.register();
 		RootedEnforcer.register();
+		TeamEffectSync.register();
 		SkillTasks.register();
 		LegacyDisplayCleanup.register();
 		TouhouCommand.register();
@@ -53,6 +56,7 @@ public class TouhouMod implements ModInitializer {
 		UltimateGauge.register();
 		Respawns.register();
 		PlayerLevels.register();
+		Contributions.register();
 		LOGGER.info("TouhouMod initialized");
 	}
 

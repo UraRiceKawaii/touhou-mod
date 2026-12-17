@@ -29,8 +29,9 @@ public final class MatchCommand {
 	}
 
 	private static int start(CommandContext<CommandSourceStack> ctx) {
-		if (!Match.start(ctx.getSource().getServer())) {
-			ctx.getSource().sendFailure(Component.translatable("message.touhoumod.match.already_running"));
+		java.util.List<Component> problems = Match.start(ctx.getSource().getServer());
+		if (!problems.isEmpty()) {
+			problems.forEach(ctx.getSource()::sendFailure); // 이미 게임 중, 부활 포인트가 없는 팀 등
 			return 0;
 		}
 		return 1;

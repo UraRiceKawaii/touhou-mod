@@ -1,6 +1,7 @@
 package com.touhoumod.match;
 
 import com.touhoumod.network.MatchSyncPayload;
+import com.touhoumod.respawn.Respawns;
 import com.touhoumod.team.ZoneTeam;
 import com.touhoumod.zone.CaptureZone;
 import com.touhoumod.zone.Zones;
@@ -16,14 +17,17 @@ import net.minecraft.network.protocol.game.ClientboundSetTitlesAnimationPacket;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 
+import java.util.ArrayList;
 import java.util.EnumMap;
+import java.util.List;
 import java.util.Map;
 
 /**
  * 점령전 게임 진행: 시작, 남은 시간, 끝과 승패.
  *
  * <ul>
- *   <li>시작 ({@link #start}): 모든 점령지를 중립으로 초기화하고 {@link MatchConfig#DURATION_SECONDS}초를 센다.</li>
+ *   <li>시작 ({@link #start}): 모든 팀의 부활 포인트가 있어야 시작한다. 모든 점령지를 중립으로 초기화하고,
+ *       팀이 있는 플레이어를 자기 팀 부활 포인트로 보낸 뒤 {@link MatchConfig#DURATION_SECONDS}초를 센다.</li>
  *   <li>끝: 시간이 다 되면 점령지를 더 많이 차지한 팀이 이긴다. 같으면 팀 색으로 바뀐 바닥 겹 수 합계,
  *       그것도 같으면 무승부.</li>
  *   <li>게임 중이 아닐 때는 점령 시도, 바닥 확장이 멈춘다 ({@link MatchConfig#CAPTURE_ONLY_DURING_MATCH}).</li>
@@ -62,10 +66,23 @@ public final class Match {
 		return running || !MatchConfig.CAPTURE_ONLY_DURING_MATCH;
 	}
 
-	/** 게임을 시작한다. 이미 게임 중이면 false. */
-	public static boolean start(MinecraftServer server) {
+	/**
+	 * 게임을 시작한다. 시작했으면 빈 목록, 시작하지 못했으면 그 이유(채팅에 보여 줄 문장) 목록.
+	 * 이미 게임 중이거나, 부활 포인트가 설치되지 않은 팀이 있으면 시작하지 않는다.
+	 * 시작하면 팀이 있는 플레이어는 모두 자기 팀 부활 포인트로 이동한다 ({@link Respawns}, {@link MatchEvents#STARTED}).
+	 */
+	public static List<Component> start(MinecraftServer server) {
 		if (running) {
-			return false;
+			return List.of(Component.translatable("message.touhoumod.match.already_running"));
+		}
+		List<Component> problems = new ArrayList<>();
+		for (ZoneTeam team : ZoneTeam.values()) {
+			if (!Respawns.hasSpawnPoint(server, team)) {
+				problems.add(Component.translatable("message.touhoumod.match.no_spawn_point", team.displayName()));
+			}
+		}
+		if (!problems.isEmpty()) {
+			return problems;
 		}
 		if (MatchConfig.RESET_ZONES_ON_START) {
 			Zones.resetAll(server);
@@ -79,7 +96,7 @@ public final class Match {
 		}
 		syncAll(server);
 		MatchEvents.STARTED.invoker().onStarted(server);
-		return true;
+		return List.of();
 	}
 
 	/** 게임을 강제로 멈춘다 (승패 없음). 게임 중이 아니면 false. */

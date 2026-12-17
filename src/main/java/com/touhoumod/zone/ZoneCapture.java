@@ -14,7 +14,6 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 
 import java.util.ArrayList;
@@ -28,7 +27,7 @@ import java.util.UUID;
  * 점령 시도, 점령 성공, 바닥 확장, 클라이언트 동기화. 모든 판정은 서버에서 매 틱 한다.
  *
  * <h2>점령 시도</h2>
- * 팀이 있는 플레이어가 기둥에서 수평 {@link ZoneConfig#CAPTURE_RANGE} 안에서 웅크리고 있으면 시도에 참여한다.
+ * 팀이 있는 플레이어가 기둥 옆면에서 수평 {@link ZoneConfig#CAPTURE_RANGE} 안에서 웅크리고 있으면 시도에 참여한다.
  * 우리 팀 점령지는 시도하지 않는다. 한 팀이 시도 중이면 상대 팀은 시작할 수 없다.
  * 웅크리기를 떼거나, 범위를 벗어나거나, 죽거나, 적 팀에게 맞거나, 평타/스킬을 쓰면 그 플레이어만 빠진다.
  * 맞거나 공격해서 빠진 플레이어는 웅크리기를 뗐다가 다시 눌러야 다시 참여한다.
@@ -36,6 +35,11 @@ import java.util.UUID;
  *
  * <h2>바닥 확장</h2>
  * 소유 팀 플레이어가 원 안에 있고 적 팀이 원 안에 없으면 가운데부터 한 겹씩 팀 색으로 바뀐다.
+ *
+ * <h2>바닥 축소</h2>
+ * 상대 팀 점령지를 뺏는 동안 게이지에 맞춰 바깥 겹부터 한 겹씩 회색으로 돌아간다. 시도 시작 때 남은 겹 수 N을
+ * 점령 시간 전체에 고르게 나눠, 마지막 가운데 겹이 회색이 되는 순간 점령이 성공한다 (인원 보너스로 빨라지면 같이 빨라짐).
+ * 시도가 취소돼도 회색이 된 겹은 되돌아오지 않고, 다음 시도의 점령 시간은 그때 남은 겹 수로 다시 계산한다.
  */
 public final class ZoneCapture {
 	/** 게이지 상태를 다시 보내야 하는 차원. */
@@ -49,9 +53,9 @@ public final class ZoneCapture {
 
 		// 적 팀에게 데미지를 받으면 점령 시도에서 빠진다.
 		ServerLivingEntityEvents.AFTER_DAMAGE.register((entity, source, baseDamage, taken, blocked) -> {
-			if (entity instanceof ServerPlayer victim && source.getEntity() instanceof Player attacker
+			if (entity instanceof ServerPlayer victim && source.getEntity() instanceof ServerPlayer attacker
 					&& Teams.enemies(victim, attacker)) {
-				interrupt(victim);
+				interruptByAttack(victim, attacker);
 			}
 		});
 
@@ -66,12 +70,27 @@ public final class ZoneCapture {
 	 * 웅크리기를 뗐다가 다시 눌러야 다시 참여할 수 있다. 시도 중이 아니면 아무 일도 없다.
 	 */
 	public static void interrupt(ServerPlayer player) {
+		interrupt(player, null);
+	}
+
+	/**
+	 * 적 attacker에게 맞아서(죽어서 포함) 점령 시도에서 뺀다. 실제로 시도 중이었으면
+	 * {@link ZoneEvents#ATTEMPT_BROKEN}을 알린다 (점령 끊기 기여도).
+	 */
+	public static void interruptByAttack(ServerPlayer victim, ServerPlayer attacker) {
+		interrupt(victim, attacker);
+	}
+
+	private static void interrupt(ServerPlayer player, ServerPlayer attacker) {
 		UUID uuid = player.getUUID();
 		for (CaptureZone zone : Zones.in(player.level())) {
 			if (zone.attempters.remove(uuid)) {
 				zone.excluded.add(uuid);
 				cancelFeedback(player);
 				markDirty(player.level());
+				if (attacker != null) {
+					ZoneEvents.ATTEMPT_BROKEN.invoker().onAttemptBroken(player.level(), zone, player, attacker);
+				}
 			}
 		}
 	}
@@ -159,8 +178,7 @@ public final class ZoneCapture {
 			}
 			ZoneTeam team = Teams.get(player);
 			if (zone.attemptTeam == null) {
-				zone.attemptTeam = team;
-				zone.progressTicks = 0.0;
+				zone.beginAttempt(team); // 점령 시간은 지금 남은 겹 수로 다시 계산
 			}
 			if (team == zone.attemptTeam) {
 				zone.attempters.add(uuid);
@@ -182,7 +200,8 @@ public final class ZoneCapture {
 
 		int count = zone.attempters.size();
 		zone.progressTicks += ZoneConfig.crowdSpeed(count);
-		double required = zone.requiredTicks(zone.attemptTeam);
+		double required = zone.attemptRequiredTicks();
+		shrinkRings(level, zone);
 		if (zone.progressTicks >= required) {
 			capture(level, zone, zone.attemptTeam);
 			return;
@@ -194,6 +213,38 @@ public final class ZoneCapture {
 			if (level.getPlayerByUUID(uuid) instanceof ServerPlayer player) {
 				player.sendOverlayMessage(bar);
 			}
+		}
+	}
+
+	/**
+	 * 상대 팀 점령지를 뺏는 중: 게이지에 맞춰 바깥 겹부터 한 겹씩 회색으로 되돌린다.
+	 * 시도가 취소돼 게이지가 0이 되어도 이미 회색이 된 겹은 그대로 남는다.
+	 */
+	private static void shrinkRings(ServerLevel level, CaptureZone zone) {
+		ZoneTeam owner = zone.owner();
+		if (owner == null || owner == zone.attemptTeam) {
+			return;
+		}
+		int target = zone.ringsLeftAtProgress();
+		int released = 0;
+		while (zone.claimedRings() > target) {
+			int ring = zone.claimedRings() - 1;
+			Zones.paintFloor(level, zone.ringCells(ring), ZoneConfig.NEUTRAL_BLOCK);
+			zone.setClaimedRings(ring);
+			ZoneFx.ringReleased(level, zone, ring);
+			released++;
+		}
+		if (released > 0) {
+			Zones.data(level.getServer()).setDirty();
+			markDirty(level);
+			List<ServerPlayer> attackers = new ArrayList<>();
+			for (UUID uuid : zone.attempters) {
+				if (level.getPlayerByUUID(uuid) instanceof ServerPlayer player) {
+					attackers.add(player);
+				}
+			}
+			ZoneEvents.RINGS_RELEASED.invoker().onRingsReleased(level, zone, owner, zone.attemptTeam, released,
+					List.copyOf(attackers));
 		}
 	}
 
@@ -239,6 +290,10 @@ public final class ZoneCapture {
 		if (owner == null || zone.claimedRings() >= zone.ringCount()) {
 			return;
 		}
+		ZoneTeam capturing = zone.capturingTeam();
+		if (capturing != null && capturing != owner) {
+			return; // 상대 팀이 뺏는 중(겹이 줄어드는 중)에는 퍼지지 않는다
+		}
 		int allies = 0;
 		for (ServerPlayer player : level.players()) {
 			ZoneTeam team = Teams.get(player);
@@ -282,7 +337,7 @@ public final class ZoneCapture {
 			ZoneTeam capturing = zone.capturingTeam();
 			float rate = 0f;
 			if (capturing != null) {
-				rate = (float) (ZoneConfig.crowdSpeed(zone.attempters.size()) / zone.requiredTicks(capturing));
+				rate = (float) (ZoneConfig.crowdSpeed(zone.attempters.size()) / zone.attemptRequiredTicks());
 			}
 			entries.add(new ZoneSyncPayload.Entry(zone.id(), zone.center(), zone.name(), ZoneTeam.toByte(zone.owner()),
 					ZoneTeam.toByte(capturing), (float) zone.captureProgress(), rate, (byte) zone.claimedRings(),

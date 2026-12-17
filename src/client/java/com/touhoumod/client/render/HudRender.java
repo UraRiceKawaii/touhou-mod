@@ -2,12 +2,15 @@ package com.touhoumod.client.render;
 
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
-import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 
@@ -26,7 +29,7 @@ public final class HudRender {
 	/** 매 프레임 화면에 painter로 그린다. */
 	public static void register(Identifier id, Consumer<HudCanvas> painter) {
 		HudElementRegistry.attachElementBefore(VanillaHudElements.BOSS_BAR, id,
-				(graphics, delta) -> painter.accept(new Canvas(graphics, delta)));
+				(graphics, delta) -> painter.accept(new Canvas(graphics, delta.getGameTimeDeltaPartialTick(false))));
 	}
 
 	/**
@@ -35,7 +38,7 @@ public final class HudRender {
 	 */
 	public static void replacePlayerList(Consumer<HudCanvas> painter) {
 		HudElementRegistry.replaceElement(VanillaHudElements.PLAYER_LIST,
-				original -> (graphics, delta) -> painter.accept(new Canvas(graphics, delta)));
+				original -> (graphics, delta) -> painter.accept(new Canvas(graphics, delta.getGameTimeDeltaPartialTick(false))));
 	}
 
 	/** hidden이 참인 동안 바닐라 조준점을 그리지 않는다 (카메라 연출 중 등). */
@@ -47,7 +50,8 @@ public final class HudRender {
 		});
 	}
 
-	private record Canvas(GuiGraphicsExtractor graphics, DeltaTracker delta) implements HudCanvas {
+	/** 화면 그리기 API를 {@link HudCanvas}로 감싼 것. 결과 화면 등 {@link CanvasScreen}에서도 쓴다. */
+	record Canvas(GuiGraphicsExtractor graphics, float partialTick) implements HudCanvas {
 		private static Font font() {
 			return Minecraft.getInstance().font;
 		}
@@ -63,8 +67,30 @@ public final class HudRender {
 		}
 
 		@Override
-		public float partialTick() {
-			return delta.getGameTimeDeltaPartialTick(false);
+		public void sprite(Identifier sprite, int x, int y, int width, int height) {
+			graphics.blitSprite(RenderPipelines.GUI_TEXTURED, sprite, x, y, width, height);
+		}
+
+		@Override
+		public Cursor cursor() {
+			Minecraft mc = Minecraft.getInstance();
+			if (mc.mouseHandler.isMouseGrabbed()) {
+				return null;
+			}
+			return new Cursor((int) mc.mouseHandler.getScaledXPos(mc.getWindow()),
+					(int) mc.mouseHandler.getScaledYPos(mc.getWindow()));
+		}
+
+		@Override
+		public void tooltip(List<TextLine> lines, int x, int y) {
+			if (lines.isEmpty()) {
+				return;
+			}
+			List<Component> components = new ArrayList<>(lines.size());
+			for (TextLine line : lines) {
+				components.add(Component.literal(line.text()).withColor(line.rgb() & 0xFFFFFF));
+			}
+			graphics.setComponentTooltipForNextFrame(font(), components, x, y);
 		}
 
 		@Override

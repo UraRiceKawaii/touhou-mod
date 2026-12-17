@@ -1,23 +1,36 @@
 package com.touhoumod.mixin;
 
 import com.touhoumod.effect.ModEffects;
+import com.touhoumod.skill.GuardSkill;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.LivingEntity;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.ModifyVariable;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
-/** 피해 상한(GUARD) 효과: 받는 데미지를 방어구 계산 전에 상한값으로 줄이고, 막는 소리를 낸다. */
+/**
+ * 피해 상한(GUARD) 효과: 받는 데미지를 방어구 계산 전에 상한값으로 줄인다.
+ * 방어 자세 중인 플레이어가 공격을 받는 순간 가드 성공음과 반격을 처리하게 알린다 ({@link GuardSkill#onGuardedHit}).
+ */
 @Mixin(LivingEntity.class)
 public abstract class GuardDamageMixin {
+	@Inject(method = "hurtServer", at = @At("HEAD"))
+	private void touhoumod$guardCounter(ServerLevel level, DamageSource source, float amount,
+			CallbackInfoReturnable<Boolean> cir) {
+		if ((Object) this instanceof ServerPlayer player && player.hasEffect(ModEffects.GUARD)) {
+			GuardSkill.onGuardedHit(player, source);
+		}
+	}
+
 	@ModifyVariable(method = "hurtServer", at = @At("HEAD"), argsOnly = true)
 	private float touhoumod$capDamage(float amount) {
 		LivingEntity self = (LivingEntity) (Object) this;
 		if (amount > ModEffects.GUARD_DAMAGE_CAP && self.hasEffect(ModEffects.GUARD)) {
-			if (self.level() instanceof ServerLevel serverLevel) {
-				ModEffects.GUARD_BLOCK_SOUND.play(serverLevel, self.position());
-			}
-			return ModEffects.GUARD_DAMAGE_CAP;
+			return ModEffects.GUARD_DAMAGE_CAP; // 막는 소리(가드 성공음)는 GuardSkill.onGuardedHit에서 낸다
 		}
 		return amount;
 	}

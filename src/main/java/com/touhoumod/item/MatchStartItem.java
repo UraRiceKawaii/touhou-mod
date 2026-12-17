@@ -18,9 +18,11 @@ public class MatchStartItem extends Item {
 
 	@Override
 	public InteractionResult use(Level level, Player player, InteractionHand hand) {
-		if (player instanceof ServerPlayer serverPlayer && !Match.start(serverPlayer.level().getServer())) {
-			serverPlayer.sendSystemMessage(
-					Component.translatable("message.touhoumod.match.already_running").withStyle(ChatFormatting.RED));
+		if (player instanceof ServerPlayer serverPlayer) {
+			// 시작하지 못하면 이유(이미 게임 중, 부활 포인트가 없는 팀 등)를 채팅으로 알린다
+			for (Component problem : Match.start(serverPlayer.level().getServer())) {
+				serverPlayer.sendSystemMessage(problem.copy().withStyle(ChatFormatting.RED));
+			}
 		}
 		return InteractionResult.SUCCESS;
 	}

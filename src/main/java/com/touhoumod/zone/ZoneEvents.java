@@ -33,6 +33,25 @@ public final class ZoneEvents {
 				}
 			});
 
+	/**
+	 * 상대 팀 점령지를 뺏는 중 바닥 겹이 회색으로 돌아감. owner = 겹을 잃은 소유 팀, team = 뺏는 팀,
+	 * rings = 이번에 줄어든 겹 수, attackers = 그때 점령을 시도 중이던 (접속 중인) 플레이어.
+	 */
+	public static final Event<RingsReleased> RINGS_RELEASED = EventFactory.createArrayBacked(RingsReleased.class,
+			listeners -> (level, zone, owner, team, rings, attackers) -> {
+				for (RingsReleased listener : listeners) {
+					listener.onRingsReleased(level, zone, owner, team, rings, attackers);
+				}
+			});
+
+	/** 점령을 시도 중이던 victim이 적 attacker에게 맞아서(죽어서 포함) 시도에서 빠짐. */
+	public static final Event<AttemptBroken> ATTEMPT_BROKEN = EventFactory.createArrayBacked(AttemptBroken.class,
+			listeners -> (level, zone, victim, attacker) -> {
+				for (AttemptBroken listener : listeners) {
+					listener.onAttemptBroken(level, zone, victim, attacker);
+				}
+			});
+
 	@FunctionalInterface
 	public interface Captured {
 		void onCaptured(ServerLevel level, CaptureZone zone, ZoneTeam previous, ZoneTeam team,
@@ -42,5 +61,16 @@ public final class ZoneEvents {
 	@FunctionalInterface
 	public interface RingClaimed {
 		void onRingClaimed(ServerLevel level, CaptureZone zone, ZoneTeam team, int claimedRings);
+	}
+
+	@FunctionalInterface
+	public interface RingsReleased {
+		void onRingsReleased(ServerLevel level, CaptureZone zone, ZoneTeam owner, ZoneTeam team, int rings,
+				List<ServerPlayer> attackers);
+	}
+
+	@FunctionalInterface
+	public interface AttemptBroken {
+		void onAttemptBroken(ServerLevel level, CaptureZone zone, ServerPlayer victim, ServerPlayer attacker);
 	}
 }
