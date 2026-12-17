@@ -1,6 +1,7 @@
 package com.touhoumod.skill;
 
 import com.touhoumod.effect.ModEffects;
+import com.touhoumod.effect.MotionGuard;
 import com.touhoumod.effect.Stuns;
 import com.touhoumod.respawn.Respawns;
 import com.touhoumod.skill.fx.FxShapes;
@@ -194,13 +195,14 @@ public class GroundWingSkill implements Skill {
 		Carried(LivingEntity entity, double lateral) {
 			this.entity = entity;
 			this.lateral = lateral;
-			this.life = Respawns.life(entity.getUUID());
+			this.life = MotionGuard.life(entity);
 			this.position = entity.position();
 		}
 
 		boolean valid(ServerLevel level) {
-			return entity.isAlive() && entity.level() == level && !entity.isRemoved()
-					&& !(entity instanceof ServerPlayer p && (p.isSpectator() || Respawns.life(p.getUUID()) != life));
+			// 죽었거나 그 사이 부활했으면 더 옮기지 않는다 (공통 검사 MotionGuard)
+			return MotionGuard.stillSameLife(entity, life) && entity.level() == level
+					&& !(entity instanceof ServerPlayer p && p.isSpectator());
 		}
 	}
 
@@ -375,7 +377,6 @@ public class GroundWingSkill implements Skill {
 					continue; // 한 번의 돌진에서 대상마다 한 번만
 				}
 				Vec3 at = target.position().add(0.0, target.getBbHeight() * 0.5, 0.0);
-				int lifeBefore = Respawns.life(target.getUUID());
 				SkillTargets.hurt(context, target, damage);
 				burst(effects.impact(), at, 0.45);
 				FxShapes.point(level, effects.impactFlash(), at);
@@ -384,8 +385,8 @@ public class GroundWingSkill implements Skill {
 					return; // 이 타격 때문에 시전자가 죽었다 (반격 등): 시전은 이미 정리됨
 				}
 				// 이 타격으로 죽었으면 붙잡지 않는다. 즉시 부활하는 플레이어는 이미 부활 포인트로 옮겨져 살아 있으므로
-				// isAlive만으로는 알 수 없다: 부활 횟수가 바뀌었는지도 본다.
-				if (!target.isAlive() || Respawns.life(target.getUUID()) != lifeBefore) {
+				// isAlive만으로는 알 수 없다: 이번 틱에 부활했는지도 본다 (공통 검사 MotionGuard)
+				if (!MotionGuard.canAffect(target)) {
 					continue;
 				}
 				double half = motion.hitWidth() * 0.5;

@@ -61,4 +61,12 @@ public interface Skill {
 	default boolean consumesUltimateOnUse() {
 		return true;
 	}
+
+	/**
+	 * 궁극기: 이번 우클릭이 이미 시작한 궁극기의 이어지는 사용인지 (두 번 눌러 쓰는 궁극기의 두 번째 누름 등).
+	 * true면 궁극기 이름을 다시 띄우지 않는다 ({@link com.touhoumod.skill.fx.UltimateTitles}). use보다 먼저 불린다.
+	 */
+	default boolean isFollowUpUse(ServerPlayer player) {
+		return false;
+	}
 }

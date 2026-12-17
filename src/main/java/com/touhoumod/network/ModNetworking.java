@@ -34,6 +34,7 @@ public final class ModNetworking {
 		PayloadTypeRegistry.serverboundPlay().register(ViewfinderFitPayload.TYPE, ViewfinderFitPayload.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(FxCancelPayload.TYPE, FxCancelPayload.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(CutscenePayload.TYPE, CutscenePayload.CODEC);
+		PayloadTypeRegistry.clientboundPlay().register(UltimateTitlePayload.TYPE, UltimateTitlePayload.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(CaptureViewPayload.TYPE, CaptureViewPayload.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(ZoneSyncPayload.TYPE, ZoneSyncPayload.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(MatchSyncPayload.TYPE, MatchSyncPayload.CODEC);

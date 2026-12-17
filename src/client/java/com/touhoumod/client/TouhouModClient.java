@@ -3,6 +3,7 @@ package com.touhoumod.client;
 import com.touhoumod.client.cutscene.CameraControl;
 import com.touhoumod.client.cutscene.CaptureViewHud;
 import com.touhoumod.client.cutscene.CutsceneHud;
+import com.touhoumod.client.cutscene.UltimateTitleHud;
 import com.touhoumod.client.fx.ClientFx;
 import com.touhoumod.client.fx.DazedStars;
 import com.touhoumod.client.fx.ReviveGuardIcons;
@@ -48,6 +49,7 @@ public class TouhouModClient implements ClientModInitializer {
 		ZoneWaypointHud.register();
 		CameraControl.register();
 		CaptureViewHud.register();
+		UltimateTitleHud.register(); // 궁극기 이름 (컷신이 없을 때)
 		CutsceneHud.register(); // 다른 HUD 위에 그려지도록 마지막에 등록
 	}
 }

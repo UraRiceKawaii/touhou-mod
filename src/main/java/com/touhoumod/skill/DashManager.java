@@ -1,6 +1,8 @@
 package com.touhoumod.skill;
 
 import com.touhoumod.effect.ModEffects;
+import com.touhoumod.effect.MotionGuard;
+import com.touhoumod.respawn.DeathCleanup;
 import com.touhoumod.respawn.SpawnZones;
 import com.touhoumod.skill.fx.FxShapes;
 import com.touhoumod.skill.fx.ParticleFx;
@@ -73,18 +75,27 @@ public final class DashManager {
 		double remaining;
 		/** 궁극기 범위 안에서 시작한 돌진인지 ({@link UltimateFx}). */
 		final boolean ultimate = UltimateFx.active();
+		/** 돌진을 시작한 생명 ({@link MotionGuard#life}). 그 사이 죽어 부활했으면 더 옮기지 않는다. */
+		final int life;
 
-		DashState(ServerLevel level, Request request, Vec3 start) {
-			this.level = level;
+		DashState(ServerPlayer player, Request request, Vec3 start) {
+			this.level = player.level();
 			this.request = request;
 			this.position = start;
 			this.remaining = request.distance();
+			this.life = MotionGuard.life(player);
 		}
 	}
 
 	public static void register() {
 		ServerTickEvents.END_SERVER_TICK.register(DashManager::tick);
 		ServerPlayerEvents.LEAVE.register(DashManager::stop);
+		// 죽으면 (부활 텔레포트 전에) 돌진을 끝낸다
+		DeathCleanup.EVENT.register(entity -> {
+			if (entity instanceof ServerPlayer player) {
+				stop(player);
+			}
+		});
 		ServerPlayerEvents.AFTER_RESPAWN.register((oldPlayer, newPlayer, alive) -> {
 			ACTIVE.remove(oldPlayer.getUUID());
 			AIR_DASHED.remove(oldPlayer.getUUID());
@@ -117,7 +128,7 @@ public final class DashManager {
 		if (!player.onGround()) {
 			AIR_DASHED.add(player.getUUID());
 		}
-		ACTIVE.put(player.getUUID(), new DashState(player.level(), request, player.position()));
+		ACTIVE.put(player.getUUID(), new DashState(player, request, player.position()));
 		player.setNoGravity(true);
 		player.resetFallDistance();
 		return true;
@@ -161,7 +172,8 @@ public final class DashManager {
 			Request request = state.request;
 			ServerPlayer player = server.getPlayerList().getPlayer(entry.getKey());
 
-			if (player == null || !player.isAlive() || player.level() != state.level || player.isPassenger()
+			// 죽었거나 돌진 중에 부활했으면 아무 데도 옮기지 않고 끝낸다 (공통 검사 MotionGuard)
+			if (player == null || !MotionGuard.stillSameLife(player, state.life) || player.level() != state.level || player.isPassenger()
 					|| player.hasEffect(ModEffects.ROOTED)) {
 				if (player != null) {
 					player.setNoGravity(false);

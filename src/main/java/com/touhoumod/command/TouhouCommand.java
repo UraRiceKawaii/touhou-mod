@@ -63,13 +63,15 @@ public final class TouhouCommand {
 			new HelpEntry("/touhou settings xplog on|off", "help.touhoumod.settings_xplog", true),
 			new HelpEntry("/touhou settings cutscene on|off", "help.touhoumod.settings_cutscene", false),
 			new HelpEntry("/touhou clearmobs", "help.touhoumod.clearmobs", true),
-			new HelpEntry("/touhou lock on|off", "help.touhoumod.lock", true));
+			new HelpEntry("/touhou lock on|off", "help.touhoumod.lock", true),
+			new HelpEntry("/touhou cctest <CC>|all", "help.touhoumod.cctest", true));
 
 	private TouhouCommand() {
 	}
 
 	public static void register() {
 		CommandRegistrationCallback.EVENT.register((dispatcher, context, selection) -> register(dispatcher));
+		CcTestCommand.registerTicker();
 	}
 
 	private static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
@@ -82,6 +84,7 @@ public final class TouhouCommand {
 				.then(SpawnCommand.node())
 				.then(SettingsCommand.node())
 				.then(MapCommand.node())
+				.then(CcTestCommand.node())
 				.then(Commands.literal("clearmobs")
 						.requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
 						.executes(TouhouCommand::clearMobs))

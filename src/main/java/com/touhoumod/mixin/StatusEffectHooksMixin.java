@@ -1,5 +1,7 @@
 package com.touhoumod.mixin;
 
+import com.touhoumod.TouhouMod;
+import com.touhoumod.effect.MotionGuard;
 import com.touhoumod.effect.StatusDisplay;
 import com.touhoumod.effect.StatusMarkers;
 import com.touhoumod.skill.PanoramaShotSkill;
@@ -13,15 +15,42 @@ import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 /**
  * CC(행동 방해)에 걸리는 순간 유지형 스킬을 끊는다. 새로 걸릴 때와 이미 걸린 효과가 다시 걸릴 때 모두.
  * 어떤 효과가 CC인지는 {@link StatusDisplay#isCrowdControl} (나쁜 효과는 따로 빼지 않으면 모두 CC)이라,
  * 앞으로 만드는 CC 효과에도 자동으로 적용된다. 카메라 모드(풀 파노라마 샷)도 CC에 걸리면 취소된다.
+ * 죽었거나 이번 틱에 부활한 대상에게는 모드 상태 효과({@code touhoumod:*})가 걸리지 않는다 ({@link MotionGuard}):
+ * 죽인 공격 뒤에 이어서 거는 CC가 부활한 플레이어에게 걸리지 않게. 앞으로 만드는 모드 효과에도 자동으로 적용된다.
  * 머리 위 표시가 있는 효과(부활 보호, 기절)는 누가 가졌는지 {@link StatusMarkers}에 알린다.
  */
 @Mixin(LivingEntity.class)
 public abstract class StatusEffectHooksMixin {
+	@Inject(method = "addEffect(Lnet/minecraft/world/effect/MobEffectInstance;Lnet/minecraft/world/entity/Entity;)Z",
+			at = @At("HEAD"), cancellable = true)
+	private void touhoumod$skipDeadOrRevived(MobEffectInstance instance, Entity source, CallbackInfoReturnable<Boolean> cir) {
+		if (touhoumod$blocked(instance)) {
+			cir.setReturnValue(false);
+		}
+	}
+
+	@Inject(method = "forceAddEffect", at = @At("HEAD"), cancellable = true)
+	private void touhoumod$skipDeadOrRevivedForced(MobEffectInstance instance, Entity source, CallbackInfo ci) {
+		if (touhoumod$blocked(instance)) {
+			ci.cancel();
+		}
+	}
+
+	/** 서버에서, 모드 상태 효과를 죽었거나 이번 틱에 부활한 대상에게 걸려는 것인지. */
+	@Unique
+	private boolean touhoumod$blocked(MobEffectInstance instance) {
+		LivingEntity self = (LivingEntity) (Object) this;
+		return !self.level().isClientSide() && instance.getEffect().unwrapKey()
+				.map(key -> TouhouMod.MOD_ID.equals(key.identifier().getNamespace())).orElse(false)
+				&& !MotionGuard.canAffect(self);
+	}
+
 	@Inject(method = "onEffectAdded", at = @At("HEAD"))
 	private void touhoumod$interruptOnCrowdControl(MobEffectInstance instance, Entity source, CallbackInfo ci) {
 		touhoumod$check(instance);

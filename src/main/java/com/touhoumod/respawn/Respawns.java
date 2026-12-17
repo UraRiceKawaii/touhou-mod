@@ -50,6 +50,8 @@ public final class Respawns {
 	private static final Map<UUID, Integer> PROTECTED = new HashMap<>();
 	/** 부활할 때마다 1씩 늘어난다. 시전 중인 스킬이 부활 후에도 이어지지 않게 비교하는 데 쓴다. */
 	private static final Map<UUID, Integer> LIVES = new HashMap<>();
+	/** 마지막으로 부활(즉시 부활, 부활 보호로 일어남)한 서버 틱. 그 틱 동안은 상태 효과, 강제 이동, 위치 고정이 걸리지 않는다. */
+	private static final Map<UUID, Integer> REVIVED_AT = new HashMap<>();
 
 	private static int age;
 
@@ -61,6 +63,7 @@ public final class Respawns {
 			if (entity instanceof ServerPlayer player && shouldInstantRespawn(player)) {
 				if (ReviveGuards.tryRevive(player, source)) {
 					LIVES.merge(player.getUUID(), 1, Integer::sum); // 진행 중이던 스킬 작업이 이어지지 않게
+					markRevived(player);
 				} else {
 					respawn(player, source);
 				}
@@ -70,10 +73,14 @@ public final class Respawns {
 		});
 		ServerLivingEntityEvents.ALLOW_DAMAGE.register((entity, source, amount) ->
 				!isProtected(entity) || source.is(DamageTypeTags.BYPASSES_INVULNERABILITY));
-		ServerPlayerEvents.LEAVE.register(player -> PROTECTED.remove(player.getUUID()));
+		ServerPlayerEvents.LEAVE.register(player -> {
+			PROTECTED.remove(player.getUUID());
+			REVIVED_AT.remove(player.getUUID());
+		});
 		ServerLifecycleEvents.SERVER_STOPPING.register(server -> {
 			PROTECTED.clear();
 			LIVES.clear();
+			REVIVED_AT.clear();
 		});
 		ServerTickEvents.END_SERVER_TICK.register(Respawns::tick);
 		MatchEvents.STARTED.register(Respawns::sendTeamsToSpawn); // 게임 시작: 모두 자기 팀 부활 포인트로
@@ -96,6 +103,22 @@ public final class Respawns {
 		PROTECTED.remove(player.getUUID());
 	}
 
+	/**
+	 * entity가 이번 서버 틱에 부활했는지 (즉시 부활 또는 부활 보호). 죽인 공격이 끝난 뒤 이어서 거는 상태 효과나
+	 * 강제 이동이 부활한 플레이어에게 걸리지 않게 {@link com.touhoumod.effect.MotionGuard}가 쓴다.
+	 */
+	public static boolean justRevived(Entity entity) {
+		if (!(entity instanceof ServerPlayer player)) {
+			return false;
+		}
+		Integer tick = REVIVED_AT.get(player.getUUID());
+		return tick != null && tick == player.level().getServer().getTickCount();
+	}
+
+	private static void markRevived(ServerPlayer player) {
+		REVIVED_AT.put(player.getUUID(), player.level().getServer().getTickCount());
+	}
+
 	/** 지금까지 부활한 횟수. 스킬 작업이 시작할 때 기억해 두고, 바뀌면 사용자가 그 사이 부활한 것. */
 	public static int life(UUID playerId) {
 		return LIVES.getOrDefault(playerId, 0);
@@ -111,6 +134,7 @@ public final class Respawns {
 			ZoneCapture.interruptByAttack(player, attacker);
 		}
 		LIVES.merge(player.getUUID(), 1, Integer::sum);
+		markRevived(player); // 이번 틱 동안 상태 효과, 강제 이동, 위치 고정이 걸리지 않게
 
 		// 상태 초기화: 텔레포트하기 전에 모든 상태 효과, 강제 이동, 스킬 진행, 속도를 먼저 정리한다
 		// (강제 이동이 남아 있으면 부활 위치를 덮어써서 죽은 자리로 되돌려 놓는다)
@@ -142,6 +166,17 @@ public final class Respawns {
 				target.yaw(), 0.0f, true);
 		player.setDeltaMovement(Vec3.ZERO);
 		player.needsSync = true; // 넉백 등 남은 속도를 클라이언트에서도 지운다
+	}
+
+	/** player가 지금 죽으면 부활할 위치 (팀 부활 포인트, 없으면 월드 기본 스폰). 팀이 없으면 null. CC 사망 테스트용. */
+	public static Vec3 respawnPosition(ServerPlayer player) {
+		ZoneTeam team = Teams.get(player);
+		if (team == null) {
+			return null;
+		}
+		MinecraftServer server = player.level().getServer();
+		Target target = spawnTarget(server, team);
+		return (target != null ? target : worldSpawn(server, player)).pos();
 	}
 
 	/** team의 부활 포인트가 설치되어 있고 그 차원이 있는지 (게임 시작 조건). */

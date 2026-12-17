@@ -25,7 +25,14 @@ import net.minecraft.world.phys.Vec3;
  * 그라운드 윙 같은 강제 이동(시전 중이면 중단, 끌려가거나 날아가는 중이면 그 목록에서 빠짐), 점령 시도,
  * 중력 끄기, 움직이던 속도.
  *
- * <p>새 상태 효과나 강제 이동을 만들면 {@link #EVENT}에 정리 동작을 등록하면 된다 (또는 {@link #run}에 한 줄 추가).
+ * <p>새 상태 효과나 강제 이동을 만들 때의 규칙은 {@link com.touhoumod.effect.MotionGuard}에 있다:
+ * <ul>
+ *   <li>모드 상태 효과({@code touhoumod:*})는 여기서 모두 지워지고, 죽었거나 이번 틱에 부활한 대상에게는 다시 걸리지 않는다
+ *       (StatusEffectHooksMixin). 새 효과는 따로 할 일이 없다.</li>
+ *   <li>위치 고정이나 강제 이동 목록을 들고 있는 코드는 {@link #EVENT}에 정리 동작을 등록하고,
+ *       위치를 옮기기 전마다 {@code MotionGuard.stillSameLife}를 확인한다.</li>
+ * </ul>
+ * 확인: {@code /touhou cctest <CC>|all} (CC에 걸린 채 죽어서 부활 포인트로 가는지).
  */
 public final class DeathCleanup {
 	@FunctionalInterface

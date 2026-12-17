@@ -1,5 +1,6 @@
 package com.touhoumod.effect;
 
+import com.touhoumod.respawn.DeathCleanup;
 import net.fabricmc.fabric.api.entity.event.v1.ServerPlayerEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
@@ -27,6 +28,7 @@ import java.util.UUID;
  *   <li>수평 위치: 고정 시작 위치에서 벗어날 수 없음</li>
  *   <li>높이: 떨어지는 것(아래로)은 허용, 위로 올라가는 것은 불가</li>
  *   <li>시선: 고정 시작 시점의 방향으로 유지</li>
+ *   <li>고정 중에 죽으면 고정을 버린다 ({@link MotionGuard}, {@link DeathCleanup}): 부활 위치를 덮어쓰지 않는다.</li>
  * </ul>
  */
 public final class RootedEnforcer {
@@ -35,9 +37,9 @@ public final class RootedEnforcer {
 	/** 이만큼(도) 넘게 돌아가면 되돌린다. */
 	private static final float ROTATION_TOLERANCE = 0.5f;
 
-	private record Anchor(ServerLevel level, double x, double y, double z, float yRot, float xRot) {
+	private record Anchor(ServerLevel level, double x, double y, double z, float yRot, float xRot, int life) {
 		Anchor withY(double newY) {
-			return new Anchor(level, x, newY, z, yRot, xRot);
+			return new Anchor(level, x, newY, z, yRot, xRot, life);
 		}
 	}
 
@@ -51,13 +53,18 @@ public final class RootedEnforcer {
 		ServerPlayerEvents.LEAVE.register(player -> ANCHORS.remove(player.getUUID()));
 		ServerPlayerEvents.AFTER_RESPAWN.register((oldPlayer, newPlayer, alive) -> ANCHORS.remove(oldPlayer.getUUID()));
 		ServerLifecycleEvents.SERVER_STOPPING.register(server -> ANCHORS.clear());
+		// 죽으면 (부활 텔레포트 전에) 고정 위치를 버린다: 부활 지점에서 죽은 자리로 되돌리지 않게
+		DeathCleanup.EVENT.register(entity -> ANCHORS.remove(entity.getUUID()));
 	}
 
 	private static void tick(MinecraftServer server) {
 		for (ServerPlayer player : server.getPlayerList().getPlayers()) {
 			UUID id = player.getUUID();
+			Anchor existing = ANCHORS.get(id);
 			if (!player.isAlive() || player.isSpectator() || player.isPassenger()
-					|| !player.hasEffect(ModEffects.ROOTED)) {
+					|| !player.hasEffect(ModEffects.ROOTED)
+					|| (existing != null && !MotionGuard.stillSameLife(player, existing.life()))) {
+				// 효과가 끝났거나, 고정 중에 죽어서 부활했으면 아무 데도 옮기지 않고 고정을 버린다
 				ANCHORS.remove(id);
 				continue;
 			}
@@ -66,7 +73,7 @@ public final class RootedEnforcer {
 			if (anchor == null || anchor.level() != player.level()) {
 				// 고정이 막 시작됨: 서버가 알고 있는 지금 위치와 시선을 기준으로 삼는다.
 				ANCHORS.put(id, new Anchor(player.level(), player.getX(), player.getY(), player.getZ(),
-						player.getYRot(), player.getXRot()));
+						player.getYRot(), player.getXRot(), MotionGuard.life(player)));
 				continue;
 			}
 

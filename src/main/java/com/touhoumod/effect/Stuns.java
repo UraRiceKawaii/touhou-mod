@@ -19,6 +19,9 @@ public final class Stuns {
 
 	/** 풀 때까지({@link #release}) 행동 불가를 건다. */
 	public static void apply(LivingEntity target) {
+		if (!MotionGuard.canAffect(target)) {
+			return; // 죽었거나 방금 부활한 대상에게는 걸지 않는다 (그 공격으로 죽어 부활 지점에 있는 플레이어 등)
+		}
 		if (target instanceof ServerPlayer player) {
 			SkillCasts.cancelCharge(player);
 			DashManager.stop(player);

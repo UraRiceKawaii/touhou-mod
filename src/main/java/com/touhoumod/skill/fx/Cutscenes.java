@@ -54,6 +54,7 @@ public final class Cutscenes {
 				context.stack().getItem().getDescriptionId(), direction, chargeTicks);
 		if (ServerPlayNetworking.canSend(player, payload.type())) {
 			ServerPlayNetworking.send(player, payload);
+			UltimateTitles.cutsceneShown(player); // 이름은 컷신이 띄우므로 공통 이름 표시는 생략
 		}
 	}
 }

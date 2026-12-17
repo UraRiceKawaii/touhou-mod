@@ -48,25 +48,35 @@ public final class CutsceneHud {
 		}
 
 		float titleIn = smooth((float) ((state.age() - TITLE_DELAY_TICKS) / TITLE_IN_TICKS));
-		if (titleIn <= 0.02f) {
+		drawTitle(canvas, state.title().getString(), titleIn, 1f, height - Math.round(height * BAR_RATIO));
+	}
+
+	/**
+	 * 궁극기 이름: 화면 가운데 아래쪽에 크게, 아래에 양옆으로 펼쳐지는 금색 선. 컷신과 공통 이름 표시({@link UltimateTitleHud})가 같이 쓴다.
+	 *
+	 * @param titleIn 나타난 정도 0~1 (조금 큰 크기에서 줄어들며 나타남)
+	 * @param fade    전체 투명도 0~1 (사라질 때)
+	 * @param bottom  이 높이(GUI 픽셀) 위에 놓는다
+	 */
+	static void drawTitle(HudCanvas canvas, String title, float titleIn, float fade, int bottom) {
+		if (titleIn <= 0.02f || fade <= 0.02f) {
 			return;
 		}
-		String title = state.title().getString();
+		int width = canvas.width();
 		float scale = TITLE_START_SCALE + (TITLE_SCALE - TITLE_START_SCALE) * titleIn;
-		int fullBar = Math.round(height * BAR_RATIO);
 		int textHeight = Math.round(canvas.lineHeight() * scale);
-		int y = height - fullBar - TITLE_GAP - textHeight;
-		int alpha = Math.round(255 * titleIn);
+		int y = bottom - TITLE_GAP - textHeight;
+		int alpha = Math.max(4, Math.round(255 * titleIn * fade));
 		canvas.scaledCenteredText(title, width / 2, y, scale, alpha << 24 | TITLE_RGB);
 
 		// 이름 아래 가운데에서 양옆으로 펼쳐지는 얇은 금색 선
 		int lineHalf = Math.round(canvas.textWidth(title) * TITLE_SCALE * 0.5f * titleIn) + 6;
 		int lineY = y + textHeight + 3;
 		canvas.fill(width / 2 - lineHalf, lineY, width / 2 + lineHalf, lineY + 1,
-				Math.round(200 * titleIn) << 24 | ACCENT_RGB);
+				Math.round(200 * titleIn * fade) << 24 | ACCENT_RGB);
 	}
 
-	private static float smooth(float t) {
+	static float smooth(float t) {
 		t = Math.max(0f, Math.min(1f, t));
 		return t * t * (3f - 2f * t);
 	}

@@ -18,6 +18,9 @@ public final class Binds {
 
 	/** seconds초 동안 속박한다. 이미 속박 중이면 더 긴 쪽으로. */
 	public static void apply(LivingEntity target, double seconds) {
+		if (!MotionGuard.canAffect(target)) {
+			return; // 죽었거나 방금 부활한 대상에게는 걸지 않는다 (그 공격으로 죽어 부활 지점에 있는 플레이어 등)
+		}
 		if (target instanceof ServerPlayer player) {
 			SkillCasts.cancelMovementCharge(player);
 			DashManager.stop(player);

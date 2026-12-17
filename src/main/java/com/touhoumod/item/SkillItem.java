@@ -9,6 +9,7 @@ import com.touhoumod.skill.SkillCasts;
 import com.touhoumod.skill.SkillStats;
 import com.touhoumod.skill.SkillTiming;
 import com.touhoumod.skill.fx.UltimateFx;
+import com.touhoumod.skill.fx.UltimateTitles;
 import com.touhoumod.ultimate.ModComponents;
 import com.touhoumod.ultimate.UltCharge;
 import com.touhoumod.ultimate.UltimateConfig;
@@ -119,8 +120,13 @@ public class SkillItem extends Item {
 
 		SkillContext context = new SkillContext(serverPlayer, serverLevel, stack, character, stats, 1.0);
 		if (ultimate()) {
+			boolean followUp = skill.isFollowUpUse(serverPlayer); // 두 번째 누름 등: 이름을 다시 띄우지 않음
 			if (!UltimateFx.call(() -> skill.use(context))) { // 궁극기 범위: 소리, 이펙트가 멀리까지 (UltimateFx)
 				return InteractionResult.FAIL;
+			}
+			if (!followUp) {
+				// 시전자 화면에 궁극기 이름 (컷신이 띄웠으면 생략). 새 궁극기도 아이템 이름만 정하면 자동으로 뜬다
+				UltimateTitles.show(serverPlayer, getDescriptionId());
 			}
 			ZoneCapture.interrupt(serverPlayer); // 궁극기를 쓰면 점령 시도에서 빠진다
 			Respawns.endProtection(serverPlayer); // 부활 무적 중에 궁극기를 쓰면 무적이 풀린다

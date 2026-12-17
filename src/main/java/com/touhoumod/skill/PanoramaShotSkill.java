@@ -2,6 +2,7 @@ package com.touhoumod.skill;
 
 import com.touhoumod.effect.Dazes;
 import com.touhoumod.effect.ModEffects;
+import com.touhoumod.effect.MotionGuard;
 import com.touhoumod.effect.PhotoFreezes;
 import com.touhoumod.item.SkillItem;
 import com.touhoumod.network.CameraModePayload;
@@ -100,10 +101,16 @@ public final class PanoramaShotSkill implements Skill {
 		return false; // 촬영하는 순간 직접 쓴다
 	}
 
+	/** 카메라 모드 중의 두 번째 누름(촬영)이면 궁극기 이름을 다시 띄우지 않는다 (처음 누를 때 뜬다). */
+	@Override
+	public boolean isFollowUpUse(ServerPlayer player) {
+		return ACTIVE.containsKey(player.getUUID()) && player.hasEffect(ModEffects.CAMERA_MODE);
+	}
+
 	@Override
 	public boolean use(SkillContext context) {
 		ServerPlayer player = context.player();
-		if (ACTIVE.containsKey(player.getUUID()) && player.hasEffect(ModEffects.CAMERA_MODE)) {
+		if (isFollowUpUse(player)) {
 			shoot(context);
 			return true;
 		}
@@ -140,7 +147,7 @@ public final class PanoramaShotSkill implements Skill {
 		List<Integer> ids = new ArrayList<>();
 		for (LivingEntity target : targets) {
 			SkillTargets.hurt(context, target, damage);
-			if (target.isAlive()) {
+			if (MotionGuard.canAffect(target)) { // 이 촬영으로 죽어 부활했으면 기절, 멈춤을 걸지 않는다
 				Dazes.apply(target, dazeSeconds);
 				if (freezeInPlace) {
 					PhotoFreezes.apply(target, dazeSeconds);
