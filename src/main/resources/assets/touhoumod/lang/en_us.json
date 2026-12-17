@@ -162,8 +162,8 @@
 	"help.touhoumod.lock": "Lock / unlock character changes",
 	"help.touhoumod.cctest": "Die while under a CC (stunned, rooted, bound, dazed, photo_freeze) and check you respawn at the spawn point (yourself)",
 	"message.touhoumod.cctest.no_team": "Join a team first (instant respawn only works with a team).",
-	"message.touhoumod.cctest.pass": "[CC test] %s: passed (%s blocks from respawn point, no effects left)",
-	"message.touhoumod.cctest.fail": "[CC test] %s: FAILED (%s blocks from respawn point, %s from death spot, effects left: %s, no gravity: %s)",
+	"message.touhoumod.cctest.pass": "[CC test] %s: passed (arrived at respawn point, off by %s / %s blocks from death spot, not pulled back, no effects left)",
+	"message.touhoumod.cctest.fail": "[CC test] %s: FAILED (arrived %s blocks from respawn point, largest teleport within 1s %s blocks, effects left: %s, no gravity: %s)",
 
 	"command.touhoumod.settings.header": "=== Server Settings ===",
 	"command.touhoumod.settings.line": "%s (%s): %s",

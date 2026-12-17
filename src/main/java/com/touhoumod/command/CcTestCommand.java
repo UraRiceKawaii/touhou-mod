@@ -30,15 +30,18 @@ import java.util.stream.Collectors;
 /**
  * /touhou cctest &lt;CC&gt; : CC에 걸린 채 죽었을 때 부활 포인트로 제대로 가는지 확인한다 (관리자 전용, 혼자서도 가능).
  *
- * <p>명령어를 쓴 플레이어에게 그 CC를 걸고 바로 죽인 뒤, 1초 뒤에 부활 위치와 남은 효과를 확인해서 알려 준다.
+ * <p>명령어를 쓴 플레이어에게 그 CC를 걸고 바로 죽인 뒤, 부활 위치에 도착했는지, 그 뒤 1초 동안 순간이동으로
+ * 끌려가지 않았는지(걸어서 움직이는 것은 괜찮음), 효과가 남지 않았는지 확인해서 알려 준다.
  * 팀에 들어가 있어야 한다 (즉시 부활은 팀이 있을 때만). 부활 보호는 테스트 전에 지운다.
  * 새 CC를 만들면 {@link Case}에 한 줄 추가해서 확인한다.
  */
 public final class CcTestCommand {
 	/** 죽인 뒤 확인까지 (틱). 그 사이 위치 고정, 강제 이동이 남아 있으면 죽은 자리로 되돌려 놓았을 것이다. */
 	private static final int CHECK_DELAY_TICKS = 20;
-	/** 부활 위치에서 이만큼(블록) 안이면 통과. */
+	/** 부활 직후 위치가 부활 위치에서 이만큼(블록) 안이면 도착. */
 	private static final double TOLERANCE = 1.5;
+	/** 한 틱 사이에 이만큼(블록) 넘게 움직이면 순간이동(위치 고정, 강제 이동이 되돌려 놓음)으로 본다. 걷기, 달리기는 한 틱에 0.5블록 미만. */
+	private static final double JUMP_LIMIT = 1.0;
 
 	/** 테스트할 CC. 이름은 명령어에 쓰는 이름. */
 	private enum Case {
@@ -60,10 +63,28 @@ public final class CcTestCommand {
 		}
 	}
 
-	private record Pending(ServerPlayer player, Case test, Vec3 deathPos, int checkAt) {
+	/** 진행 중인 테스트 하나. */
+	private static final class Run {
+		final ServerPlayer player;
+		final Case test;
+		/** 이 틱에 CC를 걸고 죽인다. */
+		final int startAt;
+		/** 죽기 직전 위치, 죽은 직후(부활 텔레포트 뒤) 위치. 아직 시작 안 했으면 null. */
+		Vec3 deathPos;
+		Vec3 arrival;
+		/** 지난 틱 위치, 지금까지 한 틱 사이에 가장 크게 순간이동한 거리. */
+		Vec3 last;
+		double maxJump;
+		int checkAt;
+
+		Run(ServerPlayer player, Case test, int startAt) {
+			this.player = player;
+			this.test = test;
+			this.startAt = startAt;
+		}
 	}
 
-	private static final List<Pending> PENDING = new ArrayList<>();
+	private static final List<Run> RUNS = new ArrayList<>();
 
 	private CcTestCommand() {
 	}
@@ -92,67 +113,75 @@ public final class CcTestCommand {
 			source.sendFailure(Component.translatable("message.touhoumod.cctest.no_team"));
 			return 0;
 		}
-		// 여러 개면 1.5초 간격으로 차례대로 (앞 테스트의 확인이 끝난 뒤)
+		// 여러 개면 차례대로 (앞 테스트의 확인이 끝난 뒤)
 		int now = player.level().getServer().getTickCount();
 		for (int i = 0; i < tests.size(); i++) {
-			Case test = tests.get(i);
-			int startAt = now + i * (CHECK_DELAY_TICKS + 10);
-			PENDING.add(new Pending(player, test, null, startAt));
+			RUNS.add(new Run(player, tests.get(i), now + i * (CHECK_DELAY_TICKS + 10)));
 		}
 		return tests.size();
 	}
 
 	private static void tick(MinecraftServer server) {
-		if (PENDING.isEmpty()) {
+		if (RUNS.isEmpty()) {
 			return;
 		}
 		int now = server.getTickCount();
-		List<Pending> next = new ArrayList<>();
-		for (Iterator<Pending> it = PENDING.iterator(); it.hasNext(); ) {
-			Pending pending = it.next();
-			if (pending.checkAt() > now) {
+		for (Iterator<Run> it = RUNS.iterator(); it.hasNext(); ) {
+			Run run = it.next();
+			if (run.player.isRemoved() || run.player.hasDisconnected()) {
+				it.remove();
 				continue;
 			}
-			it.remove();
-			ServerPlayer player = pending.player();
-			if (player.isRemoved() || player.hasDisconnected()) {
+			if (run.deathPos == null) {
+				if (now >= run.startAt) {
+					start(run, now);
+				}
 				continue;
 			}
-			if (pending.deathPos() == null) {
-				next.add(start(player, pending.test(), now));
-			} else {
-				check(player, pending);
+			// 매 틱 위치를 본다: 걸어서 움직이는 것(한 틱에 1블록 미만)은 괜찮고, 순간이동(되돌려짐)만 잡는다
+			Vec3 pos = run.player.position();
+			run.maxJump = Math.max(run.maxJump, horizontal(pos, run.last));
+			run.last = pos;
+			if (now >= run.checkAt) {
+				it.remove();
+				report(run);
 			}
 		}
-		PENDING.addAll(next);
 	}
 
-	/** CC를 걸고 죽인다. */
-	private static Pending start(ServerPlayer player, Case test, int now) {
+	/** CC를 걸고 죽인다. 즉시 부활은 이 안에서 일어나므로 바로 뒤 위치가 부활 위치다. */
+	private static void start(Run run, int now) {
+		ServerPlayer player = run.player;
 		ModEffects.clearAll(player); // 부활 보호가 있으면 그 자리에서 일어나므로 지운다
-		test.apply.accept(player);
-		Vec3 deathPos = player.position();
+		run.test.apply.accept(player);
+		run.deathPos = player.position();
 		player.hurtServer(player.level(), player.damageSources().genericKill(), Float.MAX_VALUE);
-		return new Pending(player, test, deathPos, now + CHECK_DELAY_TICKS);
+		run.arrival = player.position();
+		run.last = run.arrival;
+		run.checkAt = now + CHECK_DELAY_TICKS;
 	}
 
-	/** 부활 위치와 남은 모드 효과를 확인해 알려 준다. */
-	private static void check(ServerPlayer player, Pending pending) {
+	/**
+	 * 결과: 부활 위치에 도착했는지, 그 뒤 1초 동안 순간이동으로 끌려가지 않았는지(위치 고정, 강제 이동이 덮어쓰지 않았는지),
+	 * 모드 효과와 중력 끄기가 남지 않았는지.
+	 */
+	private static void report(Run run) {
+		ServerPlayer player = run.player;
 		Vec3 expected = Respawns.respawnPosition(player);
-		Vec3 pos = player.position();
 		String leftover = player.getActiveEffects().stream()
 				.map(MobEffectInstance::getEffect)
 				.filter(e -> e.unwrapKey().map(k -> TouhouMod.MOD_ID.equals(k.identifier().getNamespace())).orElse(false))
 				.map(e -> e.unwrapKey().get().identifier().getPath())
 				.collect(Collectors.joining(", "));
-		boolean atSpawn = expected != null && horizontal(pos, expected) <= TOLERANCE;
-		boolean ok = atSpawn && leftover.isEmpty() && !player.isNoGravity();
-		String fromSpawn = expected == null ? "?" : format(horizontal(pos, expected));
-		String fromDeath = format(horizontal(pos, pending.deathPos()));
+		double arrivalError = expected == null ? Double.NaN : horizontal(run.arrival, expected);
+		boolean arrived = expected != null && arrivalError <= TOLERANCE;
+		boolean notPulledBack = run.maxJump <= JUMP_LIMIT;
+		boolean ok = arrived && notPulledBack && leftover.isEmpty() && !player.isNoGravity();
+		String error = expected == null ? "?" : format(arrivalError);
 		player.sendSystemMessage(ok
-				? Component.translatable("message.touhoumod.cctest.pass", pending.test().id, fromSpawn)
-						.withStyle(ChatFormatting.GREEN)
-				: Component.translatable("message.touhoumod.cctest.fail", pending.test().id, fromSpawn, fromDeath,
+				? Component.translatable("message.touhoumod.cctest.pass", run.test.id, error,
+						format(horizontal(run.deathPos, expected))).withStyle(ChatFormatting.GREEN)
+				: Component.translatable("message.touhoumod.cctest.fail", run.test.id, error, format(run.maxJump),
 						leftover.isEmpty() ? "-" : leftover, player.isNoGravity() ? "O" : "X")
 						.withStyle(ChatFormatting.RED));
 	}
