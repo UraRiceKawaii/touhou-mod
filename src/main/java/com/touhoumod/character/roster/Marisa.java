@@ -178,7 +178,7 @@ public final class Marisa {
 				// Motion(뒤로 물러나는 초, 멈춰 기다리는 초, 뒤로 물러나는 거리, 돌진 속도(블록/초), 돌진 거리, 판정 폭, 붙는 위치(앞 블록),
 				//        날려 보내는 거리) — 날려 보내는 속도는 항상 돌진 속도와 같다
 				.skill("marisa_ground_wing", new SkillStats(0.0, 2.0, 0.0),
-						SkillTiming.normal().internalCooldown(0.5),
+						SkillTiming.normal().internalCooldown(0.5).movement(),
 						new GroundWingSkill(new GroundWingSkill.Motion(0.3, 0.2, 1.0, 15.0, 10.0, 3.0, 1.0, 5.0),
 								GROUND_WING_FX))
 

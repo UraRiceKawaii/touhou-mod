@@ -10,6 +10,7 @@ import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
 import net.fabricmc.fabric.api.entity.event.v1.ServerPlayerEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.damagesource.DamageSource;
@@ -166,6 +167,7 @@ public final class SkillCasts {
 	public static void reset(ServerPlayer player) {
 		cancelCharge(player);
 		interruptChannel(player);
+		clearCooldownDisplay(player);
 		COOLDOWNS.remove(player.getUUID());
 		PENDING.remove(player.getUUID());
 	}
@@ -343,6 +345,29 @@ public final class SkillCasts {
 			return;
 		}
 		readyAt.put(item, player.level().getServer().getTickCount() + ticks);
+		// 1초 이상이면 핫바 아이템 위에 바닐라 아이템 쿨타임처럼 표시한다 (판정은 위의 내부 쿨타임)
+		if (item.timing().internalCooldownSeconds() >= SkillTiming.COOLDOWN_DISPLAY_SECONDS) {
+			player.getCooldowns().addCooldown(BuiltInRegistries.ITEM.getKey(item), ticks);
+		}
+	}
+
+	/** 핫바 쿨타임 표시를 모두 지운다 (내부 쿨타임을 초기화할 때). */
+	private static void clearCooldownDisplay(ServerPlayer player) {
+		Map<SkillItem, Integer> readyAt = COOLDOWNS.get(player.getUUID());
+		if (readyAt == null) {
+			return;
+		}
+		for (SkillItem item : readyAt.keySet()) {
+			player.getCooldowns().removeCooldown(BuiltInRegistries.ITEM.getKey(item));
+		}
+	}
+
+	/** 이동 스킬을 충전 중이면 취소한다 (속박에 걸렸을 때). */
+	public static void cancelMovementCharge(ServerPlayer player) {
+		Charge charge = CHARGES.get(player.getUUID());
+		if (charge != null && charge.item.timing().movementSkill()) {
+			cancelCharge(player);
+		}
 	}
 
 	/** 같은 팀이 아닌 다른 생명체(플레이어, 몹, 그 투사체)에게 맞았는지. */

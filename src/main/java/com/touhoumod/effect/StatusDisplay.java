@@ -47,6 +47,11 @@ public final class StatusDisplay {
 			return new Rule(false, false, false, null);
 		}
 
+		/** 나쁜 효과지만 CC로 치지 않는다 (유지형 스킬을 끊지 않음. 예: 속박). */
+		public Rule notCrowdControl() {
+			return new Rule(shown, showsDuration, false, hiddenWhile);
+		}
+
 		/** 남은 시간 숫자를 숨긴다. */
 		public Rule noTimer() {
 			return new Rule(shown, false, crowdControl, hiddenWhile);

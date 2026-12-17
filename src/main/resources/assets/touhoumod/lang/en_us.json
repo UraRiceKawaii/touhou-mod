@@ -18,6 +18,10 @@
 	"item.touhoumod.daiyousei_area_heal": "Area Heal",
 	"item.touhoumod.daiyousei_tenbu": "Heavenly Dance Shift",
 	"item.touhoumod.daiyousei_blessing": "Daiyousei's Blessing",
+	"item.touhoumod.hatate": "Hatate Himekaidou",
+	"item.touhoumod.hatate_focus_shot": "Focus Shot",
+	"item.touhoumod.hatate_capture_shot": "Capture Shot",
+	"item.touhoumod.hatate_panorama_shot": "Full Panorama Shot",
 
 	"effect.touhoumod.rooted": "Rooted",
 	"effect.touhoumod.guard": "Guard",
@@ -27,6 +31,10 @@
 	"effect.touhoumod.healing": "Healing",
 	"effect.touhoumod.revive_guard": "Revive Guard",
 	"effect.touhoumod.reviving": "Reviving",
+	"effect.touhoumod.bound": "Bound",
+	"effect.touhoumod.dazed": "Dazed",
+	"effect.touhoumod.camera_mode": "Camera Mode",
+	"effect.touhoumod.photo_freeze": "Frozen in Photo",
 
 	"message.touhoumod.selected": "Selected %s",
 	"message.touhoumod.change_locked": "You can't change characters right now",

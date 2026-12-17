@@ -6,11 +6,13 @@ import com.touhoumod.client.render.FxRender;
 import com.touhoumod.network.BeamCastPayload;
 import com.touhoumod.network.BladeCastPayload;
 import com.touhoumod.network.BurstCastPayload;
+import com.touhoumod.network.FocusMarkPayload;
 import com.touhoumod.network.WingCastPayload;
 import com.touhoumod.network.FxCancelPayload;
 import com.touhoumod.skill.fx.BeamVisual;
 import com.touhoumod.skill.fx.BladeVisual;
 import com.touhoumod.skill.fx.BurstVisual;
+import com.touhoumod.skill.fx.FocusVisual;
 import com.touhoumod.skill.fx.WingVisual;
 import com.touhoumod.skill.fx.FxVisual;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
@@ -65,6 +67,12 @@ public final class ClientFx {
 			WingVisual visual = FxVisual.get(payload.visual(), WingVisual.class);
 			if (visual != null) {
 				add(new WingEffect(payload, visual, isLocalPlayer(context.client(), payload.casterId())));
+			}
+		});
+		ClientPlayNetworking.registerGlobalReceiver(FocusMarkPayload.TYPE, (payload, context) -> {
+			FocusVisual visual = FxVisual.get(payload.visual(), FocusVisual.class);
+			if (visual != null) {
+				add(new FocusMarkEffect(payload, visual, isLocalPlayer(context.client(), payload.casterId())));
 			}
 		});
 		ClientPlayNetworking.registerGlobalReceiver(FxCancelPayload.TYPE,

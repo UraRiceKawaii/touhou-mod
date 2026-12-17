@@ -22,6 +22,8 @@ import com.touhoumod.skill.fx.Cutscenes;
 import com.touhoumod.skill.fx.LegacyDisplayCleanup;
 import com.touhoumod.effect.ModEffects;
 import com.touhoumod.effect.RootedEnforcer;
+import com.touhoumod.effect.PhotoFreezes;
+import com.touhoumod.effect.StatusMarkers;
 import com.touhoumod.effect.TeamEffectSync;
 import net.fabricmc.api.ModInitializer;
 import net.minecraft.resources.Identifier;
@@ -46,6 +48,8 @@ public class TouhouMod implements ModInitializer {
 		SkillCasts.register();
 		RootedEnforcer.register();
 		TeamEffectSync.register();
+		StatusMarkers.register();
+		PhotoFreezes.register();
 		SkillTasks.register();
 		LegacyDisplayCleanup.register();
 		TouhouCommand.register();

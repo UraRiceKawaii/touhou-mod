@@ -160,7 +160,7 @@ public class GroundWingSkill implements Skill {
 		dir = dir.normalize();
 
 		DashManager.stop(player);
-		ModEffects.applyUntilRemoved(player, ModEffects.STUNNED);
+		ModEffects.applyUntilRemoved(player, ModEffects.ACTION_LOCK); // 내부용 행동 제한 (버프창에 "행동 불가"로 보이지 않게)
 		player.setNoGravity(true);
 		player.setDeltaMovement(Vec3.ZERO);
 		player.resetFallDistance();
@@ -560,7 +560,7 @@ public class GroundWingSkill implements Skill {
 			}
 			casterReleased = true;
 			if (player != null) {
-				player.removeEffect(ModEffects.STUNNED);
+				player.removeEffect(ModEffects.ACTION_LOCK);
 				player.setNoGravity(false);
 			}
 		}

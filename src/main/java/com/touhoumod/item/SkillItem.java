@@ -124,7 +124,9 @@ public class SkillItem extends Item {
 			}
 			ZoneCapture.interrupt(serverPlayer); // 궁극기를 쓰면 점령 시도에서 빠진다
 			Respawns.endProtection(serverPlayer); // 부활 무적 중에 궁극기를 쓰면 무적이 풀린다
-			UltimateGauge.consume(serverPlayer); // 쿨타임 0 모드면 줄지 않음
+			if (skill.consumesUltimateOnUse()) {
+				UltimateGauge.consume(serverPlayer); // 쿨타임 0 모드면 줄지 않음
+			}
 			return InteractionResult.SUCCESS;
 		}
 
@@ -161,9 +163,16 @@ public class SkillItem extends Item {
 
 	/**
 	 * 스킬을 쓸 수 있는 상태인지. 스킬 봉인(궁극기 시전, 방어 자세 등), 충전 / 유지 중, 행동 불가, 부활 대기면 불가 (궁극기 포함).
+	 * 카메라 모드 중에는 궁극기만, 속박 중에는 이동 스킬만 쓸 수 없다.
 	 */
 	protected boolean canUseSkill(Player player) {
-		return !player.hasEffect(ModEffects.SKILL_LOCK) && !ModEffects.blocksActions(player);
+		if (player.hasEffect(ModEffects.SKILL_LOCK) || ModEffects.blocksActions(player)) {
+			return false;
+		}
+		if (player.hasEffect(ModEffects.CAMERA_MODE) && !ultimate()) {
+			return false; // 카메라 모드 중에는 궁극기(촬영)만
+		}
+		return !(player.hasEffect(ModEffects.BOUND) && timing != null && timing.movementSkill()); // 속박 중 이동 스킬 불가
 	}
 
 	/**

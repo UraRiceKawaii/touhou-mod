@@ -1,6 +1,8 @@
 package com.touhoumod.mixin;
 
 import com.touhoumod.effect.StatusDisplay;
+import com.touhoumod.effect.StatusMarkers;
+import com.touhoumod.skill.PanoramaShotSkill;
 import com.touhoumod.skill.SkillCasts;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.effect.MobEffectInstance;
@@ -15,7 +17,8 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 /**
  * CC(행동 방해)에 걸리는 순간 유지형 스킬을 끊는다. 새로 걸릴 때와 이미 걸린 효과가 다시 걸릴 때 모두.
  * 어떤 효과가 CC인지는 {@link StatusDisplay#isCrowdControl} (나쁜 효과는 따로 빼지 않으면 모두 CC)이라,
- * 앞으로 만드는 CC 효과에도 자동으로 적용된다.
+ * 앞으로 만드는 CC 효과에도 자동으로 적용된다. 카메라 모드(풀 파노라마 샷)도 CC에 걸리면 취소된다.
+ * 머리 위 표시가 있는 효과(부활 보호, 기절)는 누가 가졌는지 {@link StatusMarkers}에 알린다.
  */
 @Mixin(LivingEntity.class)
 public abstract class StatusEffectHooksMixin {
@@ -32,8 +35,11 @@ public abstract class StatusEffectHooksMixin {
 
 	@Unique
 	private void touhoumod$check(MobEffectInstance instance) {
-		if ((Object) this instanceof ServerPlayer player && StatusDisplay.isCrowdControl(instance.getEffect())) {
+		LivingEntity self = (LivingEntity) (Object) this;
+		StatusMarkers.track(self, instance.getEffect());
+		if (self instanceof ServerPlayer player && StatusDisplay.isCrowdControl(instance.getEffect())) {
 			SkillCasts.interruptChannel(player);
+			PanoramaShotSkill.cancelCameraMode(player);
 		}
 	}
 }

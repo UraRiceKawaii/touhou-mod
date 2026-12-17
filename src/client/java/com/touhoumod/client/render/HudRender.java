@@ -50,6 +50,20 @@ public final class HudRender {
 		});
 	}
 
+	/**
+	 * custom이 참인 동안 바닐라 조준점 대신 painter로 그린다 (캐릭터별 조준선 등). 거짓이면 원래대로.
+	 * 앞서 등록한 조준점 바꾸기({@link #hideCrosshairWhen} 등)는 거짓일 때 그대로 적용된다.
+	 */
+	public static void replaceCrosshairWhen(BooleanSupplier custom, Consumer<HudCanvas> painter) {
+		HudElementRegistry.replaceElement(VanillaHudElements.CROSSHAIR, original -> (graphics, delta) -> {
+			if (custom.getAsBoolean()) {
+				painter.accept(new Canvas(graphics, delta.getGameTimeDeltaPartialTick(false)));
+			} else {
+				original.extractRenderState(graphics, delta);
+			}
+		});
+	}
+
 	/** 화면 그리기 API를 {@link HudCanvas}로 감싼 것. 결과 화면 등 {@link CanvasScreen}에서도 쓴다. */
 	record Canvas(GuiGraphicsExtractor graphics, float partialTick) implements HudCanvas {
 		private static Font font() {

@@ -70,7 +70,7 @@ final class BurstEffect extends ClientEffect {
 			double t = age / visual.durationTicks();
 			float alpha = alphaMul * (float) (1.0 - t);
 			double rise = visual.columnHeight() * Math.min(1.0, t * 5.0);
-			double width = 1.6 * (1.0 - t * 0.7);
+			double width = visual.columnWidth() * (1.0 - t * 0.7);
 			frame.draw(FxLayer.GLOW, canvas -> LightBeamShape.draw(canvas, ground, rise, width * 0.4, width,
 					FxCanvas.argb(visual.coreColor(), alpha), FxCanvas.argb(visual.glowColor(), alpha * 0.6f)));
 		}

@@ -18,6 +18,10 @@
 	"item.touhoumod.daiyousei_area_heal": "광역 치유",
 	"item.touhoumod.daiyousei_tenbu": "천무이행",
 	"item.touhoumod.daiyousei_blessing": "대요정의 축복",
+	"item.touhoumod.hatate": "히메카이도 하타테",
+	"item.touhoumod.hatate_focus_shot": "포커스 샷",
+	"item.touhoumod.hatate_capture_shot": "캡처 샷",
+	"item.touhoumod.hatate_panorama_shot": "풀 파노라마 샷",
 
 	"effect.touhoumod.rooted": "고정됨",
 	"effect.touhoumod.guard": "방어 자세",
@@ -27,6 +31,10 @@
 	"effect.touhoumod.healing": "회복 중",
 	"effect.touhoumod.revive_guard": "부활 보호",
 	"effect.touhoumod.reviving": "부활 대기",
+	"effect.touhoumod.bound": "속박",
+	"effect.touhoumod.dazed": "기절",
+	"effect.touhoumod.camera_mode": "카메라 모드",
+	"effect.touhoumod.photo_freeze": "사진 속 멈춤",
 
 	"message.touhoumod.selected": "%s 선택됨",
 	"message.touhoumod.change_locked": "지금은 캐릭터를 바꿀 수 없습니다",

@@ -5,6 +5,7 @@
 	"client": [
 		"AbstractClientPlayerMixin",
 		"CameraMixin",
+		"EntityGlowMixin",
 		"EntityTurnMixin",
 		"GameRendererMixin",
 		"KeyboardInputMixin",

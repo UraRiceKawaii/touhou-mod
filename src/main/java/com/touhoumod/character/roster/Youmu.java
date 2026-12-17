@@ -149,7 +149,7 @@ public final class Youmu {
 				// 지형 따라가기: 땅에서만 쓸 수 있고 항상 수평으로 돌진. 계단, 반 블록, 1블록 턱은 타고 올라가고 2블록 이상 벽 앞에서 멈춤.
 				//   바닥이 1블록까지 낮아지면 따라 내려가고, 더 깊으면(성벽 끝 등) 수평으로 계속 간 뒤 돌진이 끝나면 떨어짐
 				// 충전 중 요우무 화면에만 실제 도착 위치(턱 위로 올라간 위치)와 반경 2 범위가 도착 지점 바닥 높이에 보인다
-				.skill("youmu_roukanken", new SkillStats(1.0, 1.0, 1.0), SkillTiming.charge(0.8).fx(CastFx.DEFAULT.silent()).internalCooldown(0.5),
+				.skill("youmu_roukanken", new SkillStats(1.0, 1.0, 1.0), SkillTiming.charge(0.8).fx(CastFx.DEFAULT.silent()).internalCooldown(0.5).movement(),
 						new DashSkill(7.0, 10.0, DashTargeting.EntityMode.STOP_BEFORE, ROUKANKEN_DASH_FX)
 								.then(new AreaDamageSkill(2.0, ROUKANKEN_SLASH_FX))
 								.charged(1.0)

@@ -6,9 +6,7 @@ import com.touhoumod.client.fx.shape.GlowOrbShape;
 import com.touhoumod.client.render.FxFrame;
 import com.touhoumod.client.render.FxLayer;
 import com.touhoumod.client.render.FxRender;
-import com.touhoumod.network.ReviveGuardHoldersPayload;
-import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
-import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
+import com.touhoumod.effect.ModEffects;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.resources.Identifier;
@@ -19,7 +17,7 @@ import java.util.List;
 
 /**
  * 부활 보호가 있는 플레이어 주변을 천천히 도는 작은 부활 아이콘 (모두에게 보임, 상대 팀 포함).
- * 누가 부활 보호를 가졌는지는 서버가 {@link ReviveGuardHoldersPayload}로 알려 준다. 부활 보호가 사라지면 아이콘도 사라진다.
+ * 누가 부활 보호를 가졌는지는 서버가 알려 준다 ({@link StatusMarkersClient}). 부활 보호가 사라지면 아이콘도 사라진다.
  * 아이콘 뒤에는 은은한 연두색 빛 번짐이 천천히 밝아졌다 어두워진다.
  * 내 아이콘은 1인칭일 때 그리지 않는다 (내 시야를 가리지 않게). 3인칭, 컷신에서는 보인다.
  *
@@ -51,20 +49,15 @@ public final class ReviveGuardIcons {
 	private static final double PULSE_PERIOD_TICKS = 40.0;
 	private static final double PULSE = 0.25;
 
-	/** 부활 보호가 있는 플레이어 엔티티 id. 렌더 스레드에서만 접근한다. */
-	private static List<Integer> holders = List.of();
-
 	private ReviveGuardIcons() {
 	}
 
 	public static void register() {
-		ClientPlayNetworking.registerGlobalReceiver(ReviveGuardHoldersPayload.TYPE,
-				(payload, context) -> holders = payload.entityIds());
-		ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> client.execute(() -> holders = List.of()));
 		FxRender.register(ReviveGuardIcons::render);
 	}
 
 	private static void render(FxFrame frame) {
+		List<Integer> holders = StatusMarkersClient.holders(ModEffects.REVIVE_GUARD);
 		if (holders.isEmpty()) {
 			return;
 		}

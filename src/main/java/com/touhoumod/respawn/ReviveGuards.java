@@ -3,7 +3,6 @@ package com.touhoumod.respawn;
 import com.touhoumod.effect.ModEffects;
 import com.touhoumod.level.CombatCredit;
 import com.touhoumod.match.MatchEvents;
-import com.touhoumod.network.ReviveGuardHoldersPayload;
 import com.touhoumod.skill.fx.SoundFx;
 import com.touhoumod.skill.fx.SoundLayers;
 import com.touhoumod.team.Teams;
@@ -13,7 +12,6 @@ import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
 import net.fabricmc.fabric.api.entity.event.v1.ServerPlayerEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
-import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.MinecraftServer;
@@ -24,13 +22,9 @@ import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.phys.Vec3;
 
-import java.util.ArrayList;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.Iterator;
-import java.util.List;
 import java.util.Map;
-import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -45,7 +39,7 @@ import java.util.UUID;
  *   <li>죽을 때 걸려 있던 CC와 강제 이동, 진행 중인 스킬은 공통 사망 처리({@link DeathCleanup})로 정리한다.</li>
  *   <li>부활 보호는 게임이 시작되거나 끝날 때, 캐릭터를 바꿀 때({@code ModEffects.clearAll}) 사라진다.</li>
  *   <li>부활 보호가 있는 플레이어 주변에는 작은 부활 아이콘이 천천히 돈다 (클라이언트가 그림, 상대 팀도 보임).
- *       서버는 누가 부활 보호를 가졌는지만 모두에게 보낸다 ({@link ReviveGuardHoldersPayload}).</li>
+ *       누가 부활 보호를 가졌는지는 {@link com.touhoumod.effect.StatusMarkers}가 모두에게 보낸다.</li>
  * </ul>
  */
 public final class ReviveGuards {
@@ -69,9 +63,6 @@ public final class ReviveGuards {
 
 	/** 다시 일어나기를 기다리는 플레이어 → 남은 틱. */
 	private static final Map<UUID, Integer> PENDING = new HashMap<>();
-	/** 마지막으로 보낸 부활 보호 플레이어 목록, 아직 목록을 못 받은 새로 들어온 플레이어. */
-	private static List<Integer> lastHolders = List.of();
-	private static final Set<UUID> NEEDS_HOLDERS = new HashSet<>();
 
 	private ReviveGuards() {
 	}
@@ -90,15 +81,8 @@ public final class ReviveGuards {
 				player.setHealth(player.getMaxHealth());
 			}
 		});
-		ServerPlayerEvents.JOIN.register(player -> {
-			player.removeEffect(ModEffects.REVIVING);
-			NEEDS_HOLDERS.add(player.getUUID());
-		});
-		ServerLifecycleEvents.SERVER_STOPPED.register(server -> {
-			PENDING.clear();
-			NEEDS_HOLDERS.clear();
-			lastHolders = List.of();
-		});
+		ServerPlayerEvents.JOIN.register(player -> player.removeEffect(ModEffects.REVIVING));
+		ServerLifecycleEvents.SERVER_STOPPED.register(server -> PENDING.clear());
 	}
 
 	/**
@@ -150,33 +134,6 @@ public final class ReviveGuards {
 			standUp(player);
 		}
 
-		syncHolders(server);
-	}
-
-	/**
-	 * 부활 보호가 있는 플레이어 목록이 바뀌었으면 모든 플레이어에게 보낸다 (몸 주변을 도는 부활 아이콘용, 상대 팀도 보임).
-	 * 새로 들어온 플레이어에게는 바로 보낸다.
-	 */
-	private static void syncHolders(MinecraftServer server) {
-		List<Integer> holders = new ArrayList<>();
-		for (ServerPlayer player : server.getPlayerList().getPlayers()) {
-			if (player.hasEffect(ModEffects.REVIVE_GUARD) && !player.isSpectator()) {
-				holders.add(player.getId());
-			}
-		}
-		if (holders.equals(lastHolders) && NEEDS_HOLDERS.isEmpty()) {
-			return;
-		}
-		ReviveGuardHoldersPayload payload = new ReviveGuardHoldersPayload(List.copyOf(holders));
-		boolean changed = !holders.equals(lastHolders);
-		lastHolders = holders;
-		for (ServerPlayer player : server.getPlayerList().getPlayers()) {
-			if ((changed || NEEDS_HOLDERS.contains(player.getUUID()))
-					&& ServerPlayNetworking.canSend(player, ReviveGuardHoldersPayload.TYPE)) {
-				ServerPlayNetworking.send(player, payload);
-			}
-		}
-		NEEDS_HOLDERS.clear();
 	}
 
 	/** 최대 체력으로 다시 일어난다 (무적 없음). */

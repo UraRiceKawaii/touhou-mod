@@ -16,17 +16,23 @@ import com.touhoumod.util.Ticks;
  *       걸리면 바로 끊긴다. 내부 쿨타임은 유지가 끝난 순간(끊긴 경우 포함)부터 센다.</li>
  * </ul>
  * 내부 쿨타임: 스킬을 쓴 뒤(충전 스킬은 발동한 동작이 끝난 뒤) 이 시간이 지나기 전에는 같은 스킬을 다시 쓸 수 없다.
- * 그동안 이동, 점프, 평타, 다른 스킬은 자유롭다. 화면이나 아이템에는 표시하지 않는다.
+ * 그동안 이동, 점프, 평타, 다른 스킬은 자유롭다. {@link #COOLDOWN_DISPLAY_SECONDS}초 이상이면 핫바 아이템 위에 바닐라 아이템
+ * 쿨타임처럼 표시하고, 그보다 짧으면 표시하지 않는다.
+ * 이동 스킬({@link #movement()}): 속박 중에는 쓸 수 없다.
  * 기본값은 {@link #DEFAULT_INTERNAL_COOLDOWN}초이고, 스킬마다 {@link #internalCooldown(double)}으로 바꿀 수 있다.
  *
  * @param kind                    일반 / 충전
  * @param fullChargeSeconds       충전 스킬이 최대로 충전되는 시간 (초). 일반 스킬은 0.
  * @param fx                      충전 이펙트와 소리 (충전 스킬만)
  * @param internalCooldownSeconds 내부 쿨타임 (초). 0이면 없음.
+ * @param movementSkill           이동 스킬인지 (돌진, 순간이동 등). 속박 중에는 쓸 수 없다
  */
-public record SkillTiming(Kind kind, double fullChargeSeconds, CastFx fx, double internalCooldownSeconds) {
+public record SkillTiming(Kind kind, double fullChargeSeconds, CastFx fx, double internalCooldownSeconds,
+		boolean movementSkill) {
 	/** 궁극기가 아닌 스킬의 기본 내부 쿨타임 (초). */
 	public static final double DEFAULT_INTERNAL_COOLDOWN = 0.8;
+	/** 내부 쿨타임이 이 시간(초) 이상이면 핫바에 표시한다. */
+	public static final double COOLDOWN_DISPLAY_SECONDS = 1.0;
 
 	public enum Kind {
 		NORMAL,
@@ -42,12 +48,12 @@ public record SkillTiming(Kind kind, double fullChargeSeconds, CastFx fx, double
 
 	/** 일반 스킬: 우클릭하면 바로 발동. 내부 쿨타임은 기본값. */
 	public static SkillTiming normal() {
-		return new SkillTiming(Kind.NORMAL, 0.0, CastFx.DEFAULT, DEFAULT_INTERNAL_COOLDOWN);
+		return new SkillTiming(Kind.NORMAL, 0.0, CastFx.DEFAULT, DEFAULT_INTERNAL_COOLDOWN, false);
 	}
 
 	/** 충전 스킬: 누르고 있는 동안 충전 (fullCharge초에 최대), 떼면 발동. 내부 쿨타임은 기본값. */
 	public static SkillTiming charge(double fullChargeSeconds) {
-		return new SkillTiming(Kind.CHARGE, fullChargeSeconds, CastFx.DEFAULT, DEFAULT_INTERNAL_COOLDOWN);
+		return new SkillTiming(Kind.CHARGE, fullChargeSeconds, CastFx.DEFAULT, DEFAULT_INTERNAL_COOLDOWN, false);
 	}
 
 	/**
@@ -55,17 +61,22 @@ public record SkillTiming(Kind kind, double fullChargeSeconds, CastFx fx, double
 	 * 유지 중에는 이동, 점프 불가 (시야는 돌릴 수 있음). 일반 데미지로는 끊기지 않고, CC에 걸리면 바로 끊긴다.
 	 */
 	public static SkillTiming channel() {
-		return new SkillTiming(Kind.CHANNEL, 0.0, CastFx.DEFAULT, DEFAULT_INTERNAL_COOLDOWN);
+		return new SkillTiming(Kind.CHANNEL, 0.0, CastFx.DEFAULT, DEFAULT_INTERNAL_COOLDOWN, false);
 	}
 
 	/** 충전 이펙트를 바꾼다. */
 	public SkillTiming fx(CastFx fx) {
-		return new SkillTiming(kind, fullChargeSeconds, fx, internalCooldownSeconds);
+		return new SkillTiming(kind, fullChargeSeconds, fx, internalCooldownSeconds, movementSkill);
 	}
 
-	/** 내부 쿨타임을 바꾼다 (초, 표시 없음). */
+	/** 이동 스킬로 정한다 (돌진, 순간이동 등). 속박 중에는 쓸 수 없고, 쓰는 도중 속박에 걸리면 바로 멈춘다. */
+	public SkillTiming movement() {
+		return new SkillTiming(kind, fullChargeSeconds, fx, internalCooldownSeconds, true);
+	}
+
+	/** 내부 쿨타임을 바꾼다 (초). 1초 이상이면 핫바 아이템 위에 쿨타임이 표시된다. */
 	public SkillTiming internalCooldown(double seconds) {
-		return new SkillTiming(kind, fullChargeSeconds, fx, seconds);
+		return new SkillTiming(kind, fullChargeSeconds, fx, seconds, movementSkill);
 	}
 
 	public boolean isCharge() {

@@ -4,7 +4,10 @@ import com.touhoumod.client.cutscene.CameraControl;
 import com.touhoumod.client.cutscene.CaptureViewHud;
 import com.touhoumod.client.cutscene.CutsceneHud;
 import com.touhoumod.client.fx.ClientFx;
+import com.touhoumod.client.fx.DazedStars;
 import com.touhoumod.client.fx.ReviveGuardIcons;
+import com.touhoumod.client.fx.StatusMarkersClient;
+import com.touhoumod.client.hatate.HatateClient;
 import com.touhoumod.client.fx.LandingPreview;
 import com.touhoumod.client.hud.MatchClientState;
 import com.touhoumod.client.hud.MatchHud;
@@ -25,7 +28,10 @@ public class TouhouModClient implements ClientModInitializer {
 	@Override
 	public void onInitializeClient() {
 		ClientFx.register();
+		StatusMarkersClient.register();
 		ReviveGuardIcons.register();
+		DazedStars.register();
+		HatateClient.register();
 		LandingPreview.register();
 		ZoneClientState.register();
 		ZoneWorldMarkers.register();

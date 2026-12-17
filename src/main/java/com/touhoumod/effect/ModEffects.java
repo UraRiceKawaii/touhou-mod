@@ -16,6 +16,7 @@ import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 
+import java.util.List;
 import java.util.function.UnaryOperator;
 
 /**
@@ -28,6 +29,12 @@ public final class ModEffects {
 	private static final Identifier ACTION_LOCK_SPEED_ID = TouhouMod.id("effect.action_lock.speed");
 	private static final Identifier STUNNED_SPEED_ID = TouhouMod.id("effect.stunned.speed");
 	private static final Identifier REVIVING_SPEED_ID = TouhouMod.id("effect.reviving.speed");
+	private static final Identifier BOUND_SPEED_ID = TouhouMod.id("effect.bound.speed");
+	private static final Identifier DAZED_SPEED_ID = TouhouMod.id("effect.dazed.speed");
+	private static final Identifier CAMERA_MODE_SPEED_ID = TouhouMod.id("effect.camera_mode.speed");
+	/** 이동 속도를 줄이지만 시야각(화면 확대)에는 반영하지 않는 수정자들. */
+	private static final List<Identifier> NO_FOV_SPEED_IDS = List.of(ROOTED_SPEED_ID, ACTION_LOCK_SPEED_ID,
+			STUNNED_SPEED_ID, REVIVING_SPEED_ID, BOUND_SPEED_ID, DAZED_SPEED_ID, CAMERA_MODE_SPEED_ID);
 
 	/**
 	 * 고정됨: 이동, 점프 불가 + 넉백 무시 + 시야 고정.
@@ -103,6 +110,49 @@ public final class ModEffects {
 					.addAttributeModifier(Attributes.JUMP_STRENGTH, TouhouMod.id("effect.reviving.jump"),
 							-1.0, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
 
+	/**
+	 * 속박 (여러 캐릭터 공용, 나쁜 효과): 이동, 점프, 이동 스킬(스킬 사용 방식에 {@code .movement()}가 붙은 스킬) 불가.
+	 * 평타, 이동이 아닌 스킬, 궁극기는 쓸 수 있고 시야도 돌릴 수 있다. 유지형 스킬을 끊지 않는다 (CC로 치지 않음).
+	 * 걸 때는 {@link Binds}를 쓴다 (걸리는 순간 진행 중인 이동 스킬을 멈춘다).
+	 */
+	public static final Holder<MobEffect> BOUND = register("bound", rule -> rule.notCrowdControl(),
+			new ModMobEffect(MobEffectCategory.HARMFUL, 0x6FA8DC)
+					.addAttributeModifier(Attributes.MOVEMENT_SPEED, BOUND_SPEED_ID,
+							-1.0, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL)
+					.addAttributeModifier(Attributes.JUMP_STRENGTH, TouhouMod.id("effect.bound.jump"),
+							-1.0, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
+
+	/**
+	 * 기절 (여러 캐릭터 공용, 나쁜 효과, CC): 이동, 점프, 평타, 스킬, 궁극기 모두 불가, 시야도 돌릴 수 없다.
+	 * 걸 때는 {@link Dazes}를 쓴다 (걸리는 순간 유지형 스킬, 충전, 돌진, 방어 자세 등을 끊는다).
+	 * 머리 위에 별이 돈다 (클라이언트가 그림, {@link StatusMarkers}). 몹은 인공지능이 멈춘다 (MobStunMixin).
+	 * (마리사 그라운드 윙에 잡힌 상대에게 거는 "행동 불가" {@link #STUNNED}와는 다른 효과다.)
+	 */
+	public static final Holder<MobEffect> DAZED = register("dazed", rule -> rule,
+			new ModMobEffect(MobEffectCategory.HARMFUL, 0xFFD34A)
+					.addAttributeModifier(Attributes.MOVEMENT_SPEED, DAZED_SPEED_ID,
+							-1.0, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL)
+					.addAttributeModifier(Attributes.JUMP_STRENGTH, TouhouMod.id("effect.dazed.jump"),
+							-1.0, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
+
+	/**
+	 * 사진 속 멈춤 (내부용, 하타테 "풀 파노라마 샷"에 찍힌 기절에만 같이 걸린다): 그 자리에 완전히 멈춘다.
+	 * 중력 없음(공중이면 그 높이에 떠 있음), 속도 0, 넉백 없음. 처리와 풀림은 {@link PhotoFreezes}.
+	 */
+	public static final Holder<MobEffect> PHOTO_FREEZE = register("photo_freeze", rule -> StatusDisplay.Rule.internal(),
+			new ModMobEffect(MobEffectCategory.NEUTRAL, 0xFFFFFF)
+					.addAttributeModifier(Attributes.KNOCKBACK_RESISTANCE, TouhouMod.id("effect.photo_freeze.knockback"),
+							1.0, AttributeModifier.Operation.ADD_VALUE));
+
+	/**
+	 * 카메라 모드 (내부용, 하타테 "풀 파노라마 샷"): 이동 속도 50%, 평타와 궁극기가 아닌 스킬 불가.
+	 * 걸려 있는 동안 하타테 화면이 카메라 화면(뷰파인더)으로 바뀐다. 처리는 {@code PanoramaShotSkill}.
+	 */
+	public static final Holder<MobEffect> CAMERA_MODE = register("camera_mode", rule -> StatusDisplay.Rule.internal(),
+			new ModMobEffect(MobEffectCategory.NEUTRAL, 0xFFFFFF)
+					.addAttributeModifier(Attributes.MOVEMENT_SPEED, CAMERA_MODE_SPEED_ID,
+							-0.5, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
+
 	/** 피해 상한 효과 중 받는 데미지의 최댓값. */
 	public static final float GUARD_DAMAGE_CAP = 1.0f;
 	/** 피해 상한 효과가 데미지를 줄일 때 나는 소리. */
@@ -128,15 +178,26 @@ public final class ModEffects {
 		return holder;
 	}
 
-	/** 이동, 점프 입력을 막는 효과가 걸려 있는지 (고정됨, 충전 / 유지 중, 행동 불가, 부활 대기). 클라이언트도 쓴다. */
+	/** 이동, 점프 입력을 막는 효과가 걸려 있는지 (고정됨, 충전 / 유지 중, 행동 불가, 부활 대기, 속박, 기절). 클라이언트도 쓴다. */
 	public static boolean blocksMovement(LivingEntity entity) {
 		return entity.hasEffect(ROOTED) || entity.hasEffect(ACTION_LOCK) || entity.hasEffect(STUNNED)
-				|| entity.hasEffect(REVIVING);
+				|| entity.hasEffect(REVIVING) || entity.hasEffect(BOUND) || entity.hasEffect(DAZED);
 	}
 
-	/** 평타, 스킬, 궁극기를 막는 효과가 걸려 있는지 (충전 / 유지 중, 행동 불가, 부활 대기). 스킬 봉인은 스킬만 막는다. */
+	/** 평타, 스킬, 궁극기를 막는 효과가 걸려 있는지 (충전 / 유지 중, 행동 불가, 부활 대기, 기절). 스킬 봉인은 스킬만 막는다. */
 	public static boolean blocksActions(LivingEntity entity) {
-		return entity.hasEffect(ACTION_LOCK) || entity.hasEffect(STUNNED) || entity.hasEffect(REVIVING);
+		return entity.hasEffect(ACTION_LOCK) || entity.hasEffect(STUNNED) || entity.hasEffect(REVIVING)
+				|| entity.hasEffect(DAZED);
+	}
+
+	/** 평타를 막는 효과가 걸려 있는지 ({@link #blocksActions} + 카메라 모드). */
+	public static boolean blocksAttack(LivingEntity entity) {
+		return blocksActions(entity) || entity.hasEffect(CAMERA_MODE);
+	}
+
+	/** 시야 회전을 막는 효과가 걸려 있는지 (고정됨, 기절). 클라이언트가 쓴다. */
+	public static boolean blocksTurning(LivingEntity entity) {
+		return entity.hasEffect(ROOTED) || entity.hasEffect(DAZED);
 	}
 
 	/**
@@ -163,8 +224,7 @@ public final class ModEffects {
 		if (speed == null) {
 			return entity.getAttributeValue(Attributes.MOVEMENT_SPEED);
 		}
-		if (!speed.hasModifier(ROOTED_SPEED_ID) && !speed.hasModifier(ACTION_LOCK_SPEED_ID)
-				&& !speed.hasModifier(STUNNED_SPEED_ID) && !speed.hasModifier(REVIVING_SPEED_ID)) {
+		if (NO_FOV_SPEED_IDS.stream().noneMatch(speed::hasModifier)) {
 			return speed.getValue();
 		}
 		// AttributeInstance의 계산 순서와 같다: 더하기 → 기본값 비율 → 전체 비율
@@ -189,8 +249,7 @@ public final class ModEffects {
 	}
 
 	private static boolean countsForFov(AttributeModifier modifier) {
-		return !modifier.is(ROOTED_SPEED_ID) && !modifier.is(ACTION_LOCK_SPEED_ID) && !modifier.is(STUNNED_SPEED_ID)
-				&& !modifier.is(REVIVING_SPEED_ID);
+		return NO_FOV_SPEED_IDS.stream().noneMatch(modifier::is);
 	}
 
 	/** 모드 상태 효과를 모두 제거한다 (캐릭터 변경 시 등). */
@@ -203,5 +262,9 @@ public final class ModEffects {
 		target.removeEffect(HEALING);
 		target.removeEffect(REVIVE_GUARD);
 		target.removeEffect(REVIVING);
+		target.removeEffect(BOUND);
+		target.removeEffect(DAZED);
+		target.removeEffect(CAMERA_MODE);
+		target.removeEffect(PHOTO_FREEZE);
 	}
 }

@@ -16,10 +16,11 @@ import net.minecraft.resources.Identifier;
  * @param ringStagger    다음 고리가 퍼지기 시작하는 간격 (틱)
  * @param orbRadius      몸 가운데 빛 덩어리의 최대 반경 (블록)
  * @param columnHeight   빛기둥 높이 (블록, 0이면 없음)
+ * @param columnWidth    빛기둥 굵기 (블록, 바깥 빛까지. 가운데 밝은 부분은 이것의 40%)
  * @param durationTicks  고리 하나가 다 퍼지는 시간 (틱)
  */
 public record BurstVisual(Identifier id, float casterAlpha, int coreColor, int glowColor, double ringRadius,
-		double ringWidth, int rings, int ringStagger, double orbRadius, double columnHeight, int durationTicks)
+		double ringWidth, int rings, int ringStagger, double orbRadius, double columnHeight, double columnWidth, int durationTicks)
 		implements FxVisual {
 	/** 이펙트 전체 시간 (틱). */
 	public int totalTicks() {

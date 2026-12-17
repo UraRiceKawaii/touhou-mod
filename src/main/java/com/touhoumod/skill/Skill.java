@@ -53,4 +53,12 @@ public interface Skill {
 	/** 유지가 끝났을 때 (뗌, CC, 죽음, 다른 칸으로 바꿈 등). 남은 효과를 정리한다. */
 	default void channelEnd(ServerPlayer player) {
 	}
+
+	/**
+	 * 궁극기: 쓰는 순간(use가 true를 돌려줄 때) 게이지를 쓰는지. false면 스킬이 실제로 발동하는 순간 직접
+	 * {@code UltimateGauge.consume}을 부른다 (예: 첫 우클릭은 준비, 두 번째 우클릭에 발동하는 궁극기).
+	 */
+	default boolean consumesUltimateOnUse() {
+		return true;
+	}
 }

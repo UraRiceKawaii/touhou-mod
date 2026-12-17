@@ -26,7 +26,12 @@ public final class ModNetworking {
 		PayloadTypeRegistry.clientboundPlay().register(BladeCastPayload.TYPE, BladeCastPayload.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(BurstCastPayload.TYPE, BurstCastPayload.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(WingCastPayload.TYPE, WingCastPayload.CODEC);
-		PayloadTypeRegistry.clientboundPlay().register(ReviveGuardHoldersPayload.TYPE, ReviveGuardHoldersPayload.CODEC);
+		PayloadTypeRegistry.clientboundPlay().register(StatusMarkersPayload.TYPE, StatusMarkersPayload.CODEC);
+		PayloadTypeRegistry.clientboundPlay().register(FocusMarkPayload.TYPE, FocusMarkPayload.CODEC);
+		PayloadTypeRegistry.clientboundPlay().register(CameraModePayload.TYPE, CameraModePayload.CODEC);
+		PayloadTypeRegistry.clientboundPlay().register(PhotoFlashPayload.TYPE, PhotoFlashPayload.CODEC);
+		// 클라이언트 → 서버
+		PayloadTypeRegistry.serverboundPlay().register(ViewfinderFitPayload.TYPE, ViewfinderFitPayload.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(FxCancelPayload.TYPE, FxCancelPayload.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(CutscenePayload.TYPE, CutscenePayload.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(CaptureViewPayload.TYPE, CaptureViewPayload.CODEC);

@@ -80,14 +80,14 @@ public final class Daiyousei {
 	/**
 	 * 대요정의 축복: 파닥이는 순간 대요정 주변에 크게 퍼지는 연두색 빛 (클라이언트가 그림).
 	 * BurstVisual(id, 시전자 화면 불투명도 비율, 가운데 색, 바깥 빛 색, 고리 최대 반경, 고리 폭, 고리 수,
-	 *             고리 간격(틱), 몸 빛 덩어리 반경, 빛기둥 높이, 고리 하나가 퍼지는 시간(틱))
+	 *             고리 간격(틱), 몸 빛 덩어리 반경, 빛기둥 높이, 빛기둥 굵기, 고리 하나가 퍼지는 시간(틱))
 	 */
 	static final BurstVisual BLESSING_BURST = new BurstVisual(TouhouMod.id("daiyousei_blessing"), 0.35f,
-			0xF2FFD8, 0x9CFF5A, 14.0, 0.9, 3, 6, 1.6, 12.0, 30);
+			0xF2FFD8, 0x9CFF5A, 14.0, 0.9, 3, 6, 1.6, 12.0, 1.6, 30);
 
 	/** 대요정의 축복: 부활 보호를 받은 아군 한 명 한 명의 몸에서 위로 솟는 연두색 빛 (받은 사람 화면에서는 반투명). */
 	static final BurstVisual BLESSING_GRANT = new BurstVisual(TouhouMod.id("daiyousei_blessing_grant"), 0.3f,
-			0xF2FFD8, 0x9CFF5A, 1.3, 0.35, 1, 0, 0.55, 4.5, 18);
+			0xF2FFD8, 0x9CFF5A, 1.3, 0.35, 1, 0, 0.55, 4.5, 1.6, 18);
 
 	/**
 	 * 대요정의 축복 이펙트.
@@ -139,7 +139,7 @@ public final class Daiyousei {
 				// 천무이행 (일반): 커서로 가리킨 같은 팀 플레이어 바로 뒤 1블록으로 순간이동. 사거리 15블록, 가려진 아군 불가.
 				// 조준 여유 0.6블록 (아군 몸 판정을 사방으로 넓힘). 아군을 못 가리키면 아무 일도 없고 쿨타임도 없음.
 				// 도착 위치가 블록 안이면 가장 가까운 안전한 위치로. 상대 팀 부활 지역 안으로는 못 감. 내부 쿨타임 0.3초
-				.skill("daiyousei_tenbu", new SkillStats(0.0, 0.0, 0.0), SkillTiming.normal().internalCooldown(0.3),
+				.skill("daiyousei_tenbu", new SkillStats(0.0, 0.0, 0.0), SkillTiming.normal().internalCooldown(0.3).movement(),
 						new AllyBlinkSkill(15.0, 0.6, 1.0, TENBU_FX))
 
 				// 대요정의 축복 (궁극기): 1초 시전 (고정됨, 스킬 봉인, 데미지로 안 끊김) 뒤 같은 팀 전원(자신 포함, 거리 상관없음)에게
