@@ -106,20 +106,20 @@ public final class Hatate {
 						new PhotoShotSkill(new PhotoShotSkill.Shape(30.0, 0.3, 1.0, 30.0, true,
 								PhotoShotSkill.Mode.DAMAGE, 0.0), FOCUS_SHOT_FX))
 
-				// 캡처 샷 (일반): 조준 규칙은 포커스 샷과 같음. 0.2초 뒤 조준한 점을 중심으로 2×2, 높이 30블록 안의 상대를 0.6초 속박
-				// (데미지 없음). 평타 불가. 내부 쿨타임 2초 (핫바에 표시)
-				.skill("hatate_capture_shot", new SkillStats(0.0, 0.0, 0.0), SkillTiming.normal().internalCooldown(2.0),
+				// 캡처 샷 (일반): 조준 규칙은 포커스 샷과 같음. 0.2초 뒤 조준한 점을 중심으로 2×2, 높이 30블록 안의 상대를 0.8초 속박
+				// (데미지 없음). 내부 쿨타임 2초 (핫바에 표시)
+				.skill("hatate_capture_shot", new SkillStats(1.0, 0.0, 0.0), SkillTiming.normal().internalCooldown(2.0),
 						new PhotoShotSkill(new PhotoShotSkill.Shape(30.0, 0.2, 2.0, 30.0, false,
-								PhotoShotSkill.Mode.BIND, 0.6), CAPTURE_SHOT_FX))
+								PhotoShotSkill.Mode.BIND, 0.8), CAPTURE_SHOT_FX))
 
 				// 풀 파노라마 샷 (궁극기, 게이지 80): 첫 우클릭 = 카메라 모드 (최대 5초, 이동속도 50%, 평타, 다른 스킬 불가).
 				// 두 번째 우클릭 = 촬영: 뷰파인더(가로 ±33도, 세로 ±21.2도: 처음 크기 ±18도, ±11도의 화면상 2배.
 				// 화면 밖으로 넘어가면 화면에 맞게 줄어들고 판정도 같이 줄어듦) 안에 보이고 100블록 안이며 가려지지 않은 모든 상대에게
-				// 데미지 0 + 공격력 × 1.5, 3초 기절. 5초가 지나거나 다른 칸으로 바꾸면 취소 (게이지 그대로). 평타 불가
+				// 데미지 0 + 공격력 × 1.5, 3초 기절. 5초가 지나거나 다른 칸으로 바꾸면 취소 (게이지 그대로)
 				// 찍힌 상대는 기절 3초 동안 사진 속처럼 그 자리에 완전히 멈춤 (공중이면 떠 있음, 밀려나지 않음, 넉백 없음).
 				// 풀리면 떨어지는 속도 0부터 다시 시작. 다른 기절은 중력 그대로
 				// PanoramaShotSkill(Viewfinder(좌우 각도, 위아래 각도, 거리), 카메라 모드 최대 초, 기절 초, 그 자리에 멈춤, 이펙트)
-				.ultimate("hatate_panorama_shot", new SkillStats(0.0, 1.5, 0.0),
+				.ultimate("hatate_panorama_shot", new SkillStats(1.0, 1.5, 0.0),
 						new PanoramaShotSkill(new Viewfinder(33.0, 21.2, 100.0), 5.0, 3.0, true, PANORAMA_FX))
 				.build();
 	}

@@ -159,12 +159,12 @@ public final class Youmu {
 				// 가드 성공 반격: 방어 자세 중 상대의 공격(평타, 스킬, 궁극기, 팀 없는 플레이어 포함)을 처음 막는 순간 한 번,
 				//   바라보는(고정된) 방향 앞쪽 180도, 반지름 3블록 반원 (높이: 발밑부터 요우무 키만큼) 안의 상대에게 0 + 공격력 × 0.5.
 				//   반격 뒤에도 방어 자세는 남은 시간 동안 유지
-				.skill("youmu_hakurouken", new SkillStats(0.0, 0.5, 0.0), SkillTiming.normal().internalCooldown(0.8),
+				.skill("youmu_hakurouken", new SkillStats(1.0, 0.5, 0.0), SkillTiming.normal().internalCooldown(0.8),
 						new GuardSkill(0.5, HAKUROUKEN_FX).counter(HAKUROUKEN_COUNTER).blockSound(HAKUROUKEN_BLOCK_SOUND))
 
 				// 성불득탈참 (궁극기, 게이지 사용): 1초 시전 → 폭 6, 두께 6, 높이 15 검기(뒤쪽 끝이 요우무 1블록 앞)를 초당 15블록으로 100블록 발사
 				// 판정 높이 15 = 칼날 모습(JOUBUTSU_BLADE) 높이 15
-				.ultimate("youmu_joubutsu", new SkillStats(0.0, 2.0, 5.0),
+				.ultimate("youmu_joubutsu", new SkillStats(1.0, 2.0, 5.0),
 						new SwordWaveSkill(new SwordWaveSkill.Shape(1.0, 1.0, 6.0, 6.0, 15.0, 15.0, 100.0), JOUBUTSU_FX)
 								.cutscene(JOUBUTSU_CUTSCENE))
 				.build();

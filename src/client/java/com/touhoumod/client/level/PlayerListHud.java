@@ -17,6 +17,7 @@ import net.minecraft.client.multiplayer.ClientPacketListener;
 import net.minecraft.client.multiplayer.PlayerInfo;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
+import net.minecraft.world.level.GameType;
 import net.minecraft.world.scores.PlayerTeam;
 
 import java.util.ArrayList;
@@ -48,6 +49,7 @@ public final class PlayerListHud {
 	private static final int ROW_SELF = 0x30FFFFFF;
 	private static final int HEADER_TEXT = 0xFFAAAAAA;
 	private static final int NO_TEAM_RGB = 0xAAAAAA;
+	private static final int SPECTATOR_RGB = 0x777777;
 	private static final int TEXT = 0xFFFFFFFF;
 	private static final int DIM_TEXT = 0xFF888888;
 	private static final int LEVEL_TEXT = 0xFFFFE066;
@@ -79,9 +81,14 @@ public final class PlayerListHud {
 		// 팀별로 나누기
 		Map<ZoneTeam, List<Row>> teams = new EnumMap<>(ZoneTeam.class);
 		List<Row> noTeam = new ArrayList<>();
+		List<Row> spectators = new ArrayList<>(); // 팀 없는 관전 모드 플레이어 (게임 중 관전 유저): 맨 아래 "관전" 칸
 		for (PlayerInfo info : connection.getListedOnlinePlayers()) {
 			PlayerTeam scoreboardTeam = info.getTeam();
 			ZoneTeam team = scoreboardTeam == null ? null : ZoneTeam.byScoreboardName(scoreboardTeam.getName());
+			if (team == null && info.getGameMode() == GameType.SPECTATOR) {
+				spectators.add(spectatorRow(info, mc));
+				continue;
+			}
 			Row row = row(info, team, mc);
 			if (team == null) {
 				noTeam.add(row);
@@ -93,6 +100,7 @@ public final class PlayerListHud {
 		Comparator<Row> byPoints = Comparator.comparingInt((Row row) -> -row.points()).thenComparing(byName);
 		teams.values().forEach(list -> list.sort(byPoints));
 		noTeam.sort(byName);
+		spectators.sort(byName);
 
 		// 열 너비
 		String colName = Component.translatable("tablist.touhoumod.col.name").getString();
@@ -106,6 +114,7 @@ public final class PlayerListHud {
 		int wPoints = canvas.textWidth(colPoints);
 		int wUlt = canvas.textWidth(colUlt);
 		List<Row> all = new ArrayList<>(noTeam);
+		all.addAll(spectators);
 		teams.values().forEach(all::addAll);
 		for (Row row : all) {
 			wName = Math.max(wName, canvas.textWidth(row.name()));
@@ -136,6 +145,10 @@ public final class PlayerListHud {
 		if (!noTeam.isEmpty()) {
 			sections.add(new Section(Component.translatable("tablist.touhoumod.no_team").getString()
 					+ " (" + noTeam.size() + ")", NO_TEAM_RGB, noTeam));
+		}
+		if (!spectators.isEmpty()) {
+			sections.add(new Section(Component.translatable("tablist.touhoumod.spectators").getString()
+					+ " (" + spectators.size() + ")", SPECTATOR_RGB, spectators));
 		}
 		for (Section section : sections) {
 			width = Math.max(width, canvas.textWidth(section.title()));
@@ -204,6 +217,12 @@ public final class PlayerListHud {
 
 	private static String pointsText(Row row) {
 		return row.points() < 0 ? "-" : String.valueOf(row.points());
+	}
+
+	/** 관전 유저 줄: 이름만 (캐릭터, 레벨, 기여도, 궁극기는 보여 주지 않는다). */
+	private static Row spectatorRow(PlayerInfo info, Minecraft mc) {
+		boolean self = mc.player != null && info.getProfile().id().equals(mc.player.getUUID());
+		return new Row(info, info.getProfile().name(), SPECTATOR_RGB, "-", "-", -1, "-", false, self);
 	}
 
 	private static Row row(PlayerInfo info, ZoneTeam team, Minecraft mc) {

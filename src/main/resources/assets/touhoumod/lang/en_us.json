@@ -92,6 +92,10 @@
 	"message.touhoumod.team.joined": "Joined %s.",
 	"message.touhoumod.team.left": "Left %s.",
 	"message.touhoumod.team.none": "You are not on a team.",
+	"message.touhoumod.spectator.started": "You have no team, so you are spectating until the match ends.",
+	"message.touhoumod.spectator.ended": "The match ended. Your game mode has been restored.",
+	"message.touhoumod.spectator.locked": "You cannot leave spectator mode during a match.",
+	"message.touhoumod.spectator.no_team_join": "Spectators cannot join a team during a match.",
 
 	"message.touhoumod.zone.created": "Capture zone placed. (center %s)",
 	"message.touhoumod.zone.pillar_blocked": "Cannot place: the pillar space is blocked.",
@@ -203,6 +207,7 @@
 	"hud.touhoumod.level_up_sub": "Lv.%s  Attack +%s%%  Health +%s%%",
 
 	"tablist.touhoumod.no_team": "No team",
+	"tablist.touhoumod.spectators": "Spectators",
 	"tablist.touhoumod.col.name": "Name",
 	"tablist.touhoumod.col.character": "Character",
 	"tablist.touhoumod.col.level": "Lv",

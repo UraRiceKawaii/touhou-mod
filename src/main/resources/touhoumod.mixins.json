@@ -21,7 +21,9 @@
 		"ServerLevelMixin",
 		"InvisibleTraceMixin",
 		"InvisibleStepsMixin",
-		"PlayerInvisibleStepsMixin"
+		"PlayerInvisibleStepsMixin",
+		"EnemyHitMixin",
+		"SpectatorLockMixin"
 	],
 	"injectors": {
 		"defaultRequire": 1

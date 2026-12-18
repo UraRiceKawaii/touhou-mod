@@ -24,7 +24,7 @@ public final class TestCharacter {
 				// 대시 (일반): 내부 쿨타임 0.8초. 최대 3블록, 속도 배율 3.5 (초당 약 15블록), 커서가 대상을 가리키면 통과
 				.skill("test_skill_1", new SkillStats(1.0, 0.0, 0.0), SkillTiming.normal().internalCooldown(0.8), new DashSkill(3.0, 3.5, DashTargeting.EntityMode.PASS_THROUGH))
 				// 범위 공격 (일반): 내부 쿨타임 0.8초
-				.skill("test_skill_2", new SkillStats(0.0, 3.0, 0.0), SkillTiming.normal().internalCooldown(0.8), new AreaDamageSkill(3.0))
+				.skill("test_skill_2", new SkillStats(1.0, 3.0, 0.0), SkillTiming.normal().internalCooldown(0.8), new AreaDamageSkill(3.0))
 				.build();
 	}
 }

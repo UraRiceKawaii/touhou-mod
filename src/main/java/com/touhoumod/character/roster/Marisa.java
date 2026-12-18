@@ -170,14 +170,14 @@ public final class Marisa {
 						SkillTiming.normal().internalCooldown(0.8),
 						new ProjectileSkill(new ProjectileSpec(50.0, 50.0, 1.0, 1.0, 1.0, true), MAGIC_MISSILE_FX))
 
-				// 그라운드 윙 (일반): 우클릭하면 바로 시작, 평타 불가, 내부 쿨타임 0.5초 (돌진과 날려 보내기가 모두 끝난 뒤부터)
+				// 그라운드 윙 (일반): 우클릭하면 바로 시작, 내부 쿨타임 0.5초 (돌진과 날려 보내기가 모두 끝난 뒤부터)
 				// 데미지 0 + 공격력 × 2.0. 땅 위에서만. 진행 중 마리사는 행동 불가(시야는 자유), 맞아도 취소되지 않음
 				// 1) 기 모으기 0.5초: 0.3초 동안 뒤로 1블록 물러난 뒤 0.2초 멈춰 기다림 (이펙트 최고조)  2) 돌진: 초당 15블록으로 10블록 (지형 따라감, 방향은 우클릭한 순간 고정)
 				//    앞쪽 폭 3 × 마리사 키 판정에 닿은 상대를 행동 불가로 붙잡고 앞 1블록에 붙여 함께 밀고 감
 				// 3) 날려 보내기: 붙잡은 상대를 돌진과 같은 속도로 5블록 더 밀어냄, 끝나는 순간 행동 불가 풀림
 				// Motion(뒤로 물러나는 초, 멈춰 기다리는 초, 뒤로 물러나는 거리, 돌진 속도(블록/초), 돌진 거리, 판정 폭, 붙는 위치(앞 블록),
 				//        날려 보내는 거리) — 날려 보내는 속도는 항상 돌진 속도와 같다
-				.skill("marisa_ground_wing", new SkillStats(0.0, 2.0, 0.0),
+				.skill("marisa_ground_wing", new SkillStats(1.0, 2.0, 0.0),
 						SkillTiming.normal().internalCooldown(0.5).movement(),
 						new GroundWingSkill(new GroundWingSkill.Motion(0.3, 0.2, 1.0, 15.0, 10.0, 3.0, 1.0, 5.0),
 								GROUND_WING_FX))
@@ -186,7 +186,7 @@ public final class Marisa {
 				// 판정: 눈 1블록 앞에서 시작해 길이 100 / 모습: 마법진에서 시작해 판정과 같은 지점에서 끝남
 				// 빔 모습은 1.5초 보임 (0.75초 유지 후 0.75초 동안 줄어들며 사라짐)
 				// Shape(시전 초, 판정 시작 거리, 마법진 거리, 지름, 판정 길이, 빔이 보이는 초)
-				.ultimate("marisa_master_spark", new SkillStats(0.0, 3.0, 10.0),
+				.ultimate("marisa_master_spark", new SkillStats(1.0, 3.0, 10.0),
 						new BeamSkill(new BeamSkill.Shape(3.0, 1.0, 3.0, 8.0, 100.0, 1.5), MASTER_SPARK_FX)
 								.cutscene(MASTER_SPARK_CUTSCENE))
 				.build();

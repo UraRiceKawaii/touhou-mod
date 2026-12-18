@@ -92,6 +92,10 @@
 	"message.touhoumod.team.joined": "%s에 들어갔습니다.",
 	"message.touhoumod.team.left": "%s에서 나왔습니다.",
 	"message.touhoumod.team.none": "소속된 팀이 없습니다.",
+	"message.touhoumod.spectator.started": "팀이 없어 게임이 끝날 때까지 관전 모드로 바뀝니다.",
+	"message.touhoumod.spectator.ended": "게임이 끝나 원래 게임 모드로 돌아왔습니다.",
+	"message.touhoumod.spectator.locked": "게임 중에는 관전 모드를 바꿀 수 없습니다.",
+	"message.touhoumod.spectator.no_team_join": "게임 중에는 관전 유저가 팀에 들어갈 수 없습니다.",
 
 	"message.touhoumod.zone.created": "점령지를 설치했습니다. (중심 %s)",
 	"message.touhoumod.zone.pillar_blocked": "기둥 자리에 블록이 있어 점령지를 설치할 수 없습니다.",
@@ -203,6 +207,7 @@
 	"hud.touhoumod.level_up_sub": "Lv.%s  공격력 +%s%%  체력 +%s%%",
 
 	"tablist.touhoumod.no_team": "팀 없음",
+	"tablist.touhoumod.spectators": "관전",
 	"tablist.touhoumod.col.name": "이름",
 	"tablist.touhoumod.col.character": "캐릭터",
 	"tablist.touhoumod.col.level": "레벨",

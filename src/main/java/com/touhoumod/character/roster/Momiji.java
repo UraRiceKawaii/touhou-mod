@@ -124,11 +124,11 @@ public final class Momiji {
 				// 천리안 (일반, 이동 스킬): 들고 있으면 바라보는 방향에 가장 가까운 거점(30도 안, 벽 너머 가능)을 화면에서 강조.
 				// 우클릭: 바로 그 기둥에서 수평 2블록 안의 안전한 위치로 순간이동 (도착 위치에 늑대 발자국과 울음소리, 모두에게).
 				// 고를 거점이나 안전한 위치가 없으면 아무 일도 없고 내부 쿨타임도 없음. 내부 쿨타임 30초 (순간이동한 순간부터)
-				.skill("momiji_senrigan", new SkillStats(0.0, 0.0, 0.0), SkillTiming.normal().internalCooldown(30.0).movement(),
+				.skill("momiji_senrigan", new SkillStats(1.0, 0.0, 0.0), SkillTiming.normal().internalCooldown(30.0).movement(),
 						SENRIGAN)
 
 				// 광폭화 (궁극기, 게이지 80): 누르는 순간 체력 최대 회복 + 8초 동안 공격력 50% 증가 (레벨 보너스 포함 현재 공격력 기준)
-				.ultimate("momiji_berserk", new SkillStats(0.0, 0.0, 0.0), new BerserkSkill(8.0, BERSERK_FX))
+				.ultimate("momiji_berserk", new SkillStats(1.0, 0.0, 0.0), new BerserkSkill(8.0, BERSERK_FX))
 				.build();
 	}
 }

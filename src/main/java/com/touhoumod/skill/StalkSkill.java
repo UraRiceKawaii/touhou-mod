@@ -3,6 +3,7 @@ package com.touhoumod.skill;
 import com.touhoumod.effect.Dazes;
 import com.touhoumod.effect.Invisibility;
 import com.touhoumod.effect.ModEffects;
+import com.touhoumod.event.EnemyHits;
 import com.touhoumod.network.ModNetworking;
 import com.touhoumod.network.SlashFxPayload;
 import com.touhoumod.skill.fx.FxVisual;
@@ -32,7 +33,8 @@ import java.util.UUID;
  *   <li>우클릭을 떼면: 투명화 상태였을 때만 기습. 주변 {@code ambushRadius}블록 안의 가장 가까운 상대 한 명에게
  *       스킬 데미지를 주고 {@code dazeSeconds}초 기절시킨다 (범위 안에 상대가 없으면 아무 일도 없음).
  *       이동 속도 증가와 투명화는 풀린다.</li>
- *   <li>CC로 끊기거나, 다른 칸으로 바꾸거나, 죽거나, 점령 시도를 시작하면 투명화가 풀리고 기습은 없다.</li>
+ *   <li>유지 중 상대에게 맞거나(데미지), CC나 속박에 걸리거나, 다른 칸으로 바꾸거나, 죽거나, 점령 시도를 시작하면 바로 끊긴다:
+ *       이동 속도 증가와 투명화가 풀리고 기습은 없다. (데미지, 속박으로 끊기는 것은 이 스킬만의 규칙)</li>
  * </ul>
  */
 public final class StalkSkill implements Skill {
@@ -70,6 +72,21 @@ public final class StalkSkill implements Skill {
 		this.dazeSeconds = dazeSeconds;
 		this.fx = fx;
 		FxVisual.register(fx.slash());
+	}
+
+	public static void register() {
+		// 이 스킬만: 유지 중 상대에게 맞으면 바로 끊긴다 (무적 시간에 무시된 공격 포함, 다른 유지형 스킬은 데미지로 안 끊김)
+		EnemyHits.EVENT.register((victim, attacker, source) -> interrupt(victim));
+	}
+
+	/**
+	 * 유지 중이면 끊는다 (상대에게 맞음, CC, 속박). 이동 속도 증가와 투명화가 풀리고 기습은 없다.
+	 * 속박, CC는 {@code StatusEffectHooksMixin}이 효과가 걸리는 순간 부른다.
+	 */
+	public static void interrupt(ServerPlayer player) {
+		if (ACTIVE.containsKey(player.getUUID())) {
+			SkillCasts.interruptChannel(player);
+		}
 	}
 
 	@Override

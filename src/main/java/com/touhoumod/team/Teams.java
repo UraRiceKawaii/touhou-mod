@@ -1,5 +1,6 @@
 package com.touhoumod.team;
 
+import com.touhoumod.match.Spectators;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
@@ -53,6 +54,9 @@ public final class Teams {
 
 	/** 팀에 들어간다 (다른 팀이었다면 옮긴다). */
 	public static void join(ServerPlayer player, ZoneTeam team) {
+		if (Spectators.blocksTeamJoin(player)) {
+			return; // 게임 중 관전 유저는 팀에 들어갈 수 없다
+		}
 		Scoreboard scoreboard = player.level().getScoreboard();
 		scoreboard.addPlayerToTeam(player.getScoreboardName(), ensureTeam(scoreboard, team));
 		player.sendSystemMessage(Component.translatable("message.touhoumod.team.joined", team.displayName()));
@@ -67,6 +71,7 @@ public final class Teams {
 		}
 		player.level().getScoreboard().removePlayerFromTeam(player.getScoreboardName());
 		player.sendSystemMessage(Component.translatable("message.touhoumod.team.left", current.displayName()));
+		Spectators.onLeftTeam(player); // 게임 중에 팀을 나가면 바로 관전 모드
 	}
 
 	private static PlayerTeam ensureTeam(Scoreboard scoreboard, ZoneTeam team) {

@@ -5,6 +5,7 @@ import com.touhoumod.contribution.Contributions;
 import com.touhoumod.level.PlayerLevels;
 import com.touhoumod.command.TouhouCommand;
 import com.touhoumod.match.Match;
+import com.touhoumod.match.Spectators;
 import com.touhoumod.settings.WorldRules;
 import com.touhoumod.respawn.Respawns;
 import com.touhoumod.ultimate.ModComponents;
@@ -18,6 +19,7 @@ import com.touhoumod.network.ModNetworking;
 import com.touhoumod.skill.DashManager;
 import com.touhoumod.skill.DefenseStanceSkill;
 import com.touhoumod.skill.RopePullSkill;
+import com.touhoumod.skill.StalkSkill;
 import com.touhoumod.skill.ZoneWarpSkill;
 import com.touhoumod.skill.SkillCasts;
 import com.touhoumod.skill.SkillTasks;
@@ -60,6 +62,7 @@ public class TouhouMod implements ModInitializer {
 		ZoneCapture.register();
 		CaptureView.register();
 		Match.register();
+		Spectators.register();
 		WorldRules.register();
 		UltimateGauge.register();
 		Respawns.register();
@@ -68,6 +71,7 @@ public class TouhouMod implements ModInitializer {
 		DefenseStanceSkill.register();
 		ZoneWarpSkill.register();
 		RopePullSkill.register();
+		StalkSkill.register();
 		UnconsciousGazes.register();
 		LOGGER.info("TouhouMod initialized");
 	}

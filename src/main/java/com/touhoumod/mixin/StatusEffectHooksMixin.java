@@ -6,6 +6,9 @@ import com.touhoumod.effect.StatusDisplay;
 import com.touhoumod.effect.StatusMarkers;
 import com.touhoumod.skill.PanoramaShotSkill;
 import com.touhoumod.skill.SkillCasts;
+import com.touhoumod.skill.StalkSkill;
+import com.touhoumod.effect.ModEffects;
+import com.touhoumod.zone.ZoneCapture;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.Entity;
@@ -23,6 +26,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
  * 앞으로 만드는 CC 효과에도 자동으로 적용된다. 카메라 모드(풀 파노라마 샷)도 CC에 걸리면 취소된다.
  * 죽었거나 이번 틱에 부활한 대상에게는 모드 상태 효과({@code touhoumod:*})가 걸리지 않는다 ({@link MotionGuard}):
  * 죽인 공격 뒤에 이어서 거는 CC가 부활한 플레이어에게 걸리지 않게. 앞으로 만드는 모드 효과에도 자동으로 적용된다.
+ * CC(속박 포함)에 걸리면 점령 시도에서도 빠진다.
  * 머리 위 표시가 있는 효과(부활 보호, 기절)는 누가 가졌는지 {@link StatusMarkers}에 알린다.
  */
 @Mixin(LivingEntity.class)
@@ -66,9 +70,18 @@ public abstract class StatusEffectHooksMixin {
 	private void touhoumod$check(MobEffectInstance instance) {
 		LivingEntity self = (LivingEntity) (Object) this;
 		StatusMarkers.track(self, instance.getEffect());
-		if (self instanceof ServerPlayer player && StatusDisplay.isCrowdControl(instance.getEffect())) {
+		if (!(self instanceof ServerPlayer player)) {
+			return;
+		}
+		boolean crowdControl = StatusDisplay.isCrowdControl(instance.getEffect());
+		boolean bound = instance.getEffect().value() == ModEffects.BOUND.value();
+		if (crowdControl) {
 			SkillCasts.interruptChannel(player);
 			PanoramaShotSkill.cancelCameraMode(player);
+		}
+		if (crowdControl || bound) {
+			ZoneCapture.interrupt(player); // 상대가 건 CC(속박 포함)에 걸리면 점령 시도에서 빠진다
+			StalkSkill.interrupt(player); // 코이시 "당신의 뒤에 있어요"는 속박으로도 끊긴다
 		}
 	}
 }

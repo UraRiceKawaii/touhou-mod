@@ -1,11 +1,11 @@
 package com.touhoumod.zone;
 
+import com.touhoumod.event.EnemyHits;
 import com.touhoumod.match.Match;
 import com.touhoumod.network.ZoneSyncPayload;
 import com.touhoumod.team.Teams;
 import com.touhoumod.team.ZoneTeam;
 import net.fabricmc.fabric.api.entity.event.v1.ServerEntityLevelChangeEvents;
-import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
 import net.fabricmc.fabric.api.entity.event.v1.ServerPlayerEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
@@ -29,7 +29,8 @@ import java.util.UUID;
  * <h2>점령 시도</h2>
  * 팀이 있는 플레이어가 기둥 옆면에서 수평 {@link ZoneConfig#CAPTURE_RANGE} 안에서 웅크리고 있으면 시도에 참여한다.
  * 우리 팀 점령지는 시도하지 않는다. 한 팀이 시도 중이면 상대 팀은 시작할 수 없다.
- * 웅크리기를 떼거나, 범위를 벗어나거나, 죽거나, 적 팀에게 맞거나, 평타/스킬을 쓰면 그 플레이어만 빠진다.
+ * 웅크리기를 떼거나, 범위를 벗어나거나, 죽거나, 적 팀에게 맞거나(평타, 스킬, 궁극기, 투사체, 범위 공격 모두),
+ * CC(속박 포함)에 걸리거나, 평타/스킬을 쓰면 그 플레이어만 빠진다.
  * 맞거나 공격해서 빠진 플레이어는 웅크리기를 뗐다가 다시 눌러야 다시 참여한다.
  * 시도 인원이 0명이 되면 게이지는 바로 0이 된다.
  *
@@ -51,11 +52,11 @@ public final class ZoneCapture {
 	public static void register() {
 		ServerTickEvents.END_SERVER_TICK.register(ZoneCapture::tick);
 
-		// 적 팀에게 데미지를 받으면 점령 시도에서 빠진다.
-		ServerLivingEntityEvents.AFTER_DAMAGE.register((entity, source, baseDamage, taken, blocked) -> {
-			if (entity instanceof ServerPlayer victim && source.getEntity() instanceof ServerPlayer attacker
-					&& Teams.enemies(victim, attacker)) {
-				interruptByAttack(victim, attacker);
+		// 상대 팀에게 맞으면 점령 시도에서 빠진다: 평타, 스킬, 궁극기, 투사체, 범위 공격 모두.
+		// (AFTER_DAMAGE는 맞은 직후 0.5초 무적 시간에 무시된 데미지에는 오지 않아서 공통 EnemyHits를 쓴다.)
+		EnemyHits.EVENT.register((victim, attacker, source) -> {
+			if (attacker instanceof ServerPlayer enemy && Teams.enemies(victim, enemy)) {
+				interruptByAttack(victim, enemy);
 			}
 		});
 

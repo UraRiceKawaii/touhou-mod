@@ -127,19 +127,19 @@ public final class Koishi {
 
 				// 당신의 뒤에 있어요 (유지형, 유지 중 이동 가능): 누르고 있는 동안 이동속도 1.4배.
 				// 2초 이상 유지하면 투명화. 투명화 상태에서 떼면 2블록 안 가장 가까운 상대 한 명에게 공격력 x 2.0 + 0.5초 기절.
-				// CC로 끊기거나 점령 시도를 시작하면 투명화가 풀리고 기습 없음. 내부 쿨타임 0.3초
+				// 유지 중 상대에게 맞거나 CC(속박 포함)에 걸리거나 점령 시도를 시작하면 바로 끊김 (투명화 풀림, 기습 없음). 내부 쿨타임 0.3초
 				.skill("koishi_behind_you", new SkillStats(1.0, 2.0, 0.0),
 						SkillTiming.channel().movable().internalCooldown(0.3),
 						new StalkSkill(2.0, 2.0, 0.5, STALK_FX)) // 투명화까지(초), 기습 범위(블록), 기절(초)
 
 				// 캐치 앤드 로즈 (일반): 밧줄(초당 10블록)을 던져 처음 맞은 상대에게 공격력 x 1.0, 기절시켜 코이시 앞 1블록까지 초당 10블록으로 끌어당김.
 				// 도착하거나 벽에 막히면 기절이 풀림. 내부 쿨타임 5초
-				.skill("koishi_catch_and_rose", new SkillStats(0.0, 1.0, 0.0), SkillTiming.normal().internalCooldown(5.0),
+				.skill("koishi_catch_and_rose", new SkillStats(1.0, 1.0, 0.0), SkillTiming.normal().internalCooldown(5.0),
 						CATCH_AND_ROSE)
 
 				// 지금 당신의 곁으로 갈게 (궁극기, 게이지 80): 커서로 가리킨 상대 한 명 (사거리 30, 벽 너머 불가, 커서 근처 여유 0.8블록).
 				// 5초 동안 걷기 이동속도 0.1배, 공격속도 0.1, 침묵. 대상이 없으면 발동하지 않고 게이지도 그대로
-				.ultimate("koishi_by_your_side", new SkillStats(0.0, 0.0, 0.0),
+				.ultimate("koishi_by_your_side", new SkillStats(1.0, 0.0, 0.0),
 						new GazeCurseSkill(30.0, 0.8, 5.0, GAZE_FX))
 				.build();
 	}

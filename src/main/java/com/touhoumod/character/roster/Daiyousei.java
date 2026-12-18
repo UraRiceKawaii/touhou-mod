@@ -139,13 +139,13 @@ public final class Daiyousei {
 				// 천무이행 (일반): 커서로 가리킨 같은 팀 플레이어 바로 뒤 1블록으로 순간이동. 사거리 15블록, 가려진 아군 불가.
 				// 조준 여유 0.6블록 (아군 몸 판정을 사방으로 넓힘). 아군을 못 가리키면 아무 일도 없고 쿨타임도 없음.
 				// 도착 위치가 블록 안이면 가장 가까운 안전한 위치로. 상대 팀 부활 지역 안으로는 못 감. 내부 쿨타임 0.3초
-				.skill("daiyousei_tenbu", new SkillStats(0.0, 0.0, 0.0), SkillTiming.normal().internalCooldown(0.3).movement(),
+				.skill("daiyousei_tenbu", new SkillStats(1.0, 0.0, 0.0), SkillTiming.normal().internalCooldown(0.3).movement(),
 						new AllyBlinkSkill(15.0, 0.6, 1.0, TENBU_FX))
 
 				// 대요정의 축복 (궁극기): 1초 시전 (고정됨, 스킬 봉인, 데미지로 안 끊김) 뒤 같은 팀 전원(자신 포함, 거리 상관없음)에게
 				// 부활 보호 (1회용, 겹치지 않음).
 				// 부활 보호가 있는 플레이어가 죽으면 그 자리에서 0.5초 뒤 최대 체력으로 부활 (킬, 데스로 치지 않음)
-				.ultimate("daiyousei_blessing", new SkillStats(0.0, 0.0, 0.0), new ReviveGuardSkill(BLESSING_FX))
+				.ultimate("daiyousei_blessing", new SkillStats(1.0, 0.0, 0.0), new ReviveGuardSkill(BLESSING_FX))
 				.build();
 	}
 }
