@@ -3,12 +3,15 @@ package com.touhoumod.command;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
 import com.touhoumod.TouhouMod;
+import com.touhoumod.character.roster.Koishi;
 import com.touhoumod.character.roster.Momiji;
 import com.touhoumod.zone.Zones;
 import com.touhoumod.effect.Binds;
 import com.touhoumod.effect.Dazes;
 import com.touhoumod.effect.ModEffects;
 import com.touhoumod.effect.PhotoFreezes;
+import com.touhoumod.effect.Silences;
+import com.touhoumod.effect.UnconsciousGazes;
 import com.touhoumod.effect.Stuns;
 import com.touhoumod.respawn.Respawns;
 import com.touhoumod.team.Teams;
@@ -61,7 +64,13 @@ public final class CcTestCommand {
 		}),
 		// 모미지 천리안: 가장 가까운 거점으로 순간이동한 뒤 바로 죽는다 (시전 시간을 다시 두면, 시전 중에 죽은 뒤 거점으로 끌려가면 실패)
 		SENRIGAN("senrigan", p -> Momiji.SENRIGAN.startTestCast(p),
-				p -> Zones.nearest(p.level(), p.position()).isPresent());
+				p -> Zones.nearest(p.level(), p.position()).isPresent()),
+		// 침묵 (여러 캐릭터 공용)
+		SILENCED("silenced", p -> Silences.apply(p, 5.0)),
+		// 코이시 궁극기: 무의식의 시선 (걷기 속도 감소, 공격 속도 고정, 침묵)
+		UNCONSCIOUS_GAZE("unconscious_gaze", p -> UnconsciousGazes.apply(p, 5.0)),
+		// 코이시 캐치 앤드 로즈: 기절한 채 앞 6블록 지점으로 끌려가는 도중 죽는다 (죽은 뒤 끌려가면 실패)
+		ROSE_PULL("rose_pull", p -> Koishi.CATCH_AND_ROSE.startTestPull(p, 6.0));
 
 		final String id;
 		final Consumer<ServerPlayer> apply;

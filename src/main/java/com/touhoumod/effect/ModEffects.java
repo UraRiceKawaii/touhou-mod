@@ -36,9 +36,16 @@ public final class ModEffects {
 	private static final Identifier BERSERK_ATTACK_ID = TouhouMod.id("effect.berserk.attack");
 	/** 광폭화가 올리는 공격력 비율 (0.5 = +50%). 레벨 배율까지 곱해진 현재 공격력에 곱해진다. */
 	public static final double BERSERK_ATTACK_BONUS = 0.5;
+	/** 무의식의 시선이 거는 걷기 이동 속도 감소 id. 시야각 계산에서는 뺀다. */
+	private static final Identifier GAZED_SPEED_ID = TouhouMod.id("effect.unconscious_gaze.speed");
+	/** 무의식의 시선 중 걷기 이동 속도 배율 (0.1 = 원래의 0.1배). */
+	public static final double GAZED_SPEED_MULTIPLIER = 0.1;
+	/** 숨어 다가가기(코이시 "당신의 뒤에 있어요" 유지 중)의 이동 속도 증가 id와 비율 (0.4 = 1.4배). 시야각에 반영된다. */
+	private static final Identifier STALKING_SPEED_ID = TouhouMod.id("effect.stalking.speed");
+	public static final double STALKING_SPEED_BONUS = 0.4;
 	/** 이동 속도를 줄이지만 시야각(화면 확대)에는 반영하지 않는 수정자들. */
 	private static final List<Identifier> NO_FOV_SPEED_IDS = List.of(ROOTED_SPEED_ID, ACTION_LOCK_SPEED_ID,
-			STUNNED_SPEED_ID, REVIVING_SPEED_ID, BOUND_SPEED_ID, DAZED_SPEED_ID, CAMERA_MODE_SPEED_ID);
+			STUNNED_SPEED_ID, REVIVING_SPEED_ID, BOUND_SPEED_ID, DAZED_SPEED_ID, CAMERA_MODE_SPEED_ID, GAZED_SPEED_ID);
 
 	/**
 	 * 고정됨: 이동, 점프 불가 + 넉백 무시 + 시야 고정.
@@ -173,6 +180,38 @@ public final class ModEffects {
 					.addAttributeModifier(Attributes.ATTACK_DAMAGE, BERSERK_ATTACK_ID,
 							BERSERK_ATTACK_BONUS, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
 
+	/**
+	 * 투명화 (여러 캐릭터 공용, 좋은 효과): 상대 팀 화면에서 몸, 들고 있는 아이템, 이름표, 몸 주변 표시, 질주 파티클이 보이지 않고,
+	 * 발소리도 상대에게 들리지 않으며 위치 표시 바에도 나오지 않는다. 같은 팀에게는 반투명하게 보인다.
+	 * 상대가 가까이(클라이언트 {@code InvisibleHaze}) 오면 그 상대 화면에만 희미한 아지랑이가 보인다.
+	 * 걸 때와 풀 때는 {@link Invisibility}를 쓴다. 누가 투명화 중인지는 {@link StatusMarkers}가 모든 클라이언트에 알린다.
+	 */
+	public static final Holder<MobEffect> INVISIBLE = register("invisible", rule -> rule.noTimer(),
+			new ModMobEffect(MobEffectCategory.BENEFICIAL, 0xB9A3E3));
+
+	/**
+	 * 침묵 (여러 캐릭터 공용, 나쁜 효과, CC): 스킬과 궁극기를 쓸 수 없다 (SkillItem). 이동, 점프, 평타, 시야 전환은 가능.
+	 * 걸 때는 {@link Silences}를 쓴다 (걸리는 순간 유지 중, 충전 중인 스킬을 끊는다).
+	 */
+	public static final Holder<MobEffect> SILENCED = register("silenced", rule -> rule,
+			new ModMobEffect(MobEffectCategory.HARMFUL, 0x8A5FC0));
+
+	/**
+	 * 무의식의 시선 (코이시 궁극기, 나쁜 효과, CC): 걷기 이동 속도 ×{@link #GAZED_SPEED_MULTIPLIER},
+	 * 공격 속도는 정확히 {@link UnconsciousGazes#ATTACK_SPEED}로 고정 (UnconsciousGazes가 매 틱 맞춘다).
+	 * 같이 침묵이 걸린다. 머리 위의 큰 눈은 클라이언트가 그린다 ({@link StatusMarkers}).
+	 */
+	public static final Holder<MobEffect> UNCONSCIOUS_GAZE = register("unconscious_gaze", rule -> rule,
+			new ModMobEffect(MobEffectCategory.HARMFUL, 0x3A1850)
+					.addAttributeModifier(Attributes.MOVEMENT_SPEED, GAZED_SPEED_ID,
+							GAZED_SPEED_MULTIPLIER - 1.0, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
+
+	/** 숨어 다가가기 (내부용, 코이시 "당신의 뒤에 있어요" 유지 중): 이동 속도 +{@link #STALKING_SPEED_BONUS} (곱하기). */
+	public static final Holder<MobEffect> STALKING = register("stalking", rule -> StatusDisplay.Rule.internal(),
+			new ModMobEffect(MobEffectCategory.BENEFICIAL, 0xB9A3E3)
+					.addAttributeModifier(Attributes.MOVEMENT_SPEED, STALKING_SPEED_ID,
+							STALKING_SPEED_BONUS, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
+
 	/** 피해 상한 효과 중 받는 데미지의 최댓값. */
 	public static final float GUARD_DAMAGE_CAP = 1.0f;
 	/** 피해 상한 효과가 데미지를 줄일 때 나는 소리. */
@@ -288,5 +327,9 @@ public final class ModEffects {
 		target.removeEffect(PHOTO_FREEZE);
 		target.removeEffect(DEFENSE_STANCE);
 		target.removeEffect(BERSERK);
+		target.removeEffect(INVISIBLE);
+		target.removeEffect(SILENCED);
+		target.removeEffect(UNCONSCIOUS_GAZE);
+		target.removeEffect(STALKING);
 	}
 }

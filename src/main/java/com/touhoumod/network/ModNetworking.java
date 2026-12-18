@@ -44,6 +44,8 @@ public final class ModNetworking {
 		PayloadTypeRegistry.clientboundPlay().register(TeamEffectsPayload.TYPE, TeamEffectsPayload.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(SpawnAreaSyncPayload.TYPE, SpawnAreaSyncPayload.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(LandingPreviewPayload.TYPE, LandingPreviewPayload.CODEC);
+		PayloadTypeRegistry.clientboundPlay().register(RopeFxPayload.TYPE, RopeFxPayload.CODEC);
+		PayloadTypeRegistry.clientboundPlay().register(SlashFxPayload.TYPE, SlashFxPayload.CODEC);
 	}
 
 	/** 렌더링 이펙트 하나에 붙이는 번호 (취소 패킷에서 같은 번호를 쓴다). */

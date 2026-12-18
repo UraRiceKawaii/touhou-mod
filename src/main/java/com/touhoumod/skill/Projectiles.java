@@ -58,7 +58,40 @@ public final class Projectiles {
 	public record Effects(SoundFx launchSound, int headColor, double headSize, int trailColor, double trailDensity,
 			int trailLife, ParticleFx sparkle, int burstColor, int burstPoints, double burstRadius,
 			ParticleFx burstParticle, SoundFx hitSound) {
+		/**
+		 * 파티클 모습 없이 소리만 내는 투사체 (모습은 클라이언트가 따로 그리는 경우, 예: 코이시 밧줄).
+		 * 머리, 꼬리, 터지는 빛을 그리지 않는다.
+		 */
+		public static Effects soundOnly(SoundFx launchSound, SoundFx hitSound) {
+			return new Effects(launchSound, 0xFFFFFF, -1.0, 0xFFFFFF, 0.0, 1, ParticleFx.NONE, 0xFFFFFF, 0, 0.0,
+					ParticleFx.NONE, hitSound);
+		}
+
+		/** 머리를 그리지 않는지 ({@link #soundOnly}). */
+		boolean hidesHead() {
+			return headSize < 0.0;
+		}
 	}
+
+	/**
+	 * 투사체가 맞거나 사라질 때 스킬이 할 일 (데미지 외에 기절, 끌어당기기 등). 모든 메서드는 서버 틱에서 불린다.
+	 */
+	public interface Listener {
+		/** 대상에게 맞았을 때 (데미지를 준 직후). hitPos = 맞은 지점. */
+		default void onHit(LivingEntity target, Vec3 hitPos) {
+		}
+
+		/** 아무도 맞히지 못하고 사라졌을 때 (벽에 맞음, 사거리 끝). */
+		default void onExpire(Vec3 pos) {
+		}
+
+		/** 매 틱 날아간 뒤 지금 위치 (아직 날아가는 중일 때만). */
+		default void onMove(Vec3 pos) {
+		}
+	}
+
+	private static final Listener NO_LISTENER = new Listener() {
+	};
 
 	/** 발사 지점에서 이 거리 안에는 꼬리를 그리지 않는다 (쏘는 사람 시야를 가리지 않게). */
 	private static final double TRAIL_START_DISTANCE = 1.0;
@@ -77,8 +110,14 @@ public final class Projectiles {
 	 */
 	public static void launch(SkillContext context, Vec3 origin, Vec3 direction, ProjectileSpec spec, float damage,
 			Effects effects) {
+		launch(context, origin, direction, spec, damage, effects, NO_LISTENER);
+	}
+
+	/** 투사체를 쏜다. 맞거나 사라질 때 listener에게 알린다 ({@link Listener}). */
+	public static void launch(SkillContext context, Vec3 origin, Vec3 direction, ProjectileSpec spec, float damage,
+			Effects effects, Listener listener) {
 		effects.launchSound().play(context.level(), origin);
-		Flight flight = new Flight(context, origin, direction.normalize(), spec, damage, effects);
+		Flight flight = new Flight(context, origin, direction.normalize(), spec, damage, effects, listener);
 		if (!flight.step()) {
 			SkillTasks.add(flight);
 		}
@@ -96,12 +135,16 @@ public final class Projectiles {
 		private final ProjectileSpec spec;
 		private final float damage;
 		private final Effects effects;
+		private final Listener listener;
 		private final double stepPerTick;
 		private final Set<UUID> alreadyHit = new HashSet<>();
 		private Vec3 position;
 		private double traveled;
+		private boolean hitAny;
 
-		Flight(SkillContext context, Vec3 origin, Vec3 direction, ProjectileSpec spec, float damage, Effects effects) {
+		Flight(SkillContext context, Vec3 origin, Vec3 direction, ProjectileSpec spec, float damage, Effects effects,
+				Listener listener) {
+			this.listener = listener;
 			this.context = context;
 			this.level = context.level();
 			this.origin = origin;
@@ -136,23 +179,35 @@ public final class Projectiles {
 					continue;
 				}
 				SkillTargets.hurt(context, hit.target(), damage);
+				hitAny = true;
+				Vec3 hitPos = from.add(direction.scale(hit.distance()));
 				if (spec.stopOnHit()) {
-					Vec3 hitPos = from.add(direction.scale(hit.distance()));
 					drawTrail(from, hitPos);
 					burst(hitPos);
+					listener.onHit(hit.target(), hitPos);
 					return true;
 				}
-				burst(from.add(direction.scale(hit.distance())));
+				burst(hitPos);
+				listener.onHit(hit.target(), hitPos);
 			}
 
 			drawTrail(from, end);
 			if (hitWall) {
 				burst(end);
+				if (!hitAny) {
+					listener.onExpire(end);
+				}
 				return true;
 			}
 			position = end;
 			traveled += step;
-			return traveled >= spec.range() - 1.0E-6;
+			boolean done = traveled >= spec.range() - 1.0E-6;
+			if (done && !hitAny) {
+				listener.onExpire(end);
+			} else if (!done) {
+				listener.onMove(end);
+			}
+			return done;
 		}
 
 		/** from → end 구간을 지나는 투사체 상자에 닿는 대상들 (가까운 순). */
@@ -202,7 +257,7 @@ public final class Projectiles {
 					}
 				}
 			}
-			if (to.distanceTo(origin) >= TRAIL_START_DISTANCE) {
+			if (!effects.hidesHead() && to.distanceTo(origin) >= TRAIL_START_DISTANCE) {
 				drawHead(to);
 			}
 		}

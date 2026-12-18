@@ -168,11 +168,12 @@ public class SkillItem extends Item {
 	}
 
 	/**
-	 * 스킬을 쓸 수 있는 상태인지. 스킬 봉인(궁극기 시전, 방어 자세 등), 충전 / 유지 중, 행동 불가, 부활 대기면 불가 (궁극기 포함).
+	 * 스킬을 쓸 수 있는 상태인지. 스킬 봉인(궁극기 시전, 방어 자세 등), 침묵, 충전 / 유지 중, 행동 불가, 부활 대기면 불가 (궁극기 포함).
 	 * 카메라 모드 중에는 궁극기만, 속박 중에는 이동 스킬만 쓸 수 없다.
 	 */
 	protected boolean canUseSkill(Player player) {
-		if (player.hasEffect(ModEffects.SKILL_LOCK) || ModEffects.blocksActions(player)) {
+		if (player.hasEffect(ModEffects.SKILL_LOCK) || player.hasEffect(ModEffects.SILENCED)
+				|| ModEffects.blocksActions(player)) { // 침묵: 스킬, 궁극기 모두 불가
 			return false;
 		}
 		if (player.hasEffect(ModEffects.CAMERA_MODE) && !ultimate()) {

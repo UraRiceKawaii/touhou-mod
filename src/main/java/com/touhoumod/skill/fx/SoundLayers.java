@@ -25,6 +25,15 @@ public record SoundLayers(List<SoundFx> layers) {
 		}
 	}
 
+	/** player 한 명에게만 들리게 (다른 플레이어에게는 들리지 않음. 예: 투명화되는 순간의 소리). */
+	public void playOnlyTo(ServerPlayer player) {
+		for (SoundFx layer : layers) {
+			if (layer.sound() != null) {
+				layer.playTo(player);
+			}
+		}
+	}
+
 	/**
 	 * player에게는 거리와 상관없이 크고 또렷하게(자기 위치에서), 주변 다른 플레이어에게는 player 위치에서 들리게.
 	 * 시전자가 확실히 알아채야 하는 소리(가드 성공 등)에 쓴다.

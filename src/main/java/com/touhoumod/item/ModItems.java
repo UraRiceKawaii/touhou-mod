@@ -6,6 +6,7 @@ import com.touhoumod.character.Characters;
 import com.touhoumod.team.ZoneTeam;
 import com.touhoumod.zone.ZoneType;
 import net.minecraft.core.Registry;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
@@ -14,6 +15,7 @@ import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.component.ItemAttributeModifiers;
+import net.minecraft.world.item.component.UseEffects;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -64,6 +66,10 @@ public final class ModItems {
 											AttributeModifier.Operation.ADD_VALUE),
 									EquipmentSlotGroup.MAINHAND)
 							.build());
+				}
+				if (spec.timing() != null && spec.timing().movableWhileHeld()) {
+					// 유지 중 이동 가능: 아이템을 쓰는 동안 느려지는 바닐라 감속을 없애고 달리기도 허용한다
+					props.component(DataComponents.USE_EFFECTS, new UseEffects(true, true, 1.0f));
 				}
 				skillItems.add(register(spec.id(), p -> new SkillItem(p, character, spec.stats(), spec.timing(), spec.skill()), props));
 			}

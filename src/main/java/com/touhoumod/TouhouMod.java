@@ -17,6 +17,7 @@ import com.touhoumod.item.ModItems;
 import com.touhoumod.network.ModNetworking;
 import com.touhoumod.skill.DashManager;
 import com.touhoumod.skill.DefenseStanceSkill;
+import com.touhoumod.skill.RopePullSkill;
 import com.touhoumod.skill.ZoneWarpSkill;
 import com.touhoumod.skill.SkillCasts;
 import com.touhoumod.skill.SkillTasks;
@@ -27,6 +28,7 @@ import com.touhoumod.effect.RootedEnforcer;
 import com.touhoumod.effect.PhotoFreezes;
 import com.touhoumod.effect.StatusMarkers;
 import com.touhoumod.effect.TeamEffectSync;
+import com.touhoumod.effect.UnconsciousGazes;
 import net.fabricmc.api.ModInitializer;
 import net.minecraft.resources.Identifier;
 import org.slf4j.Logger;
@@ -65,6 +67,8 @@ public class TouhouMod implements ModInitializer {
 		Contributions.register();
 		DefenseStanceSkill.register();
 		ZoneWarpSkill.register();
+		RopePullSkill.register();
+		UnconsciousGazes.register();
 		LOGGER.info("TouhouMod initialized");
 	}
 

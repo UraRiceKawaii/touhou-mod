@@ -9,7 +9,9 @@
 		"EntityTurnMixin",
 		"GameRendererMixin",
 		"KeyboardInputMixin",
-		"MultiPlayerGameModeMixin"
+		"MultiPlayerGameModeMixin",
+		"EntityInvisibilityMixin",
+		"EntityRenderHideMixin"
 	],
 	"injectors": {
 		"defaultRequire": 1

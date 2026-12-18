@@ -195,7 +195,9 @@ public final class SkillCasts {
 		}
 		Channel channel = new Channel(item, context);
 		CHANNELS.put(player.getUUID(), channel);
-		ModEffects.applyUntilRemoved(player, ModEffects.ACTION_LOCK); // 이동, 점프, 평타, 다른 스킬 불가 (시야는 자유)
+		if (!item.timing().movableWhileHeld()) {
+			ModEffects.applyUntilRemoved(player, ModEffects.ACTION_LOCK); // 이동, 점프, 평타, 다른 스킬 불가 (시야는 자유)
+		}
 		ZoneCapture.interrupt(player); // 스킬을 쓰면 점령 시도에서 빠진다
 		Respawns.endProtection(player); // 부활 무적 중에 스킬을 쓰면 무적이 풀린다
 		item.skill().channelTick(context, 0);
@@ -209,7 +211,7 @@ public final class SkillCasts {
 	 */
 	private static void endChannel(ServerPlayer player, Channel channel, boolean stopUsing) {
 		CHANNELS.remove(player.getUUID());
-		channel.item.skill().channelEnd(player);
+		channel.item.skill().channelEnd(player, !stopUsing);
 		player.removeEffect(ModEffects.ACTION_LOCK);
 		startCooldown(player, channel.item);
 		if (stopUsing && player.isUsingItem()) {
@@ -220,7 +222,7 @@ public final class SkillCasts {
 	private static void forget(ServerPlayer player) {
 		Channel channel = CHANNELS.remove(player.getUUID());
 		if (channel != null) {
-			channel.item.skill().channelEnd(player);
+			channel.item.skill().channelEnd(player, false);
 		}
 		CHARGES.remove(player.getUUID());
 		COOLDOWNS.remove(player.getUUID());
@@ -241,7 +243,7 @@ public final class SkillCasts {
 				endChannel(player, channel, true); // 죽음, 차원 이동, 떼지 않고 사용이 끊김 (다른 칸으로 바꿈 등)
 				continue;
 			}
-			if (!player.hasEffect(ModEffects.ACTION_LOCK)) {
+			if (!channel.item.timing().movableWhileHeld() && !player.hasEffect(ModEffects.ACTION_LOCK)) {
 				ModEffects.applyUntilRemoved(player, ModEffects.ACTION_LOCK); // 우유 등으로 지워져도 다시 건다
 			}
 			channel.age++;

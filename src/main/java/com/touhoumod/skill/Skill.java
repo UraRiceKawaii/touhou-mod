@@ -63,6 +63,14 @@ public interface Skill {
 	}
 
 	/**
+	 * 유지가 끝났을 때, 어떻게 끝났는지와 함께. released = 우클릭을 떼서 끝남 (false = CC, 죽음, 다른 칸으로 바꿈 등으로 끊김).
+	 * 뗄 때만 무언가 발동하는 스킬(기습 등)은 이것을 구현한다. 기본은 {@link #channelEnd(ServerPlayer)}.
+	 */
+	default void channelEnd(ServerPlayer player, boolean released) {
+		channelEnd(player);
+	}
+
+	/**
 	 * 궁극기: 쓰는 순간(use가 true를 돌려줄 때) 게이지를 쓰는지. false면 스킬이 실제로 발동하는 순간 직접
 	 * {@code UltimateGauge.consume}을 부른다 (예: 첫 우클릭은 준비, 두 번째 우클릭에 발동하는 궁극기).
 	 */

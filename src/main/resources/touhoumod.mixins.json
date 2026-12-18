@@ -18,7 +18,10 @@
 		"ServerPlayerRegenMixin",
 		"SpawnAreaWallMixin",
 		"StatusEffectHooksMixin",
-		"ServerLevelMixin"
+		"ServerLevelMixin",
+		"InvisibleTraceMixin",
+		"InvisibleStepsMixin",
+		"PlayerInvisibleStepsMixin"
 	],
 	"injectors": {
 		"defaultRequire": 1

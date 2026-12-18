@@ -42,6 +42,11 @@ public final class Dazes {
 		target.needsSync = true;
 	}
 
+	/** 기절을 바로 푼다 (끌어당기기가 끝났을 때 등). */
+	public static void release(LivingEntity target) {
+		target.removeEffect(ModEffects.DAZED);
+	}
+
 	public static boolean isDazed(LivingEntity target) {
 		return target.hasEffect(ModEffects.DAZED);
 	}

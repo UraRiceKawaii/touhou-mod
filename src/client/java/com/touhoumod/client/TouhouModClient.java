@@ -7,6 +7,10 @@ import com.touhoumod.client.cutscene.UltimateTitleHud;
 import com.touhoumod.client.fx.ClientFx;
 import com.touhoumod.client.fx.DazedStars;
 import com.touhoumod.client.fx.DefenseShields;
+import com.touhoumod.client.fx.GazeEyes;
+import com.touhoumod.client.fx.InvisibleHaze;
+import com.touhoumod.client.fx.RopeEffects;
+import com.touhoumod.client.fx.SlashEffects;
 import com.touhoumod.client.fx.ReviveGuardIcons;
 import com.touhoumod.client.fx.StatusMarkersClient;
 import com.touhoumod.client.hatate.HatateClient;
@@ -19,6 +23,7 @@ import com.touhoumod.client.level.LevelHud;
 import com.touhoumod.client.level.PlayerListHud;
 import com.touhoumod.client.result.MatchResultClientState;
 import com.touhoumod.client.status.BuffBarHud;
+import com.touhoumod.client.status.GazeScreenHud;
 import com.touhoumod.client.status.TeamEffectsClientState;
 import com.touhoumod.client.zone.SpawnAreaClientSync;
 import com.touhoumod.client.zone.ZoneClientState;
@@ -34,6 +39,10 @@ public class TouhouModClient implements ClientModInitializer {
 		ReviveGuardIcons.register();
 		DazedStars.register();
 		DefenseShields.register();
+		InvisibleHaze.register();
+		RopeEffects.register();
+		SlashEffects.register();
+		GazeEyes.register();
 		HatateClient.register();
 		LandingPreview.register();
 		ZoneClientState.register();
@@ -47,6 +56,7 @@ public class TouhouModClient implements ClientModInitializer {
 		MatchResultClientState.register();
 		TeamEffectsClientState.register();
 		BuffBarHud.register();
+		GazeScreenHud.register(); // 무의식의 시선을 당한 본인 화면
 		SpawnAreaClientSync.register();
 		ZoneWaypointHud.register();
 		CameraControl.register();

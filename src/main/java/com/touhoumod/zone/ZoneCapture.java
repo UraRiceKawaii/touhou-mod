@@ -73,6 +73,17 @@ public final class ZoneCapture {
 		interrupt(player, null);
 	}
 
+	/** 지금 점령 시도에 참여 중인지. */
+	public static boolean isAttempting(ServerPlayer player) {
+		UUID uuid = player.getUUID();
+		for (CaptureZone zone : Zones.in(player.level())) {
+			if (zone.attempters.contains(uuid)) {
+				return true;
+			}
+		}
+		return false;
+	}
+
 	/**
 	 * 적 attacker에게 맞아서(죽어서 포함) 점령 시도에서 뺀다. 실제로 시도 중이었으면
 	 * {@link ZoneEvents#ATTEMPT_BROKEN}을 알린다 (점령 끊기 기여도).
