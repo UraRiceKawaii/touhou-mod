@@ -1,6 +1,7 @@
 package com.touhoumod.mixin;
 
 import com.touhoumod.effect.ModEffects;
+import com.touhoumod.skill.DefenseStanceSkill;
 import com.touhoumod.skill.GuardSkill;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -14,6 +15,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 /**
  * 피해 상한(GUARD) 효과: 받는 데미지를 방어구 계산 전에 상한값으로 줄인다.
+ * 방어 태세(DEFENSE_STANCE) 효과: 받는 데미지를 방어구 계산 전에 비율로 줄인다 ({@link DefenseStanceSkill}).
  * 방어 자세 중인 플레이어가 공격을 받는 순간 가드 성공음과 반격을 처리하게 알린다 ({@link GuardSkill#onGuardedHit}).
  */
 @Mixin(LivingEntity.class)
@@ -31,6 +33,10 @@ public abstract class GuardDamageMixin {
 		LivingEntity self = (LivingEntity) (Object) this;
 		if (amount > ModEffects.GUARD_DAMAGE_CAP && self.hasEffect(ModEffects.GUARD)) {
 			return ModEffects.GUARD_DAMAGE_CAP; // 막는 소리(가드 성공음)는 GuardSkill.onGuardedHit에서 낸다
+		}
+		if (self.hasEffect(ModEffects.DEFENSE_STANCE)) {
+			// 방어 태세: 모든 데미지를 방어구 계산 전에 줄인다 (막는 소리는 실제로 맞았을 때 DefenseStanceSkill이 낸다)
+			return amount * DefenseStanceSkill.damageTakenMultiplier(self);
 		}
 		return amount;
 	}

@@ -32,6 +32,10 @@ public final class ModEffects {
 	private static final Identifier BOUND_SPEED_ID = TouhouMod.id("effect.bound.speed");
 	private static final Identifier DAZED_SPEED_ID = TouhouMod.id("effect.dazed.speed");
 	private static final Identifier CAMERA_MODE_SPEED_ID = TouhouMod.id("effect.camera_mode.speed");
+	/** 광폭화의 공격력 증가 수정자 id. */
+	private static final Identifier BERSERK_ATTACK_ID = TouhouMod.id("effect.berserk.attack");
+	/** 광폭화가 올리는 공격력 비율 (0.5 = +50%). 레벨 배율까지 곱해진 현재 공격력에 곱해진다. */
+	public static final double BERSERK_ATTACK_BONUS = 0.5;
 	/** 이동 속도를 줄이지만 시야각(화면 확대)에는 반영하지 않는 수정자들. */
 	private static final List<Identifier> NO_FOV_SPEED_IDS = List.of(ROOTED_SPEED_ID, ACTION_LOCK_SPEED_ID,
 			STUNNED_SPEED_ID, REVIVING_SPEED_ID, BOUND_SPEED_ID, DAZED_SPEED_ID, CAMERA_MODE_SPEED_ID);
@@ -153,6 +157,22 @@ public final class ModEffects {
 					.addAttributeModifier(Attributes.MOVEMENT_SPEED, CAMERA_MODE_SPEED_ID,
 							-0.5, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
 
+	/**
+	 * 방어 태세 (모미지 "익스펠리즈 가나안"): 유지하는 동안 받는 모든 데미지가 줄어든다 (GuardDamageMixin).
+	 * 줄어드는 비율과 막는 소리는 {@code DefenseStanceSkill}. 유지하는 동안만 걸려 있으므로 남은 시간 숫자는 보이지 않는다.
+	 */
+	public static final Holder<MobEffect> DEFENSE_STANCE = register("defense_stance", rule -> rule.noTimer(),
+			new ModMobEffect(MobEffectCategory.BENEFICIAL, 0xF0F0F0));
+
+	/**
+	 * 광폭화 (모미지 궁극기): 공격력 +{@link #BERSERK_ATTACK_BONUS} (곱하기). 레벨 배율과 같은 방식(공격력 속성 전체에 곱함)이라
+	 * 레벨 보너스를 포함한 현재 공격력 기준으로 오른다.
+	 */
+	public static final Holder<MobEffect> BERSERK = register("berserk", rule -> rule,
+			new ModMobEffect(MobEffectCategory.BENEFICIAL, 0xD82020)
+					.addAttributeModifier(Attributes.ATTACK_DAMAGE, BERSERK_ATTACK_ID,
+							BERSERK_ATTACK_BONUS, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
+
 	/** 피해 상한 효과 중 받는 데미지의 최댓값. */
 	public static final float GUARD_DAMAGE_CAP = 1.0f;
 	/** 피해 상한 효과가 데미지를 줄일 때 나는 소리. */
@@ -266,5 +286,7 @@ public final class ModEffects {
 		target.removeEffect(DAZED);
 		target.removeEffect(CAMERA_MODE);
 		target.removeEffect(PHOTO_FREEZE);
+		target.removeEffect(DEFENSE_STANCE);
+		target.removeEffect(BERSERK);
 	}
 }

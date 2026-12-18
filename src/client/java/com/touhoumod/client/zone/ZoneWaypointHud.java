@@ -4,7 +4,10 @@ import com.touhoumod.TouhouMod;
 import com.touhoumod.client.render.HudCanvas;
 import com.touhoumod.client.render.HudRender;
 import com.touhoumod.client.render.ScreenProjection;
+import com.touhoumod.item.SkillItem;
 import com.touhoumod.network.ZoneSyncPayload;
+import com.touhoumod.skill.ZoneWarpSkill;
+import com.touhoumod.zone.ZoneAim;
 import com.touhoumod.zone.ZoneConfig;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
@@ -17,6 +20,8 @@ import net.minecraft.world.phys.Vec3;
  *       아래에 거리 (예: 42m).</li>
  *   <li>화면 밖(옆, 뒤)이면 화면 가장자리에 그 방향을 가리키는 화살표와 아이콘.</li>
  *   <li>점령 시도 중이면 시도 팀 색으로 깜빡인다 (빛기둥, 현황판과 같은 색).</li>
+ *   <li>모미지 "천리안"을 손에 들고 있으면, 순간이동할 거점(바라보는 방향에 가장 가까운 거점, {@link ZoneAim})을
+ *       크게, 금색 테두리로 강조하고 이름과 거리를 크게 보여 준다. 벽 너머여도 보인다.</li>
  *   <li>화면 위쪽 점령 현황판, 아래쪽 핫바/액션바/레벨 표시 자리는 비워 둔다
  *       ({@link ZoneConfig#WAYPOINT_TOP_MARGIN}, {@link ZoneConfig#WAYPOINT_BOTTOM_MARGIN}).</li>
  * </ul>
@@ -30,6 +35,9 @@ public final class ZoneWaypointHud {
 	private static final int ARROW_OFFSET = 11;
 	/** 화살표 길이의 반 (GUI 좌표). */
 	private static final double ARROW_HALF = 4.5;
+	/** 천리안으로 고른 거점 아이콘의 크기 배율과 테두리 색. */
+	private static final float AIMED_SCALE = 2.0f;
+	private static final int AIMED_BORDER = 0xFFFFD54A;
 
 	private ZoneWaypointHud() {
 	}
@@ -56,10 +64,12 @@ public final class ZoneWaypointHud {
 		double centerX = canvas.width() / 2.0;
 		double centerY = Math.max(top, Math.min(bottom, canvas.height() / 2.0));
 
+		// 천리안을 들고 있으면 바라보는 방향의 거점을 크게 강조 (다른 아이콘 위에 보이도록 마지막에 그림)
+		ZoneSyncPayload.Entry aimed = aimedZone(player, canvas.partialTick());
+		Runnable drawAimed = null;
+
 		for (ZoneSyncPayload.Entry zone : ZoneClientState.zones()) {
-			Vec3 target = new Vec3(zone.center().getX() + 0.5,
-					zone.center().getY() + 1.0 + ZoneConfig.PILLAR_HEIGHT + ZoneConfig.GAUGE_ABOVE_PILLAR,
-					zone.center().getZ() + 0.5);
+			Vec3 target = ZoneAim.markerPoint(zone.center());
 			ScreenProjection.Point point = ScreenProjection.project(target);
 			if (point == null) {
 				return;
@@ -71,7 +81,13 @@ public final class ZoneWaypointHud {
 			double sx = (point.x() + 1.0) / 2.0 * canvas.width();
 			double sy = (1.0 - point.y()) / 2.0 * canvas.height();
 			if (point.inFront() && sx >= left && sx <= right && sy >= top && sy <= bottom) {
-				drawIcon(canvas, (int) Math.round(sx), (int) Math.round(sy), zone.name(), rgb, meters);
+				int ix = (int) Math.round(sx);
+				int iy = (int) Math.round(sy);
+				if (zone == aimed) {
+					drawAimed = () -> drawAimedIcon(canvas, ix, iy, zone.name(), rgb, meters);
+				} else {
+					drawIcon(canvas, ix, iy, zone.name(), rgb, meters);
+				}
 				continue;
 			}
 
@@ -107,8 +123,44 @@ public final class ZoneWaypointHud {
 			int ix = (int) Math.round(centerX + dx * t);
 			int iy = (int) Math.round(centerY + dy * t);
 			drawArrow(canvas, ix + dx * ARROW_OFFSET, iy + dy * ARROW_OFFSET, dx, dy, rgb);
-			drawIcon(canvas, ix, iy, zone.name(), rgb, meters);
+			if (zone == aimed) {
+				drawAimed = () -> drawAimedIcon(canvas, ix, iy, zone.name(), rgb, meters);
+			} else {
+				drawIcon(canvas, ix, iy, zone.name(), rgb, meters);
+			}
 		}
+		if (drawAimed != null) {
+			drawAimed.run();
+		}
+	}
+
+	/** 손에 천리안({@link ZoneWarpSkill})을 들고 있으면 바라보는 방향에 가장 가까운 거점 (서버와 같은 계산). 아니면 null. */
+	private static ZoneSyncPayload.Entry aimedZone(LocalPlayer player, float partialTick) {
+		if (!(player.getMainHandItem().getItem() instanceof SkillItem item) || !(item.skill() instanceof ZoneWarpSkill)) {
+			return null;
+		}
+		return ZoneAim.pick(player.getEyePosition(partialTick), player.getViewVector(partialTick),
+				ZoneClientState.zones(), ZoneSyncPayload.Entry::center);
+	}
+
+	/**
+	 * 강조된 아이콘 (천리안이 고른 거점): 보통 아이콘의 {@link #AIMED_SCALE}배 크기, 굵은 금색 테두리, 큰 이름과 거리.
+	 * 화면 가장자리에 붙어 있어도 잘리지 않게 안쪽으로 당긴다.
+	 */
+	private static void drawAimedIcon(HudCanvas canvas, int cx, int cy, String name, int rgb, int meters) {
+		int h = Math.round(ZoneConfig.WAYPOINT_ICON_SIZE * AIMED_SCALE);
+		int w = Math.max(h, Math.round(canvas.textWidth(name) * AIMED_SCALE) + 8);
+		int below = 4 + canvas.lineHeight(); // 거리 글자 자리
+		cx = Math.max(w / 2 + 2, Math.min(canvas.width() - w / 2 - 2, cx));
+		cy = Math.max(h / 2 + 2, Math.min(canvas.height() - h / 2 - below, cy));
+		int x0 = cx - w / 2;
+		int y0 = cy - h / 2;
+		canvas.fill(x0 - 2, y0 - 2, x0 + w + 2, y0 + h + 2, AIMED_BORDER);
+		canvas.fill(x0, y0, x0 + w, y0 + h, 0xF0000000 | rgb);
+		canvas.outline(x0, y0, x0 + w, y0 + h, BORDER);
+		int textHeight = Math.round(canvas.lineHeight() * AIMED_SCALE);
+		canvas.scaledCenteredText(name, cx + 1, y0 + (h - textHeight) / 2 + 1, AIMED_SCALE, TEXT);
+		canvas.scaledCenteredText(meters + "m", cx, y0 + h + 4, 1.0f, AIMED_BORDER);
 	}
 
 	/** 아이콘 (가운데 cx, cy): 팀 색 네모 + 흰 테두리 + 이름, 아래에 작은 거리 글자. */

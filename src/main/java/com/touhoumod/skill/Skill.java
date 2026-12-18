@@ -34,6 +34,14 @@ public interface Skill {
 		return false;
 	}
 
+	/**
+	 * 끝난 동작이 취소로 끝났는지 ({@link #cooldownAfterAction} 스킬, 충전 스킬). true면 내부 쿨타임을 돌리지 않는다.
+	 * {@link #busy}가 false가 된 뒤 한 번 불리므로, 취소 표시는 여기서 읽으면서 지운다. 예: 천리안 시전 중 CC에 걸림.
+	 */
+	default boolean takeCancelled(ServerPlayer player) {
+		return false;
+	}
+
 	/** 충전 중 매 틱 (지금 떼면 어떻게 될지 시전자에게 보여 줄 때). context.charge()는 지금 충전 정도. */
 	default void preview(SkillContext context) {
 	}

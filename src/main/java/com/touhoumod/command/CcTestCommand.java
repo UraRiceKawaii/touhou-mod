@@ -3,6 +3,8 @@ package com.touhoumod.command;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
 import com.touhoumod.TouhouMod;
+import com.touhoumod.character.roster.Momiji;
+import com.touhoumod.zone.Zones;
 import com.touhoumod.effect.Binds;
 import com.touhoumod.effect.Dazes;
 import com.touhoumod.effect.ModEffects;
@@ -25,19 +27,23 @@ import java.util.Iterator;
 import java.util.List;
 import java.util.Locale;
 import java.util.function.Consumer;
+import java.util.function.Predicate;
 import java.util.stream.Collectors;
 
 /**
  * /touhou cctest &lt;CC&gt; : CC에 걸린 채 죽었을 때 부활 포인트로 제대로 가는지 확인한다 (관리자 전용, 혼자서도 가능).
  *
- * <p>명령어를 쓴 플레이어에게 그 CC를 걸고 바로 죽인 뒤, 부활 위치에 도착했는지, 그 뒤 1초 동안 순간이동으로
+ * <p>명령어를 쓴 플레이어에게 그 CC를 걸고 바로 죽인 뒤, 부활 위치에 도착했는지, 그 뒤 2초 동안 순간이동으로
  * 끌려가지 않았는지(걸어서 움직이는 것은 괜찮음), 효과가 남지 않았는지 확인해서 알려 준다.
  * 팀에 들어가 있어야 한다 (즉시 부활은 팀이 있을 때만). 부활 보호는 테스트 전에 지운다.
  * 새 CC를 만들면 {@link Case}에 한 줄 추가해서 확인한다.
  */
 public final class CcTestCommand {
-	/** 죽인 뒤 확인까지 (틱). 그 사이 위치 고정, 강제 이동이 남아 있으면 죽은 자리로 되돌려 놓았을 것이다. */
-	private static final int CHECK_DELAY_TICKS = 20;
+	/**
+	 * 죽인 뒤 확인까지 (틱). 그 사이 위치 고정, 강제 이동이 남아 있으면 죽은 자리로 되돌려 놓았을 것이다.
+	 * 시전 뒤 옮기는 스킬(천리안에 시전 시간을 둘 때)이 옮겼을 시점보다 넉넉히 길게.
+	 */
+	private static final int CHECK_DELAY_TICKS = 40;
 	/** 부활 직후 위치가 부활 위치에서 이만큼(블록) 안이면 도착. */
 	private static final double TOLERANCE = 1.5;
 	/** 한 틱 사이에 이만큼(블록) 넘게 움직이면 순간이동(위치 고정, 강제 이동이 되돌려 놓음)으로 본다. 걷기, 달리기는 한 틱에 0.5블록 미만. */
@@ -52,14 +58,24 @@ public final class CcTestCommand {
 		PHOTO_FREEZE("photo_freeze", p -> {
 			Dazes.apply(p, 5.0);
 			PhotoFreezes.apply(p, 5.0);
-		});
+		}),
+		// 모미지 천리안: 가장 가까운 거점으로 순간이동한 뒤 바로 죽는다 (시전 시간을 다시 두면, 시전 중에 죽은 뒤 거점으로 끌려가면 실패)
+		SENRIGAN("senrigan", p -> Momiji.SENRIGAN.startTestCast(p),
+				p -> Zones.nearest(p.level(), p.position()).isPresent());
 
 		final String id;
 		final Consumer<ServerPlayer> apply;
+		/** 테스트할 수 있는 상태인지 (필요한 거점이 있는지 등). false면 건너뛴다. */
+		final Predicate<ServerPlayer> ready;
 
 		Case(String id, Consumer<ServerPlayer> apply) {
+			this(id, apply, p -> true);
+		}
+
+		Case(String id, Consumer<ServerPlayer> apply, Predicate<ServerPlayer> ready) {
 			this.id = id;
 			this.apply = apply;
+			this.ready = ready;
 		}
 	}
 
@@ -134,6 +150,12 @@ public final class CcTestCommand {
 			}
 			if (run.deathPos == null) {
 				if (now >= run.startAt) {
+					if (!run.test.ready.test(run.player)) {
+						it.remove(); // 테스트할 수 없음 (거점이 없음 등): 건너뛴다
+						run.player.sendSystemMessage(Component.translatable("message.touhoumod.cctest.no_zone",
+								run.test.id).withStyle(ChatFormatting.YELLOW));
+						continue;
+					}
 					start(run, now);
 				}
 				continue;
@@ -162,7 +184,7 @@ public final class CcTestCommand {
 	}
 
 	/**
-	 * 결과: 부활 위치에 도착했는지, 그 뒤 1초 동안 순간이동으로 끌려가지 않았는지(위치 고정, 강제 이동이 덮어쓰지 않았는지),
+	 * 결과: 부활 위치에 도착했는지, 그 뒤 2초 동안 순간이동으로 끌려가지 않았는지(위치 고정, 강제 이동이 덮어쓰지 않았는지),
 	 * 모드 효과와 중력 끄기가 남지 않았는지.
 	 */
 	private static void report(Run run) {

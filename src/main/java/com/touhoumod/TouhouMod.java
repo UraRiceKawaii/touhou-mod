@@ -16,6 +16,8 @@ import com.touhoumod.item.ModItemGroups;
 import com.touhoumod.item.ModItems;
 import com.touhoumod.network.ModNetworking;
 import com.touhoumod.skill.DashManager;
+import com.touhoumod.skill.DefenseStanceSkill;
+import com.touhoumod.skill.ZoneWarpSkill;
 import com.touhoumod.skill.SkillCasts;
 import com.touhoumod.skill.SkillTasks;
 import com.touhoumod.skill.fx.Cutscenes;
@@ -61,6 +63,8 @@ public class TouhouMod implements ModInitializer {
 		Respawns.register();
 		PlayerLevels.register();
 		Contributions.register();
+		DefenseStanceSkill.register();
+		ZoneWarpSkill.register();
 		LOGGER.info("TouhouMod initialized");
 	}
 

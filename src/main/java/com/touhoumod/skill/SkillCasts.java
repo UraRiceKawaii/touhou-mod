@@ -285,7 +285,9 @@ public final class SkillCasts {
 				if (player.isAlive() && item.skill().busy(player)) {
 					return false;
 				}
-				startCooldown(player, item);
+				if (!item.skill().takeCancelled(player)) {
+					startCooldown(player, item); // 취소로 끝난 동작은 내부 쿨타임 없음
+				}
 				return true;
 			});
 			if (entry.getValue().isEmpty()) {

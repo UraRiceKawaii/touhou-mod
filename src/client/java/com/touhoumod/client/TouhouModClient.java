@@ -6,6 +6,7 @@ import com.touhoumod.client.cutscene.CutsceneHud;
 import com.touhoumod.client.cutscene.UltimateTitleHud;
 import com.touhoumod.client.fx.ClientFx;
 import com.touhoumod.client.fx.DazedStars;
+import com.touhoumod.client.fx.DefenseShields;
 import com.touhoumod.client.fx.ReviveGuardIcons;
 import com.touhoumod.client.fx.StatusMarkersClient;
 import com.touhoumod.client.hatate.HatateClient;
@@ -32,6 +33,7 @@ public class TouhouModClient implements ClientModInitializer {
 		StatusMarkersClient.register();
 		ReviveGuardIcons.register();
 		DazedStars.register();
+		DefenseShields.register();
 		HatateClient.register();
 		LandingPreview.register();
 		ZoneClientState.register();

@@ -22,6 +22,10 @@
 	"item.touhoumod.hatate_focus_shot": "포커스 샷",
 	"item.touhoumod.hatate_capture_shot": "캡처 샷",
 	"item.touhoumod.hatate_panorama_shot": "풀 파노라마 샷",
+	"item.touhoumod.momiji": "이누바시리 모미지",
+	"item.touhoumod.momiji_expellees_canaan": "익스펠리즈 가나안",
+	"item.touhoumod.momiji_senrigan": "천리안",
+	"item.touhoumod.momiji_berserk": "광폭화",
 
 	"effect.touhoumod.rooted": "고정됨",
 	"effect.touhoumod.guard": "방어 자세",
@@ -35,6 +39,8 @@
 	"effect.touhoumod.dazed": "기절",
 	"effect.touhoumod.camera_mode": "카메라 모드",
 	"effect.touhoumod.photo_freeze": "사진 속 멈춤",
+	"effect.touhoumod.defense_stance": "방어 태세",
+	"effect.touhoumod.berserk": "광폭화",
 
 	"message.touhoumod.selected": "%s 선택됨",
 	"message.touhoumod.change_locked": "지금은 캐릭터를 바꿀 수 없습니다",
@@ -160,10 +166,11 @@
 	"help.touhoumod.clearmobs": "모든 몹(야생동물 포함) 없애기",
 	"command.touhoumod.clearmobs": "몹 %s마리를 없앴습니다.",
 	"help.touhoumod.lock": "캐릭터 변경 금지 / 허용",
-	"help.touhoumod.cctest": "CC(stunned, rooted, bound, dazed, photo_freeze)에 걸린 채 죽어서 부활 포인트로 가는지 확인 (자신에게)",
+	"help.touhoumod.cctest": "CC(stunned, rooted, bound, dazed, photo_freeze)에 걸리거나 천리안 시전(senrigan) 중에 죽어서 부활 포인트로 가는지 확인 (자신에게)",
 	"message.touhoumod.cctest.no_team": "팀에 들어가 있어야 테스트할 수 있습니다 (즉시 부활은 팀이 있을 때만).",
+	"message.touhoumod.cctest.no_zone": "[CC 테스트] %s: 이 차원에 거점이 없어서 건너뜀 (천리안 시전에는 거점이 필요함).",
 	"message.touhoumod.cctest.pass": "[CC 테스트] %s: 통과 (부활 위치 도착, 오차 %s블록 / 죽은 자리에서 %s블록 떨어짐, 끌려가지 않음, 남은 효과 없음)",
-	"message.touhoumod.cctest.fail": "[CC 테스트] %s: 실패 (도착 위치가 부활 위치에서 %s블록, 1초 동안 가장 큰 순간이동 %s블록, 남은 효과: %s, 중력 꺼짐: %s)",
+	"message.touhoumod.cctest.fail": "[CC 테스트] %s: 실패 (도착 위치가 부활 위치에서 %s블록, 2초 동안 가장 큰 순간이동 %s블록, 남은 효과: %s, 중력 꺼짐: %s)",
 
 	"command.touhoumod.settings.header": "=== 서버 설정 ===",
 	"command.touhoumod.settings.line": "%s (%s): %s",
