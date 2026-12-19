@@ -16,7 +16,7 @@ import net.minecraft.server.level.ServerPlayer;
 import java.util.Optional;
 
 /**
- * /touhou map build &lt;번호&gt; (관리자): 맵을 짓는다 (1: 성벽, 2: 하쿠레이 신사). x, z는 맵에 정해진 절대 좌표 그대로, 1층 바닥은 내 발밑 블록 높이.
+ * /touhou map build &lt;번호&gt; (관리자): 맵을 짓는다 (1: 성벽, 2: 하쿠레이 신사, 3: 지옥 나선). x, z는 맵에 정해진 절대 좌표 그대로, 1층 바닥은 내 발밑 블록 높이.
  * 확인 없이 한 번 입력으로 바로 짓는다 ({@link MapRequests}). 맵 설치 아이템은 지금처럼 두 번 우클릭해 확인한다.
  * 기존 점령지와 부활 포인트는 모두 지우고 맵의 것으로 새로 설치한다. 게임 중에는 쓸 수 없다.
  * 클릭한 블록을 중심으로 지으려면 맵 설치 아이템을 쓴다.

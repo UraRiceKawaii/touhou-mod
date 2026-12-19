@@ -25,7 +25,7 @@ import java.util.function.BiConsumer;
  * <p>월드에는 맵이 한 번에 하나만 있다. 새 맵을 지으면 전에 지은 맵의 블록을 원래대로 되돌린 뒤 짓는다
  * ({@link PlacedMapData}에 원래 블록과 위치를 저장). 원래 블록을 저장하기 전에 지은 예전 크기의 1번 맵은
  * {@link LegacyMapOne}이 찾아서 지운다. 점령지와 부활 포인트도 모두 지우고 새 맵의 것으로 설치한다.
- * 새 맵은 클래스 하나를 만들고 {@link #MAPS}에 한 줄 추가한다 (1번 {@link MapOne}, 2번 {@link MapTwo}).
+ * 새 맵은 클래스 하나를 만들고 {@link #MAPS}에 한 줄 추가한다 (1번 {@link MapOne}, 2번 {@link MapTwo}, 3번 {@link MapThree}).
  */
 public final class GameMaps {
 	/**
@@ -40,7 +40,8 @@ public final class GameMaps {
 	/** 맵 번호 → 맵. */
 	private static final Map<Integer, MapSpec> MAPS = Map.of(
 			1, new MapSpec(MapOne::build, "73×105"),
-			2, new MapSpec(MapTwo::build, "115×76"));
+			2, new MapSpec(MapTwo::build, "115×76"),
+			3, new MapSpec(MapThree::build, "115×115"));
 
 	/** 맵을 지은 뒤 맞추는 게임용 서버 설정 (설정 → 원하는 값): 몹 스폰 끔, 날씨 맑음 고정, 낮 고정. */
 	private static final Map<TouhouSettings.Key, Boolean> MATCH_SETTINGS = new LinkedHashMap<>();

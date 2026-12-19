@@ -48,6 +48,16 @@ public record SpawnPoint(ResourceKey<Level> dimension, Vec3 pos, float yaw, bool
 		return new SpawnPoint(dimension, pos, facing, true, List.of());
 	}
 
+	/**
+	 * {@link #balcony(ResourceKey, BlockPos, float)}와 같지만 바라보는 방향을 동서남북으로 맞추지 않고 yaw 그대로 쓴다
+	 * (맵이 대각선 방향을 정할 때. 예: 북동 = -135).
+	 */
+	public static SpawnPoint balconyFacingExactly(ResourceKey<Level> dimension, BlockPos base, float yaw) {
+		BlockPos floorCenter = base.above(RespawnConfig.BALCONY_FLOOR_HEIGHT);
+		Vec3 pos = new Vec3(floorCenter.getX() + 0.5, floorCenter.getY() + 1.0, floorCenter.getZ() + 0.5);
+		return new SpawnPoint(dimension, pos, yaw, true, List.of());
+	}
+
 	/** 바닥 중심 블록 (발 바로 아래). */
 	public BlockPos floorCenter() {
 		return BlockPos.containing(pos).below();

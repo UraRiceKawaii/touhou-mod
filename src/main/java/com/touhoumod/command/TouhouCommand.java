@@ -52,7 +52,7 @@ public final class TouhouCommand {
 			new HelpEntry("/touhou spawn remove blue|red", "help.touhoumod.spawn_remove", true),
 			new HelpEntry("/touhou spawn list", "help.touhoumod.spawn_list", true),
 			new HelpEntry("/touhou spawn clear", "help.touhoumod.spawn_clear", true),
-			new HelpEntry("/touhou map build 1|2","help.touhoumod.map_build", true),
+			new HelpEntry("/touhou map build 1|2|3", "help.touhoumod.map_build", true),
 			new HelpEntry("/touhou map reset", "help.touhoumod.map_reset", true),
 			new HelpEntry("/touhou map remove", "help.touhoumod.map_remove", true),
 			new HelpEntry("/touhou settings", "help.touhoumod.settings", false),
