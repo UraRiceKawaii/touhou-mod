@@ -16,13 +16,13 @@ import net.minecraft.server.level.ServerPlayer;
 import java.util.Optional;
 
 /**
- * /touhou map build &lt;번호&gt; (관리자): 맵을 짓는다. x, z는 맵에 정해진 절대 좌표 그대로, 1층 바닥은 내 발밑 블록 높이.
- * 처음 입력하면 확인 메시지가 뜨고, 10초 안에 한 번 더 입력하면 진행한다 ({@link MapRequests}).
+ * /touhou map build &lt;번호&gt; (관리자): 맵을 짓는다 (1: 성벽, 2: 하쿠레이 신사). x, z는 맵에 정해진 절대 좌표 그대로, 1층 바닥은 내 발밑 블록 높이.
+ * 확인 없이 한 번 입력으로 바로 짓는다 ({@link MapRequests}). 맵 설치 아이템은 지금처럼 두 번 우클릭해 확인한다.
  * 기존 점령지와 부활 포인트는 모두 지우고 맵의 것으로 새로 설치한다. 게임 중에는 쓸 수 없다.
  * 클릭한 블록을 중심으로 지으려면 맵 설치 아이템을 쓴다.
  * 월드에는 맵이 하나만 있다: 새로 지으면 전에 지은 맵이 원래 블록으로 되돌아간다.
- * /touhou map reset (관리자): 지어 둔 맵을 같은 자리에 지금 설정으로 다시 짓는다 (예전 크기 맵이면 예전 범위도 되돌린 뒤).
- * 맵 짓기와 같이 한 번 더 입력해 확인한다.
+ * /touhou map reset (관리자): 지어 둔 맵을 같은 자리에 지금 설정으로 바로 다시 짓는다 (예전 크기 맵이면 예전 범위도
+ * 되돌린 뒤). 확인 없이 한 번에 진행한다.
  * /touhou map remove (관리자): 지어 둔 맵을 지우고 원래 블록으로 되돌린다 (점령지, 부활 포인트도 지움).
  */
 final class MapCommand {
@@ -38,7 +38,7 @@ final class MapCommand {
 										GameMaps.ids().stream().map(String::valueOf), builder))
 								.executes(ctx -> build(ctx, IntegerArgumentType.getInteger(ctx, "map")))))
 				.then(Commands.literal("reset").executes(ctx -> MapRequests.requestReset(
-						ctx.getSource().getPlayerOrException(), "message.touhoumod.map.confirm_command") ? 1 : 0))
+						ctx.getSource().getPlayerOrException()) ? 1 : 0))
 				.then(Commands.literal("remove").executes(MapCommand::remove));
 	}
 
@@ -58,8 +58,7 @@ final class MapCommand {
 
 	private static int build(CommandContext<CommandSourceStack> ctx, int id) throws CommandSyntaxException {
 		ServerPlayer player = ctx.getSource().getPlayerOrException();
-		boolean built = MapRequests.request(player, id, 0, player.getOnPos().getY(), 0,
-				"message.touhoumod.map.confirm_command");
+		boolean built = MapRequests.request(player, id, 0, player.getOnPos().getY(), 0, null); // 확인 없이 바로
 		return built ? 1 : 0;
 	}
 }

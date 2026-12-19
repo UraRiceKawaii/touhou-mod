@@ -30,8 +30,12 @@ import java.util.Optional;
  * 점령지 블록과 겹치는 칸은 건드리지 않는다. 부활 지역 규칙(상대 팀 출입 금지, 데미지 무시)은 {@link SpawnZones}.
  */
 public final class SpawnPoints {
-	/** 블록을 바꿀 때 이웃 블록 갱신 없이 (물이 흐르거나 모래가 떨어지지 않게) 클라이언트에만 알린다. */
-	private static final int PLACE_FLAGS = Block.UPDATE_CLIENTS;
+	/**
+	 * 블록을 바꿀 때 이웃 블록 갱신 없이 (물이 흐르거나 모래가 떨어지지 않게) 클라이언트에만 알린다.
+	 * 모양 갱신과 아이템 떨어짐도 막는다 (받침을 잃은 풀, 꽃 등이 아이템으로 떨어지지 않게).
+	 */
+	private static final int PLACE_FLAGS = Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE
+			| Block.UPDATE_SUPPRESS_DROPS | Block.UPDATE_SKIP_BLOCK_ENTITY_SIDEEFFECTS;
 
 	private SpawnPoints() {
 	}

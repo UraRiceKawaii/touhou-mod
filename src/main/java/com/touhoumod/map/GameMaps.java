@@ -1,6 +1,7 @@
 package com.touhoumod.map;
 
 import com.touhoumod.respawn.SpawnPoints;
+import com.touhoumod.settings.TouhouSettings;
 import com.touhoumod.util.SafeSpots;
 import com.touhoumod.zone.CaptureZone;
 import com.touhoumod.zone.Zones;
@@ -9,10 +10,10 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.Block;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -24,18 +25,59 @@ import java.util.function.BiConsumer;
  * <p>월드에는 맵이 한 번에 하나만 있다. 새 맵을 지으면 전에 지은 맵의 블록을 원래대로 되돌린 뒤 짓는다
  * ({@link PlacedMapData}에 원래 블록과 위치를 저장). 원래 블록을 저장하기 전에 지은 예전 크기의 1번 맵은
  * {@link LegacyMapOne}이 찾아서 지운다. 점령지와 부활 포인트도 모두 지우고 새 맵의 것으로 설치한다.
- * 새 맵은 클래스 하나를 만들고 {@link #MAPS}에 한 줄 추가한다.
+ * 새 맵은 클래스 하나를 만들고 {@link #MAPS}에 한 줄 추가한다 (1번 {@link MapOne}, 2번 {@link MapTwo}).
  */
 public final class GameMaps {
-	/** 맵 번호 → 짓는 방법 (builder, 1층 바닥 블록 높이). */
-	private static final Map<Integer, BiConsumer<MapBuilder, Integer>> MAPS = Map.of(
-			1, MapOne::build);
+	/**
+	 * 지을 수 있는 맵 하나.
+	 *
+	 * @param build 짓는 방법 (builder, 1층 바닥 블록 높이)
+	 * @param size  확인 메시지에 보여 줄 대략의 크기 (가로×세로, 경계 포함)
+	 */
+	private record MapSpec(BiConsumer<MapBuilder, Integer> build, String size) {
+	}
+
+	/** 맵 번호 → 맵. */
+	private static final Map<Integer, MapSpec> MAPS = Map.of(
+			1, new MapSpec(MapOne::build, "73×105"),
+			2, new MapSpec(MapTwo::build, "115×76"));
+
+	/** 맵을 지은 뒤 맞추는 게임용 서버 설정 (설정 → 원하는 값): 몹 스폰 끔, 날씨 맑음 고정, 낮 고정. */
+	private static final Map<TouhouSettings.Key, Boolean> MATCH_SETTINGS = new LinkedHashMap<>();
+
+	static {
+		MATCH_SETTINGS.put(TouhouSettings.Key.MOB_SPAWN, false);
+		MATCH_SETTINGS.put(TouhouSettings.Key.WEATHER, true);
+		MATCH_SETTINGS.put(TouhouSettings.Key.DAYTIME, true);
+	}
 
 	private GameMaps() {
 	}
 
 	public static List<Integer> ids() {
 		return MAPS.keySet().stream().sorted().toList();
+	}
+
+	/** 맵의 대략적인 크기 (확인 메시지용). 없는 맵이면 "?". */
+	public static String size(int id) {
+		MapSpec spec = MAPS.get(id);
+		return spec == null ? "?" : spec.size();
+	}
+
+	/**
+	 * 게임용 서버 설정(몹 스폰 끔, 맑음 고정, 낮 고정)을 확인하고 다른 것만 바꾼다.
+	 *
+	 * @return 바꾼 설정과 바꾼 값 (순서대로). 이미 맞으면 빈 목록
+	 */
+	public static Map<TouhouSettings.Key, Boolean> applyMatchSettings(MinecraftServer server) {
+		Map<TouhouSettings.Key, Boolean> changed = new LinkedHashMap<>();
+		MATCH_SETTINGS.forEach((key, wanted) -> {
+			if (TouhouSettings.get(key) != wanted) {
+				TouhouSettings.set(server, key, wanted);
+				changed.put(key, wanted);
+			}
+		});
+		return changed;
 	}
 
 	private static PlacedMapData data(MinecraftServer server) {
@@ -76,7 +118,7 @@ public final class GameMaps {
 	 * 다 지은 뒤 블록에 끼인 플레이어는 바로 위 안전한 곳으로 옮긴다.
 	 */
 	public static Result build(ServerLevel level, int id, int originX, int floorY, int originZ) {
-		BiConsumer<MapBuilder, Integer> map = MAPS.get(id);
+		MapSpec map = MAPS.get(id);
 		if (map == null) {
 			return new Result(false, 0, List.of(), null, null);
 		}
@@ -84,7 +126,7 @@ public final class GameMaps {
 		Integer removed = clearPlaced(server).orElse(null);
 
 		MapBuilder builder = new MapBuilder(level, originX, originZ);
-		map.accept(builder, floorY);
+		map.build().accept(builder, floorY);
 		PlacedMapData data = data(server);
 		data.placed = PlacedMapData.PlacedMap.of(id, level.dimension(), originX, floorY, originZ,
 				builder.originals());
@@ -92,6 +134,7 @@ public final class GameMaps {
 
 		AABB area = builder.changedArea();
 		if (area != null) {
+			MapBuilder.clearFreshDrops(level, area);
 			SafeSpots.unstickPlayers(level, area);
 		}
 		return new Result(true, builder.changed(), List.copyOf(builder.problems()), removed, builder.arrival());
@@ -154,7 +197,7 @@ public final class GameMaps {
 		for (int i = 0; i < placed.size(); i++) {
 			BlockPos pos = placed.pos(i);
 			if (level.getBlockState(pos) != placed.state(i)) {
-				level.setBlock(pos, placed.state(i), Block.UPDATE_CLIENTS);
+				level.setBlock(pos, placed.state(i), MapBuilder.PLACE_FLAGS);
 			}
 			minX = Math.min(minX, pos.getX());
 			minY = Math.min(minY, pos.getY());
@@ -164,7 +207,9 @@ public final class GameMaps {
 			maxZ = Math.max(maxZ, pos.getZ());
 		}
 		if (placed.size() > 0) {
-			SafeSpots.unstickPlayers(level, new AABB(minX, minY, minZ, maxX + 1, maxY + 1, maxZ + 1));
+			AABB area = new AABB(minX, minY, minZ, maxX + 1, maxY + 1, maxZ + 1);
+			MapBuilder.clearFreshDrops(level, area);
+			SafeSpots.unstickPlayers(level, area);
 		}
 		return Optional.of(placed.mapId());
 	}

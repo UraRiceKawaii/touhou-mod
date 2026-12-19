@@ -8,7 +8,6 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 
@@ -108,7 +107,7 @@ final class LegacyMapOne {
 				for (int dy = 0; dy <= TOP; dy++) {
 					cursor.set(site.originX() + x, y0 + dy, site.originZ() + z);
 					if (level.isInWorldBounds(cursor) && level.getBlockState(cursor) != reference[dy]) {
-						level.setBlock(cursor, reference[dy], Block.UPDATE_CLIENTS);
+						level.setBlock(cursor, reference[dy], MapBuilder.PLACE_FLAGS);
 						changed++;
 					}
 				}

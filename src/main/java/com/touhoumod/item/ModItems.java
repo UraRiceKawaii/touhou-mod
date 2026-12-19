@@ -45,6 +45,7 @@ public final class ModItems {
 		ZONE_ITEMS.add(register("small_capture_zone", props -> new ZonePlaceItem(props, ZoneType.SMALL),
 				new Item.Properties().stacksTo(1)));
 		ZONE_ITEMS.add(register("map_1", props -> new MapPlaceItem(props, 1), new Item.Properties().stacksTo(1)));
+		ZONE_ITEMS.add(register("map_2", props -> new MapPlaceItem(props, 2), new Item.Properties().stacksTo(1)));
 		ZONE_ITEMS.add(register("match_start", MatchStartItem::new, new Item.Properties().stacksTo(1)));
 		for (ZoneTeam team : ZoneTeam.values()) {
 			ZONE_ITEMS.add(register(team.id() + "_spawn_point", props -> new SpawnPointItem(props, team),
