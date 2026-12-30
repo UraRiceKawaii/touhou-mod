@@ -35,7 +35,7 @@ import java.util.UUID;
  *   <li>최대 durationSeconds 동안 ({@link ModEffects#FIRING_FRENZY}, 버프창에 남은 시간). 끝날 때까지 아이템을 바꿀 수 없다
  *       ({@link ItemLocks}).</li>
  *   <li>총알 발사 속도 배율: baseRate + (radius 안의 적 플레이어 수 × perEnemy). 매 틱 다시 센다.
- *       다른 배율(차슈 애플 파이 등)과는 곱해진다.</li>
+ *       다른 배율과는 곱해진다. 차슈 애플 파이는 궁극기를 쓰는 순간 끝난다.</li>
  *   <li>총알이 적에게 데미지를 줄 때마다 체력을 healPerHit 회복한다.</li>
  *   <li>탄창을 다 쓰거나 시간이 지나면 끝난다: 날개가 접히고, 평소 장전 규칙대로 장전해 원래 탄창 크기가 된다.</li>
  *   <li>도중에 죽으면 바로 끝나고 궁극기 게이지는 0이 된다 (쿨타임 0 모드면 그대로).</li>
@@ -130,6 +130,7 @@ public final class FiringFrenzySkill implements Skill {
 		if (slot < 0) {
 			return false; // 총이 핫바에 없다
 		}
+		player.removeEffect(ModEffects.CHASHU_APPLE_PIE); // 차슈 애플 파이 지속 중이면 즉시 끝낸다
 		ItemLocks.selectSlot(player, slot); // 잠그기 전에 총으로 바꾼다
 		gun.overrideCapacity(player, stats.capacity());
 		ModEffects.apply(player, ModEffects.FIRING_FRENZY, stats.durationSeconds());
