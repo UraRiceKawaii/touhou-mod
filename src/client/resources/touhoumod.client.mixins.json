@@ -13,7 +13,11 @@
 		"EntityInvisibilityMixin",
 		"EntityRenderHideMixin",
 		"InventoryLockMixin",
-		"FirstPersonReloadMixin"
+		"FirstPersonReloadMixin",
+		"FirstPersonGunMuzzleMixin",
+		"ThirdPersonGunMuzzleMixin",
+		"ItemStackRenderStateAccessor",
+		"ItemLayerAccessor"
 	],
 	"injectors": {
 		"defaultRequire": 1

@@ -1,6 +1,6 @@
 {
 	"model": {
 		"type": "minecraft:model",
-		"model": "minecraft:item/blaze_rod"
+		"model": "touhoumod:item/marisa_magic_missile"
 	}
 }

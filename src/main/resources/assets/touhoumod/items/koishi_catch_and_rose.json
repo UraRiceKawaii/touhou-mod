@@ -1,6 +1,6 @@
 {
 	"model": {
 		"type": "minecraft:model",
-		"model": "minecraft:item/lead"
+		"model": "touhoumod:item/koishi_catch_and_rose"
 	}
 }

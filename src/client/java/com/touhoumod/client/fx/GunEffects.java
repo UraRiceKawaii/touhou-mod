@@ -43,6 +43,7 @@ public final class GunEffects {
 			state = GunStatePayload.HIDDEN;
 			LAST_SOUND.clear();
 			LAST_SHOT.clear();
+			GunMuzzles.clear();
 		}));
 	}
 
@@ -92,12 +93,17 @@ public final class GunEffects {
 		playSound(level, visual, payload.shooterId(), shooter != null ? shooter.getEyePosition() : payload.shots().get(0).origin());
 	}
 
-	/** 궤적과 화염이 시작하는 총구 위치: 눈에서 앞, 오른쪽 아래 (1인칭은 화면 오른쪽 아래 손 쪽). */
+	/** 궤적과 화염이 시작하는 총구 위치: 그려진 총의 총구 끝 ({@link GunMuzzles}). 안 그려졌으면 눈에서 앞, 오른쪽 아래. */
 	private static Vec3 muzzle(Minecraft mc, Entity shooter, boolean mine, Vec3 fallback) {
 		if (shooter == null) {
 			return fallback;
 		}
 		float pt = mc.getDeltaTracker().getGameTimeDeltaPartialTick(false);
+		boolean firstPerson = mine && mc.options.getCameraType().isFirstPerson() && !CameraControl.isDetached();
+		Vec3 drawn = GunMuzzles.get(shooter, firstPerson, pt);
+		if (drawn != null) {
+			return drawn;
+		}
 		Vec3 eye = shooter.getEyePosition(pt);
 		Vec3 look = shooter.getViewVector(pt).normalize();
 		Vec3 right = look.cross(new Vec3(0.0, 1.0, 0.0));
@@ -106,7 +112,6 @@ public final class GunEffects {
 		}
 		right = right.normalize();
 		Vec3 up = right.cross(look).normalize();
-		boolean firstPerson = mine && mc.options.getCameraType().isFirstPerson() && !CameraControl.isDetached();
 		return firstPerson
 				? eye.add(look.scale(0.7)).add(right.scale(0.28)).add(up.scale(-0.22))
 				: eye.add(look.scale(0.55)).add(right.scale(0.36)).add(up.scale(-0.3));

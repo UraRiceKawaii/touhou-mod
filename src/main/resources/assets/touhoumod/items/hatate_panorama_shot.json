@@ -1,6 +1,6 @@
 {
 	"model": {
 		"type": "minecraft:model",
-		"model": "minecraft:item/painting"
+		"model": "touhoumod:item/hatate_panorama_shot"
 	}
 }

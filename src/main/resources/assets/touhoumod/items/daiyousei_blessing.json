@@ -1,6 +1,6 @@
 {
 	"model": {
 		"type": "minecraft:model",
-		"model": "minecraft:item/totem_of_undying"
+		"model": "touhoumod:item/daiyousei_blessing"
 	}
 }

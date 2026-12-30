@@ -1,6 +1,6 @@
 {
 	"model": {
 		"type": "minecraft:model",
-		"model": "minecraft:item/fermented_spider_eye"
+		"model": "touhoumod:item/koishi_by_your_side"
 	}
 }

@@ -1,6 +1,6 @@
 {
 	"model": {
 		"type": "minecraft:model",
-		"model": "minecraft:item/spyglass"
+		"model": "touhoumod:item/hatate_focus_shot"
 	}
 }

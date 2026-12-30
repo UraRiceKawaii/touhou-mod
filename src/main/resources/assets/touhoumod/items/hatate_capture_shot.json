@@ -1,6 +1,6 @@
 {
 	"model": {
 		"type": "minecraft:model",
-		"model": "minecraft:item/map"
+		"model": "touhoumod:item/hatate_capture_shot"
 	}
 }

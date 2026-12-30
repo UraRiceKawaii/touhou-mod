@@ -1,6 +1,6 @@
 {
 	"model": {
 		"type": "minecraft:model",
-		"model": "minecraft:item/feather"
+		"model": "touhoumod:item/marisa_ground_wing"
 	}
 }

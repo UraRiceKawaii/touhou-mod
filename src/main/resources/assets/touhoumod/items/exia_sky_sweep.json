@@ -1,6 +1,6 @@
 {
 	"model": {
 		"type": "minecraft:model",
-		"model": "minecraft:item/crossbow"
+		"model": "touhoumod:item/exia_sky_sweep"
 	}
 }

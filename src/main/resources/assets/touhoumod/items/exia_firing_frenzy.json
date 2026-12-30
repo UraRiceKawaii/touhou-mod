@@ -1,6 +1,6 @@
 {
 	"model": {
 		"type": "minecraft:model",
-		"model": "minecraft:item/gold_ingot"
+		"model": "touhoumod:item/exia_firing_frenzy"
 	}
 }

@@ -1,6 +1,6 @@
 {
 	"model": {
 		"type": "minecraft:model",
-		"model": "minecraft:item/glistering_melon_slice"
+		"model": "touhoumod:item/daiyousei_area_heal"
 	}
 }
