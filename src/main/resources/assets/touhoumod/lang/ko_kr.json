@@ -34,6 +34,10 @@
 	"item.touhoumod.exia_sky_sweep": "하늘 대청소",
 	"item.touhoumod.exia_chashu_apple_pie": "차슈 애플 파이",
 	"item.touhoumod.exia_firing_frenzy": "발포 중독증",
+	"item.touhoumod.junko": "아카시 준코",
+	"item.touhoumod.junko_table_outlaw": "식탁 위의 무법자",
+	"item.touhoumod.junko_hungry_passive": "배고플 땐 말 걸지 마",
+	"item.touhoumod.junko_hunger_fury": "공복의 분노",
 
 	"effect.touhoumod.rooted": "고정됨",
 	"effect.touhoumod.guard": "방어 자세",
@@ -56,6 +60,9 @@
 	"effect.touhoumod.chashu_apple_pie": "차슈 애플 파이",
 	"effect.touhoumod.firing_frenzy": "발포 중독증",
 	"effect.touhoumod.stalking": "숨어 다가가기",
+	"effect.touhoumod.undying": "불사",
+
+	"fx.touhoumod.dodge": "회피",
 
 	"message.touhoumod.selected": "%s 선택됨",
 	"message.touhoumod.change_locked": "지금은 캐릭터를 바꿀 수 없습니다",
@@ -67,6 +74,7 @@
 	"tooltip.touhoumod.select_hint": "우클릭으로 캐릭터 선택",
 	"tooltip.touhoumod.basic_attack": "평타 데미지: %s",
 	"tooltip.touhoumod.basic_attack_none": "평타 불가",
+	"tooltip.touhoumod.passive": "패시브: 항상 적용",
 	"tooltip.touhoumod.skill_damage": "스킬 데미지: %s",
 	"tooltip.touhoumod.ultimate_gauge": "궁극기 게이지: %s/%s",
 	"message.touhoumod.ultimate_not_ready": "궁극기 게이지 부족 (%s/%s)",
@@ -327,7 +335,7 @@
 	"help.touhoumod.clearmobs": "모든 몹(야생동물 포함) 없애기",
 	"command.touhoumod.clearmobs": "몹 %s마리를 없앴습니다.",
 	"help.touhoumod.lock": "캐릭터 변경 금지 / 허용",
-	"help.touhoumod.cctest": "CC(stunned, rooted, bound, dazed, photo_freeze, silenced, unconscious_gaze)에 걸리거나, 천리안 시전(senrigan), 캐치 앤드 로즈 끌려가기(rose_pull), 총 장전(gun_reload), 발포 중독증(firing_frenzy) 중에 죽어서 부활 포인트로 가는지 확인 (자신에게)",
+	"help.touhoumod.cctest": "CC(stunned, rooted, bound, dazed, photo_freeze, silenced, unconscious_gaze)에 걸리거나, 천리안 시전(senrigan), 캐치 앤드 로즈 끌려가기(rose_pull), 총 장전(gun_reload, junko_reload), 발포 중독증(firing_frenzy), 유지 중 걷기(held_walk) 중에 죽어서 부활 포인트로 가는지 확인 (자신에게)",
 	"message.touhoumod.cctest.no_team": "팀에 들어가 있어야 테스트할 수 있습니다 (즉시 부활은 팀이 있을 때만).",
 	"message.touhoumod.cctest.no_zone": "[CC 테스트] %s: 이 차원에 거점이 없어서 건너뜀 (천리안 시전에는 거점이 필요함).",
 	"message.touhoumod.cctest.pass": "[CC 테스트] %s: 통과 (부활 위치 도착, 오차 %s블록 / 죽은 자리에서 %s블록 떨어짐, 끌려가지 않음, 남은 효과 없음)",

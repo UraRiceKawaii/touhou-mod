@@ -1,0 +1,28 @@
+{
+	"parent": "minecraft:item/generated",
+	"textures": {
+		"layer0": "touhoumod:item/table_outlaw_hand"
+	},
+	"display": {
+		"thirdperson_righthand": {
+			"rotation": [ 72, 90, -45 ],
+			"translation": [ 0, 4.5, 2.5 ],
+			"scale": [ 0.825, 0.825, 0.825 ]
+		},
+		"thirdperson_lefthand": {
+			"rotation": [ 72, -90, 45 ],
+			"translation": [ 0, 4.5, 2.5 ],
+			"scale": [ 0.825, 0.825, 0.825 ]
+		},
+		"firstperson_righthand": {
+			"rotation": [ 0, 90, -45 ],
+			"translation": [ 1.13, 3.2, 1.13 ],
+			"scale": [ 1.02, 1.02, 1.02 ]
+		},
+		"firstperson_lefthand": {
+			"rotation": [ 0, -90, 45 ],
+			"translation": [ 1.13, 3.2, 1.13 ],
+			"scale": [ 1.02, 1.02, 1.02 ]
+		}
+	}
+}

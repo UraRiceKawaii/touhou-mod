@@ -11,13 +11,12 @@ import java.util.List;
  *
  * <h2>층이 또렷한 띠로 보이는 원리</h2>
  * 빔은 반경이 다른 원통 여러 겹(층)이다. 각 원통에서 카메라 반대쪽을 향한 면(안쪽 면)만 그린다.
- * 깊이 검사 때문에 화면의 각 지점에는 "그 시선이 지나가는 원통 중 가장 안쪽 원통"의 면만 남는다.
+ * 바깥 원통부터 안쪽 원통 순서로 그리므로, 화면의 각 지점에는 "그 시선이 지나가는 원통 중 가장 안쪽 원통"의 면이 맨 위에 온다.
  * 그래서 어느 방향에서 보든 중심축에 가까운 시선은 중심 색, 바깥으로 갈수록 바깥 층 색이 섞이지 않고 또렷하게 보이며,
  * 가장 바깥 원통 밖에서는 바로 끊긴다. 빔 축 방향(시전자 시점)에서 보면 동심원 터널로 보인다.
  *
  * <h2>반투명 (시전자 화면)</h2>
- * 한 시선 위에서는 안쪽 원통의 면이 바깥 원통의 면보다 항상 카메라에 가깝다.
- * 그래서 안쪽 층부터 그리면 가까운 면이 먼저 깊이를 기록해 먼 면이 겹쳐 비치지 않고, 띠가 그대로 반투명해진다.
+ * 26.3의 SOLID는 깊이를 기록하지 않아 겹친 층이 서로 비친다. 안쪽 층이 맨 위라 중심 색이 가장 진하고, 뒤의 층 색이 조금 섞인다.
  */
 public final class BeamShape {
 	/** 원통 둘레를 나누는 면 수. 클수록 둥글다. */
@@ -53,8 +52,9 @@ public final class BeamShape {
 			dirs[k] = right.scale(Math.cos(a)).add(up.scale(Math.sin(a)));
 		}
 
-		double innerRadius = 0.0;
-		for (BeamVisual.Layer layer : layers) { // 안쪽부터 = 카메라에서 가까운 면부터
+		for (int i = layers.size() - 1; i >= 0; i--) { // 바깥 층부터 그려 안쪽 층이 위에 온다
+			BeamVisual.Layer layer = layers.get(i);
+			double innerRadius = i == 0 ? 0.0 : layers.get(i - 1).radius() * radius;
 			double r = layer.radius() * radius;
 			int color = FxCanvas.argb(layer.color(), layer.alpha() * alpha);
 			for (int k = 0; k < SIDES; k++) {
@@ -73,7 +73,6 @@ public final class BeamShape {
 							end.add(dirs[k + 1].scale(r)), end.add(dirs[k + 1].scale(innerRadius)), color);
 				}
 			}
-			innerRadius = r;
 		}
 	}
 }

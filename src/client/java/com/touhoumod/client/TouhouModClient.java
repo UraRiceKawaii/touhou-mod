@@ -15,10 +15,13 @@ import com.touhoumod.client.cutscene.UltimateTitleHud;
 import com.touhoumod.client.fx.ClientFx;
 import com.touhoumod.client.fx.FrenzyWings;
 import com.touhoumod.client.fx.GunEffects;
+import com.touhoumod.client.fx.GunReloadPose;
 import com.touhoumod.client.hud.GunAmmoHud;
 import com.touhoumod.client.hud.GunCrosshairHud;
 import com.touhoumod.character.roster.Exia;
+import com.touhoumod.character.roster.Junko;
 import com.touhoumod.effect.ModEffects;
+import com.touhoumod.client.fx.BodyTints;
 import com.touhoumod.client.fx.DazedStars;
 import com.touhoumod.client.fx.DefenseShields;
 import com.touhoumod.client.fx.GazeEyes;
@@ -52,9 +55,11 @@ public class TouhouModClient implements ClientModInitializer {
 		StatusMarkersClient.register();
 		ReviveGuardIcons.register();
 		DazedStars.register();
+		BodyTints.register();
 		DefenseShields.register();
 		FrenzyWings.register();
 		GunEffects.register();
+		GunReloadPose.register();
 		InvisibleHaze.register();
 		RopeEffects.register();
 		SlashEffects.register();
@@ -69,6 +74,7 @@ public class TouhouModClient implements ClientModInitializer {
 		GunAmmoHud.register();
 		// 엑시아 조준점 (엑시아를 고른 본인 화면만, 발포 중독증 중에는 화려한 조준점)
 		GunCrosshairHud.register(Exia.ID, Exia.SKY_SWEEP, Exia.CROSSHAIR, ModEffects.FIRING_FRENZY);
+		GunCrosshairHud.register(Junko.ID, Junko.TABLE_OUTLAW, Junko.CROSSHAIR, null);
 		LevelClientState.register();
 		LevelHud.register();
 		PlayerListHud.register();

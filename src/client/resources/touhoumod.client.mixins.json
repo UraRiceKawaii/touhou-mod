@@ -16,6 +16,10 @@
 		"FirstPersonReloadMixin",
 		"FirstPersonGunMuzzleMixin",
 		"ThirdPersonGunMuzzleMixin",
+		"FirstPersonDualGunMixin",
+		"AvatarLookMixin",
+		"BodyTintMixin",
+		"PlayerModelMixin",
 		"ItemStackRenderStateAccessor",
 		"ItemLayerAccessor"
 	],

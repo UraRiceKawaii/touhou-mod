@@ -94,6 +94,8 @@ public final class GunSkill implements Skill {
 
 	private final GunSpec spec;
 	private final GunVisual visual;
+	/** 손에 든 모습 (기본: 엑시아 하늘 대청소 그림의 총구, 한 자루). */
+	private GunHold hold = new GunHold(29.5f, 3.0f, false);
 	private final Map<UUID, Magazine> magazines = new HashMap<>();
 	/** 총 주인에게 마지막으로 보낸 탄창 상태. */
 	private final Map<UUID, GunStatePayload> lastSent = new HashMap<>();
@@ -174,6 +176,16 @@ public final class GunSkill implements Skill {
 		for (GunSkill gun : ALL) {
 			gun.reset(player);
 		}
+	}
+
+	/** 손에 든 모습을 정한다 (총구 위치, 양손 여부). */
+	public GunSkill hold(GunHold hold) {
+		this.hold = hold;
+		return this;
+	}
+
+	public GunHold hold() {
+		return hold;
 	}
 
 	public GunSpec spec() {
@@ -303,7 +315,9 @@ public final class GunSkill implements Skill {
 		m.reloadProgress = 0.0;
 		m.fireAcc = 0.0;
 		ItemLocks.set(player, RELOAD_LOCK, true);
-		player.swing(InteractionHand.MAIN_HAND, SwingAnimation.DEFAULT, true); // 다른 플레이어에게 보이는 장전 모션
+		if (!hold.dual()) { // 양손 총은 클라이언트가 두 팔을 함께 내린다 (GunReloadPose)
+			player.swing(InteractionHand.MAIN_HAND, SwingAnimation.DEFAULT, true); // 다른 플레이어에게 보이는 장전 모션
+		}
 		visual.reloadSound().play(player.level(), player.position());
 	}
 

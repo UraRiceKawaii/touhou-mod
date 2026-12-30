@@ -2,6 +2,7 @@ package com.touhoumod.client.mixin;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.touhoumod.client.fx.GunMuzzles;
+import com.touhoumod.skill.gun.GunHold;
 import net.minecraft.client.renderer.FirstPersonHandsAndItemsRenderer;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.state.level.FirstPersonHandsAndItemsRenderState;
@@ -22,9 +23,10 @@ public abstract class FirstPersonGunMuzzleMixin {
 	private void touhoumod$gunMuzzle(PlayerRenderState player, FirstPersonHandsAndItemsRenderState hands,
 			float partialTick, float xRot, InteractionHand hand, float swing, ItemStack stack, float height,
 			PoseStack pose, SubmitNodeCollector collector, int light, CallbackInfo ci) {
-		if (GunMuzzles.isGun(stack) && player.avatarRenderState != null) {
+		GunHold hold = GunMuzzles.hold(stack);
+		if (hold != null && player.avatarRenderState != null) {
 			boolean main = hand == InteractionHand.MAIN_HAND;
-			GunMuzzles.captureFirstPerson(main ? hands.mainHandRenderState : hands.offHandRenderState,
+			GunMuzzles.captureFirstPerson(hold, main ? hands.mainHandRenderState : hands.offHandRenderState,
 					hand.asArm(player.avatarRenderState.mainArm) == HumanoidArm.LEFT, pose);
 		}
 	}

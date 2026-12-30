@@ -85,6 +85,10 @@ public final class ModItems {
 				if (spec.timing() != null && spec.timing().movableWhileHeld()) {
 					// 유지 중 이동 가능: 아이템을 쓰는 동안 느려지는 바닐라 감속을 없애고 달리기도 허용한다
 					props.component(DataComponents.USE_EFFECTS, new UseEffects(true, true, 1.0f));
+				} else if (spec.timing() != null && spec.timing().walkableWhileHeld()) {
+					// 유지 중 걷기만 가능: 바닐라 사용 중 감속을 정한 배율로 바꾸고 달리기는 막는다 (점프는 HELD_WALK 효과가 막음)
+					props.component(DataComponents.USE_EFFECTS,
+							new UseEffects(false, true, (float) spec.timing().heldWalkSpeed()));
 				}
 				skillItems.add(register(spec.id(), p -> new SkillItem(p, character, spec.stats(), spec.timing(), spec.skill()), props));
 			}

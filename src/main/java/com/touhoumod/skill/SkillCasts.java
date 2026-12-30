@@ -93,10 +93,12 @@ public final class SkillCasts {
 		ServerPlayerEvents.AFTER_RESPAWN.register((oldPlayer, newPlayer, alive) -> {
 			forget(oldPlayer);
 			newPlayer.removeEffect(ModEffects.ACTION_LOCK);
+			newPlayer.removeEffect(ModEffects.HELD_WALK);
 		});
 		// 충전, 그라운드 윙 등 도중 서버가 꺼지거나 나갔던 경우를 대비해 접속 시 행동 제한을 푼다 (효과는 저장되므로).
 		ServerPlayerEvents.JOIN.register(player -> {
 			player.removeEffect(ModEffects.ACTION_LOCK);
+			player.removeEffect(ModEffects.HELD_WALK);
 			player.removeEffect(ModEffects.STUNNED);
 		});
 		ServerLifecycleEvents.SERVER_STOPPING.register(server -> {
@@ -196,13 +198,22 @@ public final class SkillCasts {
 		}
 		Channel channel = new Channel(item, context);
 		CHANNELS.put(player.getUUID(), channel);
-		if (!item.timing().movableWhileHeld()) {
-			ModEffects.applyUntilRemoved(player, ModEffects.ACTION_LOCK); // 이동, 점프, 평타, 다른 스킬 불가 (시야는 자유)
-		}
+		holdRestriction(player, item);
 		ZoneCapture.interrupt(player); // 스킬을 쓰면 점령 시도에서 빠진다
 		Respawns.endProtection(player); // 부활 무적 중에 스킬을 쓰면 무적이 풀린다
 		item.skill().channelTick(context, 0);
 		return true;
+	}
+
+	/** 유지 중 행동 제한이 없으면 건다: 이동 가능 스킬은 없음, 걷기만 가능한 스킬은 HELD_WALK, 나머지는 ACTION_LOCK (이동, 점프, 평타, 다른 스킬 불가). */
+	private static void holdRestriction(ServerPlayer player, SkillItem item) {
+		if (item.timing().movableWhileHeld()) {
+			return;
+		}
+		var effect = item.timing().walkableWhileHeld() ? ModEffects.HELD_WALK : ModEffects.ACTION_LOCK;
+		if (!player.hasEffect(effect)) {
+			ModEffects.applyUntilRemoved(player, effect);
+		}
 	}
 
 	/**
@@ -214,6 +225,7 @@ public final class SkillCasts {
 		CHANNELS.remove(player.getUUID());
 		channel.item.skill().channelEnd(player, !stopUsing);
 		player.removeEffect(ModEffects.ACTION_LOCK);
+		player.removeEffect(ModEffects.HELD_WALK);
 		startCooldown(player, channel.item);
 		if (stopUsing && player.isUsingItem()) {
 			player.stopUsingItem();
@@ -244,9 +256,7 @@ public final class SkillCasts {
 				endChannel(player, channel, true); // 죽음, 차원 이동, 떼지 않고 사용이 끊김 (다른 칸으로 바꿈 등)
 				continue;
 			}
-			if (!channel.item.timing().movableWhileHeld() && !player.hasEffect(ModEffects.ACTION_LOCK)) {
-				ModEffects.applyUntilRemoved(player, ModEffects.ACTION_LOCK); // 우유 등으로 지워져도 다시 건다
-			}
+			holdRestriction(player, channel.item); // 우유 등으로 지워져도 다시 건다
 			channel.age++;
 			channel.item.skill().channelTick(channel.context, channel.age);
 		}
@@ -353,6 +363,19 @@ public final class SkillCasts {
 		// 1초 이상이면 핫바 아이템 위에 바닐라 아이템 쿨타임처럼 표시한다 (판정은 위의 내부 쿨타임)
 		if (item.timing().internalCooldownSeconds() >= SkillTiming.COOLDOWN_DISPLAY_SECONDS) {
 			player.getCooldowns().addCooldown(BuiltInRegistries.ITEM.getKey(item), ticks);
+		}
+	}
+
+	/**
+	 * 돌고 있는 내부 쿨타임을 줄인다: 서버 틱 readyTick에 다시 쓸 수 있게 하고 핫바 표시를 지운다 (백루검 방어 성공 등).
+	 * 쿨타임이 없거나 이미 더 빨리 끝나면 그대로 둔다.
+	 */
+	public static void shortenCooldown(ServerPlayer player, SkillItem item, int readyTick) {
+		Map<SkillItem, Integer> readyAt = COOLDOWNS.get(player.getUUID());
+		Integer current = readyAt == null ? null : readyAt.get(item);
+		if (current != null && current > readyTick) {
+			readyAt.put(item, readyTick);
+			player.getCooldowns().removeCooldown(BuiltInRegistries.ITEM.getKey(item));
 		}
 	}
 

@@ -27,6 +27,7 @@ import com.touhoumod.item.ModItems;
 import com.touhoumod.network.ModNetworking;
 import com.touhoumod.skill.DashManager;
 import com.touhoumod.skill.DefenseStanceSkill;
+import com.touhoumod.skill.HungerPassiveSkill;
 import com.touhoumod.skill.RopePullSkill;
 import com.touhoumod.skill.StalkSkill;
 import com.touhoumod.skill.ZoneWarpSkill;
@@ -95,6 +96,7 @@ public class TouhouMod implements ModInitializer {
 		UnconsciousGazes.register();
 		ItemLocks.register();
 		GunSkill.register();
+		HungerPassiveSkill.register(); // 무적, 보호 규칙보다 나중에 회피를 확인하도록 마지막에
 		LOGGER.info("TouhouMod initialized");
 	}
 

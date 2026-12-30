@@ -85,4 +85,9 @@ public interface Skill {
 	default boolean isFollowUpUse(ServerPlayer player) {
 		return false;
 	}
+
+	/** 항상 적용되는 패시브인지. true면 우클릭해도 아무 일도 없다 (손 흔들기, 점령 끊김도 없음). */
+	default boolean isPassive() {
+		return false;
+	}
 }

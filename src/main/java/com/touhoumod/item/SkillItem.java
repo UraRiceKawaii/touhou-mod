@@ -98,6 +98,9 @@ public class SkillItem extends Item {
 	@Override
 	public InteractionResult use(Level level, Player player, InteractionHand hand) {
 		ItemStack stack = player.getItemInHand(hand);
+		if (skill.isPassive()) {
+			return InteractionResult.PASS;
+		}
 		if (!canUseSkill(player)) {
 			return InteractionResult.FAIL;
 		}
@@ -244,6 +247,9 @@ public class SkillItem extends Item {
 		if (skillDamage > 0) {
 			tooltip.accept(Component.translatable("tooltip.touhoumod.skill_damage", format(skillDamage))
 					.withStyle(ChatFormatting.GRAY));
+		}
+		if (skill.isPassive()) {
+			tooltip.accept(Component.translatable("tooltip.touhoumod.passive").withStyle(ChatFormatting.GREEN));
 		}
 		if (ultimate()) {
 			UltCharge charge = stack.get(ModComponents.ULT_CHARGE);

@@ -34,16 +34,27 @@ public class AreaDamageSkill implements Skill {
 	}
 
 	private final double radius;
-
 	private final Effects effects;
+	/** 충전 0일 때 데미지 비율 (최대 충전 = 1). 충전과 상관없으면 1. */
+	private final double minChargeRatio;
 
 	public AreaDamageSkill(double radius) {
 		this(radius, Effects.DEFAULT);
 	}
 
 	public AreaDamageSkill(double radius, Effects effects) {
+		this(radius, effects, 1.0);
+	}
+
+	private AreaDamageSkill(double radius, Effects effects, double minChargeRatio) {
 		this.radius = radius;
 		this.effects = effects;
+		this.minChargeRatio = minChargeRatio;
+	}
+
+	/** 충전 스킬용: 충전 0이면 데미지의 minRatio배, 최대 충전이면 전부 (사이는 충전 정도에 비례). */
+	public AreaDamageSkill chargedDamage(double minRatio) {
+		return new AreaDamageSkill(radius, effects, minRatio);
 	}
 
 	/** 판정 반경 (블록). */
@@ -60,7 +71,7 @@ public class AreaDamageSkill implements Skill {
 	/** center 기준으로 범위 공격을 한다. */
 	public void strike(SkillContext context, Vec3 center) {
 		ServerLevel level = context.level();
-		float damage = context.skillDamage();
+		float damage = (float) (context.skillDamage() * (minChargeRatio + (1.0 - minChargeRatio) * context.charge()));
 
 		for (LivingEntity target : SkillTargets.inSphere(level, context.player(), center, radius)) {
 			if (SkillTargets.hurt(context, target, damage)) {

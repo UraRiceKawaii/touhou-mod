@@ -80,6 +80,16 @@ public final class ModEffects {
 							-1.0, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
 
 	/**
+	 * 유지 중 걷기 (내부용, {@link com.touhoumod.skill.SkillTiming#walkable}): 유지형 스킬을 누르고 있는 동안 느리게 걸을 수만 있다.
+	 * 점프, 달리기, 평타, 다른 스킬 불가. 걷는 속도는 아이템의 사용 중 감속(UseEffects)으로 줄인다 ({@code ModItems}).
+	 * 클라이언트: 점프, 달리기 입력 차단(KeyboardInputMixin). 유지가 끝나면 SkillCasts가 지운다.
+	 */
+	public static final Holder<MobEffect> HELD_WALK = register("held_walk", rule -> StatusDisplay.Rule.internal(),
+			new ModMobEffect(MobEffectCategory.NEUTRAL, 0x6A6A80)
+					.addAttributeModifier(Attributes.JUMP_STRENGTH, TouhouMod.id("effect.held_walk.jump"),
+							-1.0, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
+
+	/**
 	 * 행동 불가 (여러 캐릭터 공용): 이동, 점프, 평타, 스킬, 궁극기 모두 불가. 시야는 돌릴 수 있다.
 	 * 걸 때와 풀 때는 {@link Stuns}를 쓴다 (걸리는 순간 쓰던 충전, 돌진, 방어 자세를 취소한다).
 	 * 플레이어 클라이언트: 이동 입력 차단(KeyboardInputMixin). 평타는 ModEvents, 스킬과 궁극기는 SkillItem이 막는다.
@@ -240,6 +250,13 @@ public final class ModEffects {
 	public static final Holder<MobEffect> FIRING_FRENZY = register("firing_frenzy", rule -> rule,
 			new ModMobEffect(MobEffectCategory.BENEFICIAL, 0xFFF3B0));
 
+	/**
+	 * 불사 (준코 패시브): 체력이 1 아래로 내려가지 않는다 (/kill, 허공은 예외). 몸 전체가 붉게 빛나 모두에게 보인다
+	 * ({@link StatusMarkers}). 처리는 {@code HungerPassiveSkill}.
+	 */
+	public static final Holder<MobEffect> UNDYING = register("undying", rule -> rule,
+			new ModMobEffect(MobEffectCategory.BENEFICIAL, 0xF01020));
+
 	/** 피해 상한 효과 중 받는 데미지의 최댓값. */
 	public static final float GUARD_DAMAGE_CAP = 1.0f;
 	/** 피해 상한 효과가 데미지를 줄일 때 나는 소리. */
@@ -271,10 +288,15 @@ public final class ModEffects {
 				|| entity.hasEffect(REVIVING) || entity.hasEffect(BOUND) || entity.hasEffect(DAZED);
 	}
 
+	/** 점프, 달리기만 막는 효과가 걸려 있는지 (유지 중 걷기). 걷기는 된다. 클라이언트가 쓴다. */
+	public static boolean blocksJumpAndSprint(LivingEntity entity) {
+		return entity.hasEffect(HELD_WALK);
+	}
+
 	/** 평타, 스킬, 궁극기를 막는 효과가 걸려 있는지 (충전 / 유지 중, 행동 불가, 부활 대기, 기절). 스킬 봉인은 스킬만 막는다. */
 	public static boolean blocksActions(LivingEntity entity) {
 		return entity.hasEffect(ACTION_LOCK) || entity.hasEffect(STUNNED) || entity.hasEffect(REVIVING)
-				|| entity.hasEffect(DAZED);
+				|| entity.hasEffect(DAZED) || entity.hasEffect(HELD_WALK);
 	}
 
 	/** 평타를 막는 효과가 걸려 있는지 ({@link #blocksActions} + 카메라 모드). */
@@ -345,6 +367,7 @@ public final class ModEffects {
 		target.removeEffect(GUARD);
 		target.removeEffect(SKILL_LOCK);
 		target.removeEffect(ACTION_LOCK);
+		target.removeEffect(HELD_WALK);
 		target.removeEffect(STUNNED);
 		target.removeEffect(HEALING);
 		target.removeEffect(REVIVE_GUARD);
@@ -359,5 +382,6 @@ public final class ModEffects {
 		target.removeEffect(SILENCED);
 		target.removeEffect(UNCONSCIOUS_GAZE);
 		target.removeEffect(STALKING);
+		target.removeEffect(UNDYING);
 	}
 }

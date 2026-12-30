@@ -2,6 +2,7 @@ package com.touhoumod.skill;
 
 import com.touhoumod.team.Relations;
 import com.touhoumod.effect.ModEffects;
+import com.touhoumod.item.SkillItem;
 import com.touhoumod.skill.fx.FxShapes;
 import com.touhoumod.skill.fx.SoundFx;
 import com.touhoumod.skill.fx.SoundLayers;
@@ -49,11 +50,14 @@ public class GuardSkill implements Skill {
 	private static final class Stance {
 		final GuardSkill skill;
 		final SkillContext context;
+		final int startTick;
+		boolean blocked;
 		boolean countered;
 
 		Stance(GuardSkill skill, SkillContext context) {
 			this.skill = skill;
 			this.context = context;
+			this.startTick = context.level().getServer().getTickCount();
 		}
 	}
 
@@ -82,30 +86,42 @@ public class GuardSkill implements Skill {
 	private final Counter counter;
 	/** 가드 성공음: 방어 자세 중 상대 공격을 막을 때마다. 시전자에게 크고 또렷하게, 주변에도 들린다. */
 	private final SoundLayers blockSound;
+	/** 방어에 성공했을 때의 내부 쿨타임 (초, 사용한 순간부터). 0보다 작으면 스킬의 내부 쿨타임 그대로. */
+	private final double successCooldown;
 
 	public GuardSkill(double durationSeconds) {
 		this(durationSeconds, Effects.DEFAULT);
 	}
 
 	public GuardSkill(double durationSeconds, Effects effects) {
-		this(durationSeconds, effects, null, SoundLayers.of(ModEffects.GUARD_BLOCK_SOUND));
+		this(durationSeconds, effects, null, SoundLayers.of(ModEffects.GUARD_BLOCK_SOUND), -1.0);
 	}
 
-	private GuardSkill(double durationSeconds, Effects effects, Counter counter, SoundLayers blockSound) {
+	private GuardSkill(double durationSeconds, Effects effects, Counter counter, SoundLayers blockSound,
+			double successCooldown) {
 		this.durationSeconds = durationSeconds;
 		this.effects = effects;
 		this.counter = counter;
 		this.blockSound = blockSound;
+		this.successCooldown = successCooldown;
 	}
 
 	/** 가드 성공 반격을 켠다. 데미지는 스킬 데미지(SkillStats: 고정 데미지 + 공격력 × 스킬 배율). */
 	public GuardSkill counter(Counter counter) {
-		return new GuardSkill(durationSeconds, effects, counter, blockSound);
+		return new GuardSkill(durationSeconds, effects, counter, blockSound, successCooldown);
 	}
 
 	/** 가드 성공음을 바꾼다 (여러 효과음을 겹칠 수 있음). */
 	public GuardSkill blockSound(SoundLayers sound) {
-		return new GuardSkill(durationSeconds, effects, counter, sound);
+		return new GuardSkill(durationSeconds, effects, counter, sound, successCooldown);
+	}
+
+	/**
+	 * 상대 공격을 한 번이라도 막으면 내부 쿨타임을 이 시간(초)으로 줄인다. 둘 다 사용한 순간부터 센다.
+	 * 아무것도 못 막으면 스킬의 내부 쿨타임({@link SkillTiming#internalCooldown})이 그대로 적용된다.
+	 */
+	public GuardSkill successCooldown(double seconds) {
+		return new GuardSkill(durationSeconds, effects, counter, blockSound, seconds);
 	}
 
 	/**
@@ -122,6 +138,13 @@ public class GuardSkill implements Skill {
 			return; // 낙하 등 공격자가 없는 피해, 자기 자신, 같은 팀은 가드 성공이 아님 (팀이 없는 상대는 가드 성공)
 		}
 		stance.skill.blockSound.playLoudTo(player);
+		if (!stance.blocked) {
+			stance.blocked = true;
+			if (stance.skill.successCooldown >= 0.0 && stance.context.stack().getItem() instanceof SkillItem item) {
+				SkillCasts.shortenCooldown(player, item,
+						stance.startTick + Ticks.fromSeconds(stance.skill.successCooldown));
+			}
+		}
 		if (stance.countered || stance.skill.counter == null) {
 			return;
 		}

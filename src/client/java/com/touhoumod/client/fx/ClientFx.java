@@ -12,6 +12,7 @@ import com.touhoumod.network.FxCancelPayload;
 import com.touhoumod.skill.fx.BeamVisual;
 import com.touhoumod.skill.fx.BladeVisual;
 import com.touhoumod.skill.fx.BurstVisual;
+import com.touhoumod.skill.fx.DodgeVisual;
 import com.touhoumod.skill.fx.FocusVisual;
 import com.touhoumod.skill.fx.WingVisual;
 import com.touhoumod.skill.fx.FxVisual;
@@ -61,6 +62,10 @@ public final class ClientFx {
 			BurstVisual visual = FxVisual.get(payload.visual(), BurstVisual.class);
 			if (visual != null) {
 				add(new BurstEffect(payload, visual, isLocalPlayer(context.client(), payload.casterId())));
+			}
+			DodgeVisual dodge = FxVisual.get(payload.visual(), DodgeVisual.class);
+			if (dodge != null) {
+				add(new DodgeEffect(payload, dodge, isLocalPlayer(context.client(), payload.casterId())));
 			}
 		});
 		ClientPlayNetworking.registerGlobalReceiver(WingCastPayload.TYPE, (payload, context) -> {

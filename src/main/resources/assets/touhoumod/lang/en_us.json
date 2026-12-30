@@ -34,6 +34,10 @@
 	"item.touhoumod.exia_sky_sweep": "Sky Sweep",
 	"item.touhoumod.exia_chashu_apple_pie": "Chashu Apple Pie",
 	"item.touhoumod.exia_firing_frenzy": "Firing Frenzy",
+	"item.touhoumod.junko": "Akashi Junko",
+	"item.touhoumod.junko_table_outlaw": "Outlaw of the Table",
+	"item.touhoumod.junko_hungry_passive": "Don't Talk to Me When I'm Hungry",
+	"item.touhoumod.junko_hunger_fury": "Fury of Hunger",
 
 	"effect.touhoumod.rooted": "Rooted",
 	"effect.touhoumod.guard": "Guard",
@@ -56,6 +60,9 @@
 	"effect.touhoumod.chashu_apple_pie": "Chashu Apple Pie",
 	"effect.touhoumod.firing_frenzy": "Firing Frenzy",
 	"effect.touhoumod.stalking": "Stalking",
+	"effect.touhoumod.undying": "Undying",
+
+	"fx.touhoumod.dodge": "Dodge",
 
 	"message.touhoumod.selected": "Selected %s",
 	"message.touhoumod.change_locked": "You can't change characters right now",
@@ -67,6 +74,7 @@
 	"tooltip.touhoumod.select_hint": "Right-click to select",
 	"tooltip.touhoumod.basic_attack": "Basic Attack: %s",
 	"tooltip.touhoumod.basic_attack_none": "No basic attack",
+	"tooltip.touhoumod.passive": "Passive: always active",
 	"tooltip.touhoumod.skill_damage": "Skill Damage: %s",
 	"tooltip.touhoumod.ultimate_gauge": "Ultimate gauge: %s/%s",
 	"message.touhoumod.ultimate_not_ready": "Ultimate gauge not full (%s/%s)",
@@ -327,7 +335,7 @@
 	"help.touhoumod.clearmobs": "Remove all mobs (including animals)",
 	"command.touhoumod.clearmobs": "Removed %s mobs.",
 	"help.touhoumod.lock": "Lock / unlock character changes",
-	"help.touhoumod.cctest": "Die while under a CC (stunned, rooted, bound, dazed, photo_freeze, silenced, unconscious_gaze), casting Senrigan (senrigan) being pulled by Catch and Rose (rose_pull), reloading a gun (gun_reload) or during Firing Frenzy (firing_frenzy) and check you respawn at the spawn point (yourself)",
+	"help.touhoumod.cctest": "Die while under a CC (stunned, rooted, bound, dazed, photo_freeze, silenced, unconscious_gaze), casting Senrigan (senrigan), being pulled by Catch and Rose (rose_pull), reloading a gun (gun_reload, junko_reload), during Firing Frenzy (firing_frenzy) or walking while holding a skill (held_walk) and check you respawn at the spawn point (yourself)",
 	"message.touhoumod.cctest.no_team": "Join a team first (instant respawn only works with a team).",
 	"message.touhoumod.cctest.no_zone": "[CC test] %s: skipped, no capture zone in this dimension (Senrigan needs one).",
 	"message.touhoumod.cctest.pass": "[CC test] %s: passed (arrived at respawn point, off by %s / %s blocks from death spot, not pulled back, no effects left)",

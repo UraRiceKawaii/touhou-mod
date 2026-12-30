@@ -1,6 +1,7 @@
 package com.touhoumod.client.fx;
 
 import com.touhoumod.client.fx.shape.BeamShape;
+import com.touhoumod.client.fx.shape.DevilScopeShape;
 import com.touhoumod.client.fx.shape.GlowOrbShape;
 import com.touhoumod.client.fx.shape.MagicCircleShape;
 import com.touhoumod.client.fx.shape.RuneRingShape;
@@ -9,6 +10,7 @@ import com.touhoumod.client.render.FxFrame;
 import com.touhoumod.client.render.FxLayer;
 import com.touhoumod.network.BeamCastPayload;
 import com.touhoumod.skill.fx.BeamVisual;
+import com.touhoumod.skill.fx.DevilScope;
 import com.touhoumod.skill.fx.FxShapes;
 import com.touhoumod.skill.fx.GlowOrb;
 import com.touhoumod.skill.fx.RuneRings;
@@ -53,7 +55,7 @@ final class BeamEffect extends ClientEffect {
 
 	@Override
 	public int durationTicks() {
-		return chargeTicks + visibleTicks;
+		return chargeTicks + Math.max(visibleTicks, visual.scope().flapTicks());
 	}
 
 	@Override
@@ -62,7 +64,7 @@ final class BeamEffect extends ClientEffect {
 		double beamScale = beamScale(age);
 		float beamAlpha = viewedByCaster() ? visual.casterAlpha() : 1f;
 		frame.draw(FxLayer.SOLID, canvas -> {
-			// 마법진을 먼저(시전자에게 더 가깝다), 그다음 빔을 안쪽 층부터.
+			// 마법진을 먼저(시전자에게 더 가깝다), 그다음 빔.
 			MagicCircleShape.draw(canvas, rel.subtract(axis.scale(CIRCLE_OFFSET)), right, up, visual.circle(),
 					age / 20.0, 1f);
 			if (beamScale > 0.0) {
@@ -72,6 +74,7 @@ final class BeamEffect extends ClientEffect {
 		frame.draw(FxLayer.GLOW, canvas -> {
 			drawRuneRings(canvas, rel, age, beamScale, beamAlpha);
 			drawOrb(canvas, rel, age, beamScale, beamAlpha);
+			drawScope(canvas, rel, age - chargeTicks);
 		});
 	}
 
@@ -80,7 +83,7 @@ final class BeamEffect extends ClientEffect {
 		if (age < chargeTicks) {
 			return 0.0;
 		}
-		double remaining = durationTicks() - age;
+		double remaining = chargeTicks + visibleTicks - age;
 		int shrink = visual.shrinkTicks();
 		return shrink > 0 && remaining < shrink ? Math.max(0.0, remaining / shrink) : 1.0;
 	}
@@ -123,5 +126,21 @@ final class BeamEffect extends ClientEffect {
 			core = (orb.chargeRadius() + (orb.fireRadius() - orb.chargeRadius()) * pop) * beamScale;
 		}
 		GlowOrbShape.draw(canvas, rel, core, core * orb.haloScale(), orb.coreColor(), orb.haloColor(), alpha);
+	}
+
+	/** 발사할 때 시전자 앞에 나타나는 악마 조준경 ({@link DevilScope}). 날개를 한 번 펄럭이고, 끝나는 순간 완전히 사라진다. */
+	private void drawScope(FxCanvas canvas, Vec3 rel, double fireAge) {
+		DevilScope scope = visual.scope();
+		double remaining = scope.flapTicks() - fireAge;
+		if (fireAge < 0.0 || remaining <= 0.0 || scope.sizeRatio() <= 0.0) {
+			return;
+		}
+		// 위로 들었다가 아래로 내리친 뒤 제자리로
+		double flap = Math.sin(fireAge / scope.flapTicks() * Math.PI * 2.0);
+		float fade = (float) Math.min(1.0, remaining / Math.max(1, scope.fadeTicks()));
+		// 벽이 가까워 빔이 짧으면 벽에 묻히지 않게 더 가까이
+		Vec3 center = rel.add(axis.scale(Math.min(scope.distance(), length * 0.5)));
+		DevilScopeShape.draw(canvas, center, axis, scope, radius * scope.sizeRatio(), flap,
+				fade * (viewedByCaster() ? scope.casterAlpha() : 1f));
 	}
 }

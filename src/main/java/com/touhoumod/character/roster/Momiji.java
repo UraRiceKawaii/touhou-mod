@@ -110,15 +110,15 @@ public final class Momiji {
 	// .internalCooldown(초) = 내부 쿨타임 (1초 이상이면 핫바에 표시). .movement() = 이동 스킬 (속박 중 사용 불가)
 	public static CharacterDefinition create() {
 		return CharacterDefinition.builder("momiji")
-				.maxHealth(20)
+				.maxHealth(26)
 				.attack(8)
 				.speedMultiplier(0.8)
 				.attackSpeed(1.0)
 				.ultimateGauge(ULTIMATE_GAUGE)
 
 				// 익스펠리즈 가나안 (유지형): 누르고 있는 동안 받는 모든 데미지 80% 감소 ("방어 태세").
-				// 유지 중 이동, 점프 불가 (시야는 자유). 데미지로는 끊기지 않고 CC에 걸리면 끊김 (속박으로는 안 끊김). 내부 쿨타임 0
-				.skill("momiji_expellees_canaan", new SkillStats(1.0, 0.0, 0.0), SkillTiming.channel().internalCooldown(0.0),
+				// 유지 중 원래 속도의 40%로 걷기만 가능, 점프, 달리기, 평타, 다른 스킬, 점령 시도 불가 (시야는 자유). 데미지로는 끊기지 않고 CC에 걸리면 끊김 (속박으로는 안 끊김). 내부 쿨타임 0
+				.skill("momiji_expellees_canaan", new SkillStats(1.0, 0.0, 0.0), SkillTiming.channel().walkable(0.4).internalCooldown(0.0),
 						new DefenseStanceSkill(0.2, CANAAN_FX)) // 받는 데미지 비율
 
 				// 천리안 (일반, 이동 스킬): 들고 있으면 바라보는 방향에 가장 가까운 거점(30도 안, 벽 너머 가능)을 화면에서 강조.

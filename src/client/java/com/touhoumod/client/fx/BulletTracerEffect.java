@@ -5,6 +5,8 @@ import com.touhoumod.client.render.FxFrame;
 import com.touhoumod.client.render.FxLayer;
 import com.touhoumod.skill.gun.GunVisual;
 import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.util.ARGB;
+import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.ClipContext;
@@ -27,6 +29,8 @@ import java.util.Random;
  */
 final class BulletTracerEffect extends ClientEffect {
 	private final GunVisual visual;
+	private final int tracerColor;
+	private final double tracerWidth;
 	private final Vec3 muzzle;
 	private final Vec3 aimEnd;
 	private final double endDistance;
@@ -51,6 +55,10 @@ final class BulletTracerEffect extends ClientEffect {
 			Vec3 origin, Vec3 direction, double speed, double range, double size, double startAge) {
 		super(0, viewedByCaster);
 		this.visual = visual;
+		float lost = visual.lowHealth() != null && shooter instanceof LivingEntity living
+				? 1f - Mth.clamp(living.getHealth() / living.getMaxHealth(), 0f, 1f) : 0f;
+		this.tracerColor = lost > 0f ? ARGB.linearLerp(lost, visual.tracerColor(), visual.lowHealth().color()) : visual.tracerColor();
+		this.tracerWidth = visual.tracerWidth() * (lost > 0f ? Mth.lerp(lost, 1.0, visual.lowHealth().widthScale()) : 1.0);
 		this.muzzle = muzzle;
 		this.speed = Math.max(0.01, speed);
 		this.startAge = startAge;
@@ -111,10 +119,10 @@ final class BulletTracerEffect extends ClientEffect {
 		frame.draw(FxLayer.GLOW, canvas -> {
 			if (headT > tailT) {
 				if (ex.glowWidth() > 0.0) { // 궤적 둘레로 번지는 빛
-					line(canvas, tail, head, visual.tracerWidth() * ex.glowWidth(), ex.glowColor(), alpha * 0.35f,
+					line(canvas, tail, head, tracerWidth * ex.glowWidth(), ex.glowColor(), alpha * 0.35f,
 							false);
 				}
-				line(canvas, tail, head, visual.tracerWidth(), visual.tracerColor(), alpha, true);
+				line(canvas, tail, head, tracerWidth, tracerColor, alpha, true);
 			}
 			if (age < flashTicks) {
 				float k = (float) (1.0 - age / flashTicks);

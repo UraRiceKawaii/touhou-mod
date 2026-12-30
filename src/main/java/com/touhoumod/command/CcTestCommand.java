@@ -5,6 +5,7 @@ import com.mojang.brigadier.context.CommandContext;
 import com.touhoumod.team.Relations;
 import com.touhoumod.TouhouMod;
 import com.touhoumod.character.roster.Exia;
+import com.touhoumod.character.roster.Junko;
 import com.touhoumod.character.roster.Koishi;
 import com.touhoumod.character.roster.Momiji;
 import com.touhoumod.zone.Zones;
@@ -76,7 +77,11 @@ public final class CcTestCommand {
 		// 엑시아 하늘 대청소: 장전 중 (아이템 잠금) 죽는다 (잠금이 남으면 실패)
 		GUN_RELOAD("gun_reload", p -> Exia.SKY_SWEEP.beginReload(p)),
 		// 엑시아 궁극기: 발포 중독증 중 (아이템 잠금, 날개) 죽는다 (효과, 잠금이 남으면 실패)
-		FIRING_FRENZY("firing_frenzy", p -> Exia.FIRING_FRENZY.startTest(p));
+		FIRING_FRENZY("firing_frenzy", p -> Exia.FIRING_FRENZY.startTest(p)),
+		// 준코 식탁 위의 무법자: 장전 중 (아이템 잠금) 죽는다 (잠금이 남으면 실패)
+		JUNKO_RELOAD("junko_reload", p -> Junko.TABLE_OUTLAW.beginReload(p)),
+		// 모미지 익스펠리즈 가나안: 유지 중 걷기 (점프, 달리기, 평타, 스킬 불가) 상태로 죽는다 (효과가 남으면 실패)
+		HELD_WALK("held_walk", p -> ModEffects.applyUntilRemoved(p, ModEffects.HELD_WALK));
 
 		final String id;
 		final Consumer<ServerPlayer> apply;

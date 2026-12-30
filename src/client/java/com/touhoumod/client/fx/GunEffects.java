@@ -11,6 +11,8 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.HumanoidArm;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.HashMap;
@@ -30,6 +32,8 @@ public final class GunEffects {
 	private static final Map<Integer, Long> LAST_SOUND = new HashMap<>();
 	/** 쏘는 사람 엔티티 id → 마지막으로 총알 패킷을 받은 게임 시간. */
 	private static final Map<Integer, Long> LAST_SHOT = new HashMap<>();
+	/** 양손 총을 쏘는 사람 엔티티 id → 다음 총알이 나올 총이 반대손(겉모습만 있는 총)인지. */
+	private static final Map<Integer, Boolean> NEXT_SECOND = new HashMap<>();
 	/** 내가 지금까지 쏜 총알 수 (조준점이 쏠 때마다 벌어지는 연출). */
 	private static int myShots;
 
@@ -43,6 +47,7 @@ public final class GunEffects {
 			state = GunStatePayload.HIDDEN;
 			LAST_SOUND.clear();
 			LAST_SHOT.clear();
+			NEXT_SECOND.clear();
 			GunMuzzles.clear();
 		}));
 	}
@@ -79,6 +84,7 @@ public final class GunEffects {
 		if (LAST_SHOT.size() > 64) {
 			long now = level.getGameTime();
 			LAST_SHOT.entrySet().removeIf(e -> now - e.getValue() > 200);
+			NEXT_SECOND.keySet().retainAll(LAST_SHOT.keySet());
 		}
 		Entity shooter = level.getEntity(payload.shooterId());
 		boolean mine = mc.player != null && mc.player.getId() == payload.shooterId();
@@ -86,21 +92,35 @@ public final class GunEffects {
 			myShots += payload.shots().size();
 		}
 		for (GunShotPayload.Shot shot : payload.shots()) {
-			Vec3 muzzle = muzzle(mc, shooter, mine, shot.origin());
+			Vec3 muzzle = muzzle(mc, shooter, mine, nextIsLeftHand(shooter), shot.origin());
 			ClientFx.add(new BulletTracerEffect(visual, mine, level, shooter, muzzle, shot.origin(), shot.direction(),
 					payload.speed(), payload.range(), payload.size(), shot.age()));
 		}
 		playSound(level, visual, payload.shooterId(), shooter != null ? shooter.getEyePosition() : payload.shots().get(0).origin());
 	}
 
-	/** 궤적과 화염이 시작하는 총구 위치: 그려진 총의 총구 끝 ({@link GunMuzzles}). 안 그려졌으면 눈에서 앞, 오른쪽 아래. */
-	private static Vec3 muzzle(Minecraft mc, Entity shooter, boolean mine, Vec3 fallback) {
+	/** 이번 총알이 왼손 총에서 나오는지. 양손 총이면 주로 쓰는 손부터 번갈아, 아니면 항상 주로 쓰는 손. */
+	private static boolean nextIsLeftHand(Entity shooter) {
+		if (!(shooter instanceof LivingEntity living)) {
+			return false;
+		}
+		boolean mainIsLeft = living.getMainArm() == HumanoidArm.LEFT;
+		if (!GunMuzzles.showsSecondGun(living.getMainHandItem(), living.getOffhandItem())) {
+			return mainIsLeft;
+		}
+		boolean second = NEXT_SECOND.getOrDefault(shooter.getId(), false);
+		NEXT_SECOND.put(shooter.getId(), !second);
+		return mainIsLeft != second;
+	}
+
+	/** 궤적과 화염이 시작하는 총구 위치: 그려진 총의 총구 끝 ({@link GunMuzzles}). 안 그려졌으면 눈에서 앞, 그 손 쪽 아래. */
+	private static Vec3 muzzle(Minecraft mc, Entity shooter, boolean mine, boolean leftHand, Vec3 fallback) {
 		if (shooter == null) {
 			return fallback;
 		}
 		float pt = mc.getDeltaTracker().getGameTimeDeltaPartialTick(false);
 		boolean firstPerson = mine && mc.options.getCameraType().isFirstPerson() && !CameraControl.isDetached();
-		Vec3 drawn = GunMuzzles.get(shooter, firstPerson, pt);
+		Vec3 drawn = GunMuzzles.get(shooter, leftHand, firstPerson, pt);
 		if (drawn != null) {
 			return drawn;
 		}
@@ -112,9 +132,10 @@ public final class GunEffects {
 		}
 		right = right.normalize();
 		Vec3 up = right.cross(look).normalize();
+		double side = leftHand ? -1.0 : 1.0;
 		return firstPerson
-				? eye.add(look.scale(0.7)).add(right.scale(0.28)).add(up.scale(-0.22))
-				: eye.add(look.scale(0.55)).add(right.scale(0.36)).add(up.scale(-0.3));
+				? eye.add(look.scale(0.7)).add(right.scale(0.28 * side)).add(up.scale(-0.22))
+				: eye.add(look.scale(0.55)).add(right.scale(0.36 * side)).add(up.scale(-0.3));
 	}
 
 	private static void playSound(ClientLevel level, GunVisual visual, int shooterId, Vec3 pos) {

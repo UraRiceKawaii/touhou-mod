@@ -28,16 +28,23 @@ import java.util.List;
  * @param circle      마법진 모습
  * @param runeRings   빔을 감싸는 룬 고리 ({@link RuneRings#NONE}이면 없음)
  * @param orb         빔 시작점의 빛나는 구체 ({@link GlowOrb#NONE}이면 없음)
+ * @param scope       발사할 때 시전자 앞에 나타나는 악마 조준경 문양 ({@link DevilScope#NONE}이면 없음)
  */
 public record BeamVisual(Identifier id, float casterAlpha, List<Layer> layers, int shrinkTicks, MagicCircle circle,
-		RuneRings runeRings, GlowOrb orb) implements FxVisual {
+		RuneRings runeRings, GlowOrb orb, DevilScope scope) implements FxVisual {
+
+	/** 조준경 문양이 없는 빔. */
+	public BeamVisual(Identifier id, float casterAlpha, List<Layer> layers, int shrinkTicks, MagicCircle circle,
+			RuneRings runeRings, GlowOrb orb) {
+		this(id, casterAlpha, layers, shrinkTicks, circle, runeRings, orb, DevilScope.NONE);
+	}
 
 	/**
 	 * 빔의 한 층.
 	 *
 	 * @param radius 빔 반경 대비 이 층의 바깥 반경 (0~1). 가장 바깥 층은 1이어야 테두리가 굵기와 맞는다
 	 * @param color  색 (0xRRGGBB)
-	 * @param alpha  이 층의 불투명도 (0~1). 1보다 작으면 반투명 (안쪽 층이 비쳐 보이지는 않고 배경만 비친다)
+	 * @param alpha  이 층의 불투명도 (0~1). 1보다 작으면 반투명
 	 */
 	public record Layer(double radius, int color, float alpha) {
 		/** 불투명한 층. */

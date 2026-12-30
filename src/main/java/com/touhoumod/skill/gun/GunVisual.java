@@ -20,10 +20,19 @@ import net.minecraft.resources.Identifier;
  * @param reloadSound     장전 시작 소리 (서버가 재생, 주변에 들림)
  * @param reloadDoneSound 장전 끝 소리 (서버가 재생)
  * @param extras          화려한 추가 이펙트 (없으면 {@link Extras#NONE})
+ * @param lowHealth       쏘는 사람의 체력이 낮을수록 가까워지는 궤적 모습 (null이면 체력과 상관없음)
  */
 public record GunVisual(Identifier id, float casterAlpha, int tracerColor, double tracerWidth, double tracerLength,
 		int flashColor, double flashSize, SoundFx fireSound, int soundInterval, SoundFx reloadSound,
-		SoundFx reloadDoneSound, Extras extras) implements FxVisual {
+		SoundFx reloadDoneSound, Extras extras, LowHealth lowHealth) implements FxVisual {
+
+	/** 체력에 따라 바뀌지 않는 총 이펙트. */
+	public GunVisual(Identifier id, float casterAlpha, int tracerColor, double tracerWidth, double tracerLength,
+			int flashColor, double flashSize, SoundFx fireSound, int soundInterval, SoundFx reloadSound,
+			SoundFx reloadDoneSound, Extras extras) {
+		this(id, casterAlpha, tracerColor, tracerWidth, tracerLength, flashColor, flashSize, fireSound, soundInterval,
+				reloadSound, reloadDoneSound, extras, null);
+	}
 
 	/** 추가 이펙트 없는 기본 총 이펙트. */
 	public GunVisual(Identifier id, float casterAlpha, int tracerColor, double tracerWidth, double tracerLength,
@@ -31,6 +40,21 @@ public record GunVisual(Identifier id, float casterAlpha, int tracerColor, doubl
 			SoundFx reloadDoneSound) {
 		this(id, casterAlpha, tracerColor, tracerWidth, tracerLength, flashColor, flashSize, fireSound, soundInterval,
 				reloadSound, reloadDoneSound, Extras.NONE);
+	}
+
+	/**
+	 * 체력이 0에 가까울 때의 궤적.
+	 *
+	 * @param color      궤적 색 (0xRRGGBB)
+	 * @param widthScale 궤적 굵기 배율
+	 */
+	public record LowHealth(int color, double widthScale) {
+	}
+
+	/** 체력에 따라 궤적이 바뀌게 한다. */
+	public GunVisual lowHealth(LowHealth lowHealth) {
+		return new GunVisual(id, casterAlpha, tracerColor, tracerWidth, tracerLength, flashColor, flashSize, fireSound,
+				soundInterval, reloadSound, reloadDoneSound, extras, lowHealth);
 	}
 
 	/**

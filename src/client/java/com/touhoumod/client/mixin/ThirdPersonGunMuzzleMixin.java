@@ -2,6 +2,7 @@ package com.touhoumod.client.mixin;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.touhoumod.client.fx.GunMuzzles;
+import com.touhoumod.skill.gun.GunHold;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.entity.layers.ItemInHandLayer;
 import net.minecraft.client.renderer.entity.state.ArmedEntityRenderState;
@@ -21,8 +22,9 @@ public abstract class ThirdPersonGunMuzzleMixin {
 			target = "Lnet/minecraft/client/renderer/item/ItemStackRenderState;submit(Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/SubmitNodeCollector;III)V"))
 	private void touhoumod$gunMuzzle(ArmedEntityRenderState state, ItemStackRenderState item, ItemStack stack,
 			HumanoidArm arm, PoseStack pose, SubmitNodeCollector collector, int light, CallbackInfo ci) {
-		if (state instanceof AvatarRenderState avatar && GunMuzzles.isGun(stack)) {
-			GunMuzzles.captureThirdPerson(avatar.id, item, arm == HumanoidArm.LEFT, pose);
+		GunHold hold = GunMuzzles.hold(stack);
+		if (hold != null && state instanceof AvatarRenderState avatar) {
+			GunMuzzles.captureThirdPerson(avatar.id, hold, item, arm == HumanoidArm.LEFT, pose);
 		}
 	}
 }

@@ -143,24 +143,26 @@ public final class Youmu {
 				.attackSpeed(1.6) // 초당 꽉 찬 평타 횟수 (검과 같음)
 				.ultimateGauge(ULTIMATE_GAUGE)
 
-				// 누관검 (충전): 누르는 동안 충전, 떼면 돌진. 바로 떼면 1블록, 0.8초 충전하면 최대 7블록, 사이는 충전 시간에 비례
+				// 누관검 (충전): 누르는 동안 충전, 떼면 돌진. 바로 떼면 1블록, 0.6초 충전하면 최대 7블록, 사이는 충전 시간에 비례
 				// (그 뒤로도 계속 누를 수 있음). 충전 중 소리 없음 (빛 고리 이펙트만)
 				// 속도 배율 10.0 (초당 약 43블록), 대상 앞에서 멈춤 → 도착 지점 반경 2블록 구 판정. 돌진이 끝난 뒤 내부 쿨타임 0.5초
+				// 범위 데미지: 최대 충전이면 0 + 공격력 × 1.0, 충전 0이면 그 30%, 사이는 충전 시간에 비례
 				// 지형 따라가기: 땅에서만 쓸 수 있고 항상 수평으로 돌진. 계단, 반 블록, 1블록 턱은 타고 올라가고 2블록 이상 벽 앞에서 멈춤.
 				//   바닥이 1블록까지 낮아지면 따라 내려가고, 더 깊으면(성벽 끝 등) 수평으로 계속 간 뒤 돌진이 끝나면 떨어짐
 				// 충전 중 요우무 화면에만 실제 도착 위치(턱 위로 올라간 위치)와 반경 2 범위가 도착 지점 바닥 높이에 보인다
-				.skill("youmu_roukanken", new SkillStats(1.0, 1.0, 1.0), SkillTiming.charge(0.8).fx(CastFx.DEFAULT.silent()).internalCooldown(0.5).movement(),
+				.skill("youmu_roukanken", new SkillStats(1.0, 1.0, 0.0), SkillTiming.charge(0.6).fx(CastFx.DEFAULT.silent()).internalCooldown(0.5).movement(),
 						new DashSkill(7.0, 10.0, DashTargeting.EntityMode.STOP_BEFORE, ROUKANKEN_DASH_FX)
-								.then(new AreaDamageSkill(2.0, ROUKANKEN_SLASH_FX))
+								.then(new AreaDamageSkill(2.0, ROUKANKEN_SLASH_FX).chargedDamage(0.3))
 								.charged(1.0)
 								.followTerrain())
 
-				// 백루검 (일반): 0.5초 방어 자세 (고정됨 + 받는 데미지 최대 1 + 스킬 봉인), 방어가 끝나면 바로 움직일 수 있음. 내부 쿨타임 0.8초
+				// 백루검 (일반): 0.5초 방어 자세 (고정됨 + 받는 데미지 최대 1 + 스킬 봉인), 방어가 끝나면 바로 움직일 수 있음 (1 이하 데미지는 그대로 받음)
+				// 내부 쿨타임 (사용한 순간부터): 상대 공격을 막으면 0.8초, 아무것도 못 막으면 2초 (핫바에 표시, 막는 순간 사라짐)
 				// 가드 성공 반격: 방어 자세 중 상대의 공격(평타, 스킬, 궁극기, 팀 없는 플레이어 포함)을 처음 막는 순간 한 번,
 				//   바라보는(고정된) 방향 앞쪽 180도, 반지름 3블록 반원 (높이: 발밑부터 요우무 키만큼) 안의 상대에게 0 + 공격력 × 0.5.
 				//   반격 뒤에도 방어 자세는 남은 시간 동안 유지
-				.skill("youmu_hakurouken", new SkillStats(1.0, 0.5, 0.0), SkillTiming.normal().internalCooldown(0.8),
-						new GuardSkill(0.5, HAKUROUKEN_FX).counter(HAKUROUKEN_COUNTER).blockSound(HAKUROUKEN_BLOCK_SOUND))
+				.skill("youmu_hakurouken", new SkillStats(1.0, 0.5, 0.0), SkillTiming.normal().internalCooldown(2.0),
+						new GuardSkill(0.5, HAKUROUKEN_FX).counter(HAKUROUKEN_COUNTER).blockSound(HAKUROUKEN_BLOCK_SOUND).successCooldown(0.8))
 
 				// 성불득탈참 (궁극기, 게이지 사용): 1초 시전 → 폭 6, 두께 6, 높이 15 검기(뒤쪽 끝이 요우무 1블록 앞)를 초당 15블록으로 100블록 발사
 				// 판정 높이 15 = 칼날 모습(JOUBUTSU_BLADE) 높이 15
