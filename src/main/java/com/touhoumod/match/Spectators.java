@@ -1,5 +1,6 @@
 package com.touhoumod.match;
 
+import com.touhoumod.team.Relations;
 import com.touhoumod.TouhouMod;
 import com.touhoumod.respawn.DeathCleanup;
 import com.touhoumod.team.Teams;
@@ -103,7 +104,7 @@ public final class Spectators {
 		}
 	}
 
-	/** 게임 중: 팀이 없으면 관전 모드로, 관전 유저가 (바닐라 /team 등으로) 팀에 들어갔으면 다시 뺀다. */
+	/** 게임 중: 참가 중이 아니면(팀전: 팀 없음, 개인전: 참가자 아님) 관전 모드로, 관전 유저가 (바닐라 /team 등으로) 팀에 들어갔으면 다시 뺀다. */
 	private static void enforce(ServerPlayer player) {
 		if (isSpectating(player)) {
 			if (Teams.get(player) != null) {
@@ -114,7 +115,7 @@ public final class Spectators {
 			}
 			return;
 		}
-		if (Teams.get(player) != null) {
+		if (Relations.isPlaying(player)) {
 			return;
 		}
 		DeathCleanup.run(player); // 걸린 상태, 강제 이동, 스킬 진행, 점령 시도를 모두 정리

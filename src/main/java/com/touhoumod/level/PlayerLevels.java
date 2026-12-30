@@ -1,5 +1,8 @@
 package com.touhoumod.level;
 
+import com.touhoumod.ffa.FfaConfig;
+import com.touhoumod.ffa.FfaZones;
+import com.touhoumod.team.Relations;
 import com.touhoumod.TouhouMod;
 import com.touhoumod.match.Match;
 import com.touhoumod.match.MatchEvents;
@@ -114,7 +117,7 @@ public final class PlayerLevels {
 
 	/** 지금 경험치를 얻을 수 있는지 (팀 있음, 게임 중). */
 	public static boolean canGain(ServerPlayer player) {
-		return Teams.get(player) != null && (Match.isRunning() || !LevelConfig.XP_ONLY_DURING_MATCH);
+		return Relations.isPlaying(player) && (Match.isRunning() || !LevelConfig.XP_ONLY_DURING_MATCH);
 	}
 
 	/**
@@ -152,14 +155,15 @@ public final class PlayerLevels {
 	private static void tick(MinecraftServer server) {
 		int perSecond = Ticks.PER_SECOND;
 		for (ServerPlayer player : server.getPlayerList().getPlayers()) {
-			if (!canGain(player) || !Zones.standingInOwnedZone(player)) {
+			boolean ffa = FfaZones.isAlone(player); // 개인전: 거점에 혼자 있을 때만
+			if (!canGain(player) || !(ffa || Zones.standingInOwnedZone(player))) {
 				continue;
 			}
 			Progress progress = PROGRESS.computeIfAbsent(player.getUUID(), id -> new Progress());
 			if (++progress.standTicks >= perSecond) {
 				progress.standTicks = 0;
 				// 소수점 경험치는 모아 뒀다가 1이 넘으면 준다 (2.5 → 2, 3, 2, 3 ...)
-				progress.standXp += LevelConfig.STAND_XP_PER_SECOND;
+				progress.standXp += ffa ? FfaConfig.XP_ZONE_PER_SECOND : LevelConfig.STAND_XP_PER_SECOND;
 				int whole = (int) Math.floor(progress.standXp + 1.0e-9);
 				progress.standXp -= whole;
 				grant(player, whole, XpSource.STAND);

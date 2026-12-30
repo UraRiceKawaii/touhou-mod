@@ -1,5 +1,6 @@
 package com.touhoumod.respawn;
 
+import com.touhoumod.team.Relations;
 import com.touhoumod.effect.ModEffects;
 import com.touhoumod.level.CombatCredit;
 import com.touhoumod.match.MatchEvents;
@@ -94,7 +95,7 @@ public final class ReviveGuards {
 			return false;
 		}
 		// 적에게 맞아 쓰러졌으면 점령 시도는 "맞아서 끊김" (점령 끊기 기여도는 그대로)
-		if (source.getEntity() instanceof ServerPlayer attacker && Teams.enemies(player, attacker)) {
+		if (source.getEntity() instanceof ServerPlayer attacker && Relations.isEnemy(player, attacker)) {
 			ZoneCapture.interruptByAttack(player, attacker);
 		}
 		CombatCredit.forget(player); // 킬, 어시스트, 데스 없음. 그전까지 맞은 기록도 지운다

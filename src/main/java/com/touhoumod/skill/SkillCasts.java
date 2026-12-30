@@ -1,5 +1,6 @@
 package com.touhoumod.skill;
 
+import com.touhoumod.team.Relations;
 import com.touhoumod.effect.ModEffects;
 import com.touhoumod.effect.StatusDisplay;
 import com.touhoumod.item.SkillItem;
@@ -377,6 +378,6 @@ public final class SkillCasts {
 	/** 같은 팀이 아닌 다른 생명체(플레이어, 몹, 그 투사체)에게 맞았는지. */
 	private static boolean isEnemyHit(ServerPlayer player, DamageSource source) {
 		Entity attacker = source.getEntity();
-		return attacker != null && attacker != player && !Teams.allied(player, attacker);
+		return attacker != null && attacker != player && !Relations.isAlly(player, attacker);
 	}
 }

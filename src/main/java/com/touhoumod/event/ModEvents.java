@@ -1,5 +1,6 @@
 package com.touhoumod.event;
 
+import com.touhoumod.team.Relations;
 import com.touhoumod.team.Teams;
 import com.touhoumod.respawn.Respawns;
 import com.touhoumod.zone.ZoneCapture;
@@ -25,7 +26,7 @@ public final class ModEvents {
 			if (ModEffects.blocksAttack(player)) {
 				return InteractionResult.FAIL; // 충전 / 유지 중, 행동 불가, 부활 대기 중에는 평타 불가
 			}
-			if (Teams.allied(player, entity)) {
+			if (Relations.isAlly(player, entity)) {
 				return InteractionResult.FAIL;
 			}
 			if (player instanceof ServerPlayer serverPlayer) {

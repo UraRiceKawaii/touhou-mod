@@ -1,5 +1,6 @@
 package com.touhoumod.client.hud;
 
+import com.touhoumod.match.ModeState;
 import com.touhoumod.TouhouMod;
 import com.touhoumod.client.render.HudCanvas;
 import com.touhoumod.client.render.HudRender;
@@ -42,6 +43,9 @@ public final class MatchHud {
 	}
 
 	private static void draw(HudCanvas canvas) {
+		if (ModeState.of(true).isFfa()) {
+			return; // 개인전: 개인전 현황판 (client.ffa.FfaHud)
+		}
 		if (ZoneClientState.zones().isEmpty() && !MatchClientState.running()) {
 			return;
 		}

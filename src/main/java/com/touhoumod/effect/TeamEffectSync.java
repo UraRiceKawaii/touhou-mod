@@ -1,8 +1,7 @@
 package com.touhoumod.effect;
 
+import com.touhoumod.team.Relations;
 import com.touhoumod.network.TeamEffectsPayload;
-import com.touhoumod.team.Teams;
-import com.touhoumod.team.ZoneTeam;
 import net.fabricmc.fabric.api.entity.event.v1.ServerPlayerEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
@@ -13,15 +12,14 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.effect.MobEffectInstance;
 
 import java.util.ArrayList;
-import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
 /**
- * 탭 목록용: 같은 팀 플레이어가 받고 있는 효과를 {@link #INTERVAL_TICKS}마다 확인해, 바뀌었으면 그 팀 사람에게만 보낸다.
- * 상대 팀 효과는 보내지 않는다. 팀이 없으면 빈 목록. (내 버프창은 마크가 보내 주는 내 효과로 그린다.)
+ * 탭 목록용: 아군({@link Relations#isAlly}) 플레이어가 받고 있는 효과를 {@link #INTERVAL_TICKS}마다 확인해, 바뀌었으면 보낸다.
+ * 적의 효과는 보내지 않는다. 개인전에서는 자기 자신 것만, 참가 중이 아니면 빈 목록. (내 버프창은 마크가 보내 주는 내 효과로 그린다.)
  */
 public final class TeamEffectSync {
 	/** 확인 간격 (틱). */
@@ -43,18 +41,23 @@ public final class TeamEffectSync {
 		if (server.getTickCount() % INTERVAL_TICKS != 0) {
 			return;
 		}
-		// 팀마다 한 번만 만든다
-		Map<ZoneTeam, List<TeamEffectsPayload.Entry>> byTeam = new EnumMap<>(ZoneTeam.class);
-		for (ServerPlayer player : server.getPlayerList().getPlayers()) {
-			ZoneTeam team = Teams.get(player);
-			if (team != null) {
-				byTeam.computeIfAbsent(team, t -> new ArrayList<>()).add(entry(player));
+		// 플레이어마다 한 번만 만들고, 받는 사람의 아군(자기 자신 포함, 개인전은 자기 자신만) 것만 보낸다
+		List<ServerPlayer> players = server.getPlayerList().getPlayers();
+		Map<ServerPlayer, TeamEffectsPayload.Entry> entries = new HashMap<>();
+		for (ServerPlayer player : players) {
+			if (Relations.isPlaying(player)) {
+				entries.put(player, entry(player));
 			}
 		}
-		for (ServerPlayer player : server.getPlayerList().getPlayers()) {
-			ZoneTeam team = Teams.get(player);
-			TeamEffectsPayload payload = new TeamEffectsPayload(
-					team == null ? List.of() : List.copyOf(byTeam.getOrDefault(team, List.of())));
+		for (ServerPlayer player : players) {
+			List<TeamEffectsPayload.Entry> allies = new ArrayList<>();
+			for (ServerPlayer other : players) {
+				TeamEffectsPayload.Entry e = entries.get(other);
+				if (e != null && Relations.isAlly(player, other)) {
+					allies.add(e);
+				}
+			}
+			TeamEffectsPayload payload = new TeamEffectsPayload(List.copyOf(allies));
 			if (payload.equals(LAST_SENT.get(player.getUUID()))) {
 				continue;
 			}

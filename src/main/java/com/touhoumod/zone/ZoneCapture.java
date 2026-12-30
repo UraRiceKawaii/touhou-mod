@@ -1,5 +1,6 @@
 package com.touhoumod.zone;
 
+import com.touhoumod.team.Relations;
 import com.touhoumod.event.EnemyHits;
 import com.touhoumod.match.Match;
 import com.touhoumod.network.ZoneSyncPayload;
@@ -55,7 +56,7 @@ public final class ZoneCapture {
 		// 상대 팀에게 맞으면 점령 시도에서 빠진다: 평타, 스킬, 궁극기, 투사체, 범위 공격 모두.
 		// (AFTER_DAMAGE는 맞은 직후 0.5초 무적 시간에 무시된 데미지에는 오지 않아서 공통 EnemyHits를 쓴다.)
 		EnemyHits.EVENT.register((victim, attacker, source) -> {
-			if (attacker instanceof ServerPlayer enemy && Teams.enemies(victim, enemy)) {
+			if (attacker instanceof ServerPlayer enemy && Relations.isEnemy(victim, enemy)) {
 				interruptByAttack(victim, enemy);
 			}
 		});

@@ -1,5 +1,6 @@
 package com.touhoumod.effect;
 
+import com.touhoumod.team.Relations;
 import com.touhoumod.team.Teams;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -49,7 +50,7 @@ public final class Invisibility {
 	 * 클라이언트 판정은 StatusMarkers 목록으로 따로 한다.
 	 */
 	public static boolean hiddenFrom(LivingEntity entity, Entity viewer) {
-		return isInvisible(entity) && viewer != entity && !Teams.allied(entity, viewer)
+		return isInvisible(entity) && viewer != entity && !Relations.isAlly(entity, viewer)
 				&& !(viewer instanceof Player p && p.isSpectator());
 	}
 

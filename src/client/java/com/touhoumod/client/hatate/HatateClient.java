@@ -1,5 +1,6 @@
 package com.touhoumod.client.hatate;
 
+import com.touhoumod.team.Relations;
 import com.touhoumod.TouhouMod;
 import com.touhoumod.character.roster.Hatate;
 import com.touhoumod.client.cutscene.CameraControl;
@@ -139,7 +140,7 @@ public final class HatateClient {
 			ClientPlayNetworking.send(new ViewfinderFitPayload(sentWidth, sentHeight));
 		}
 		for (Player other : mc.level.players()) {
-			if (other != player && !other.isSpectator() && other.isAlive() && !Teams.allied(player, other)
+			if (other != player && !other.isSpectator() && other.isAlive() && !Relations.isAlly(player, other)
 					&& fitted.captures(mc.level, player, eye, look, other)) {
 				HIGHLIGHTED.add(other.getId());
 			}

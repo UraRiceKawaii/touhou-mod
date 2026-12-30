@@ -1,5 +1,6 @@
 package com.touhoumod.client.zone;
 
+import com.touhoumod.match.ModeState;
 import com.touhoumod.network.ZoneSyncPayload;
 import com.touhoumod.team.ZoneTeam;
 import com.touhoumod.zone.ZoneConfig;
@@ -38,6 +39,9 @@ public final class ZoneClientState {
 	/** 지금 월드의 점령지 목록. 다른 월드의 상태이거나 아직 못 받았으면 빈 목록. */
 	public static List<ZoneSyncPayload.Entry> zones() {
 		ClientLevel level = Minecraft.getInstance().level;
+		if (ModeState.of(true).isFfa()) {
+			return List.of(); // 개인전에서는 팀전 점령지를 쓰지 않는다 (보이지도 않음)
+		}
 		return level != null && level == receivedLevel ? zones : List.of();
 	}
 

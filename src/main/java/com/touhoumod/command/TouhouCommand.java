@@ -23,6 +23,8 @@ import java.util.List;
  *   <li>/touhou help : 명령어 목록</li>
  *   <li>/touhou team ... ({@link ZoneCommand#teamNode()})</li>
  *   <li>/touhou zone ... ({@link ZoneCommand#zoneNode()})</li>
+ *   <li>/touhou mode team|ffa ({@link ModeCommand#node()})</li>
+ *   <li>/touhou ffa ... ({@link FfaCommand#node()})</li>
  *   <li>/touhou match ... ({@link MatchCommand#node()})</li>
  *   <li>/touhou spawn ... ({@link SpawnCommand#node()})</li>
  *   <li>/touhou settings ... ({@link SettingsCommand#node()})</li>
@@ -47,6 +49,21 @@ public final class TouhouCommand {
 			new HelpEntry("/touhou zone list", "help.touhoumod.zone_list", true),
 			new HelpEntry("/touhou zone info", "help.touhoumod.zone_info", true),
 			new HelpEntry("/touhou zone rename <이름> <새 이름>", "help.touhoumod.zone_rename", true),
+			new HelpEntry("/touhou mode team|ffa", "help.touhoumod.mode", true),
+			new HelpEntry("/touhou ffa join", "help.touhoumod.ffa_join", false),
+			new HelpEntry("/touhou ffa leave", "help.touhoumod.ffa_leave", false),
+			new HelpEntry("/touhou ffa players", "help.touhoumod.ffa_players", false),
+			new HelpEntry("/touhou ffa setup", "help.touhoumod.ffa_setup", true),
+			new HelpEntry("/touhou ffa pos1|pos2", "help.touhoumod.ffa_pos", true),
+			new HelpEntry("/touhou ffa generate", "help.touhoumod.ffa_generate", true),
+			new HelpEntry("/touhou ffa list", "help.touhoumod.ffa_list", true),
+			new HelpEntry("/touhou ffa tp <번호>", "help.touhoumod.ffa_tp", true),
+			new HelpEntry("/touhou ffa next", "help.touhoumod.ffa_next", true),
+			new HelpEntry("/touhou ffa reroll <번호>|all", "help.touhoumod.ffa_reroll", true),
+			new HelpEntry("/touhou ffa move <번호>", "help.touhoumod.ffa_move", true),
+			new HelpEntry("/touhou ffa approve", "help.touhoumod.ffa_approve", true),
+			new HelpEntry("/touhou ffa cancel", "help.touhoumod.ffa_cancel", true),
+			new HelpEntry("/touhou ffa save|load <이름>", "help.touhoumod.ffa_layout", true),
 			new HelpEntry("/touhou match start|stop|status", "help.touhoumod.match", true),
 			new HelpEntry("/touhou spawn set blue|red", "help.touhoumod.spawn_set", true),
 			new HelpEntry("/touhou spawn remove blue|red", "help.touhoumod.spawn_remove", true),
@@ -80,6 +97,8 @@ public final class TouhouCommand {
 				.then(Commands.literal("help").executes(TouhouCommand::help))
 				.then(ZoneCommand.teamNode())
 				.then(ZoneCommand.zoneNode())
+				.then(ModeCommand.node())
+				.then(FfaCommand.node())
 				.then(MatchCommand.node())
 				.then(SpawnCommand.node())
 				.then(SettingsCommand.node())

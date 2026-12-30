@@ -1,5 +1,6 @@
 package com.touhoumod.mixin;
 
+import com.touhoumod.ffa.FfaScores;
 import com.touhoumod.contribution.Contributions;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -32,6 +33,7 @@ public abstract class ContributionDamageMixin {
 			float dealt = touhoumod$healthBeforeHurt - touhoumod$effectiveHealth();
 			if (dealt > 0f) {
 				Contributions.onDamageDealt(attacker, victim, dealt);
+				FfaScores.onDamageDealt(attacker, victim, dealt); // 개인전 동점 비교용
 			}
 		}
 	}

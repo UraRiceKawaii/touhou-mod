@@ -1,5 +1,7 @@
 package com.touhoumod.respawn;
 
+import com.touhoumod.ffa.FfaWalls;
+import com.touhoumod.team.Relations;
 import com.touhoumod.network.SpawnAreaSyncPayload;
 import com.touhoumod.skill.DashManager;
 import com.touhoumod.team.Teams;
@@ -72,7 +74,7 @@ public final class SpawnZones {
 
 	/** target이 자기 팀 부활 지역 안에 있어서 attacker(상대 팀)의 공격을 받지 않는지. */
 	public static boolean isSafeFrom(Entity target, Entity attacker) {
-		if (!(target instanceof ServerPlayer player) || attacker == null || !Teams.enemies(player, attacker)) {
+		if (!(target instanceof ServerPlayer player) || attacker == null || !Relations.isEnemy(player, attacker)) {
 			return false;
 		}
 		ZoneTeam team = Teams.get(player);
@@ -85,8 +87,11 @@ public final class SpawnZones {
 		return false;
 	}
 
-	/** 이 플레이어가 box 자리에 가면 상대 팀 부활 지역에 들어가게 되는지 (돌진 경로 검사용). */
+	/** 이 플레이어가 box 자리에 가면 상대 팀 부활 지역에 들어가게 되는지 (돌진 경로 검사용). 개인전 경계 밖으로 나가는 것도 막는다 ({@link FfaWalls#blocks}). */
 	public static boolean blocks(ServerPlayer player, AABB box) {
+		if (FfaWalls.blocks(player, box)) {
+			return true;
+		}
 		for (SpawnArea area : SpawnAreas.all(player.level())) {
 			if (SpawnAreas.isBlockedFor(player, area) && area.overlaps(box)) {
 				return true;

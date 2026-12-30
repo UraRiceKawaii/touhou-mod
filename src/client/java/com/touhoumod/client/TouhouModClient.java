@@ -1,5 +1,13 @@
 package com.touhoumod.client;
 
+import com.touhoumod.client.ffa.FfaClientState;
+import com.touhoumod.client.ffa.FfaCrowns;
+import com.touhoumod.client.ffa.FfaHud;
+import com.touhoumod.client.ffa.FfaResultClientState;
+import com.touhoumod.client.ffa.FfaZoneClient;
+import com.touhoumod.client.ffa.FfaZoneWorld;
+import com.touhoumod.client.ffa.FfaLabelsHud;
+import com.touhoumod.client.ffa.FfaWorldMarkers;
 import com.touhoumod.client.cutscene.CameraControl;
 import com.touhoumod.client.cutscene.CaptureViewHud;
 import com.touhoumod.client.cutscene.CutsceneHud;
@@ -70,6 +78,14 @@ public class TouhouModClient implements ClientModInitializer {
 		GazeScreenHud.register(); // 무의식의 시선을 당한 본인 화면
 		SpawnAreaClientSync.register();
 		ZoneWaypointHud.register();
+		FfaClientState.register();
+		FfaWorldMarkers.register();
+		FfaLabelsHud.register();
+		FfaZoneClient.register();
+		FfaZoneWorld.register();
+		FfaCrowns.register();
+		FfaHud.register();
+		FfaResultClientState.register();
 		CameraControl.register();
 		CaptureViewHud.register();
 		UltimateTitleHud.register(); // 궁극기 이름 (컷신이 없을 때)

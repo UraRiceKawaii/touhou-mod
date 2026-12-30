@@ -1,5 +1,8 @@
 package com.touhoumod.match;
 
+import com.touhoumod.ffa.FfaConfig;
+import com.touhoumod.ffa.FfaGame;
+import com.touhoumod.ffa.FfaScores;
 import com.touhoumod.network.MatchSyncPayload;
 import com.touhoumod.respawn.Respawns;
 import com.touhoumod.team.ZoneTeam;
@@ -32,12 +35,16 @@ import java.util.Map;
  *       그것도 같으면 무승부.</li>
  *   <li>게임 중이 아닐 때는 점령 시도, 바닥 확장이 멈춘다 ({@link MatchConfig#CAPTURE_ONLY_DURING_MATCH}).</li>
  * </ul>
+ * <b>개인전</b>({@link MatchModes#isFfa()}): 접속 중인 참가자가 {@code ffa.FfaConfig}의 인원 범위여야 시작하고,
+ * 정해진 시간이 지나거나 누군가 목표 점수에 닿으면 끝난다. 점수, 순위, 결과 문장은 {@code ffa} 패키지가 정한다.
  * 다른 코드는 {@link #isRunning()}, {@link #remainingTicks()}, {@link MatchEvents}를 쓰면 된다.
  * 게임 상태는 저장하지 않는다 (서버를 끄면 게임도 끝난다).
  */
 public final class Match {
 	private static boolean running;
 	private static int remainingTicks;
+	/** 이번 게임 전체 시간 (틱, 방식마다 다름). */
+	private static int durationTicks;
 
 	private Match() {
 	}
@@ -61,6 +68,11 @@ public final class Match {
 		return running ? remainingTicks : 0;
 	}
 
+	/** 이번 게임이 시작된 뒤 지난 시간 (틱). 게임 중이 아니면 0. */
+	public static int elapsedTicks() {
+		return running ? durationTicks - remainingTicks : 0;
+	}
+
 	/** 점령 시도, 바닥 확장이 진행되어도 되는지. */
 	public static boolean allowsCapture() {
 		return running || !MatchConfig.CAPTURE_ONLY_DURING_MATCH;
@@ -75,8 +87,12 @@ public final class Match {
 		if (running) {
 			return List.of(Component.translatable("message.touhoumod.match.already_running"));
 		}
+		boolean ffa = MatchModes.isFfa();
 		List<Component> problems = new ArrayList<>();
-		for (ZoneTeam team : ZoneTeam.values()) {
+		if (ffa) {
+			problems.addAll(FfaGame.startProblems(server));
+		}
+		for (ZoneTeam team : ffa ? new ZoneTeam[0] : ZoneTeam.values()) {
 			if (!Respawns.hasSpawnPoint(server, team)) {
 				problems.add(Component.translatable("message.touhoumod.match.no_spawn_point", team.displayName()));
 			}
@@ -84,11 +100,12 @@ public final class Match {
 		if (!problems.isEmpty()) {
 			return problems;
 		}
-		if (MatchConfig.RESET_ZONES_ON_START) {
+		if (!ffa && MatchConfig.RESET_ZONES_ON_START) {
 			Zones.resetAll(server);
 		}
 		running = true;
-		remainingTicks = MatchConfig.DURATION_SECONDS * 20;
+		durationTicks = (ffa ? FfaConfig.DURATION_SECONDS : MatchConfig.DURATION_SECONDS) * 20;
+		remainingTicks = durationTicks;
 		for (ServerPlayer player : server.getPlayerList().getPlayers()) {
 			title(player, Component.translatable("message.touhoumod.match.start").withStyle(ChatFormatting.GOLD),
 					Component.translatable("message.touhoumod.match.start_sub", format(remainingTicks)));
@@ -129,6 +146,10 @@ public final class Match {
 			finish(server);
 			return;
 		}
+		if (MatchModes.isFfa() && FfaScores.winReached()) {
+			finish(server); // 개인전: 목표 점수에 닿으면 바로 끝
+			return;
+		}
 		if (remainingTicks % MatchConfig.SYNC_INTERVAL_TICKS == 0) {
 			syncAll(server);
 		}
@@ -137,15 +158,18 @@ public final class Match {
 	private static void finish(MinecraftServer server) {
 		running = false;
 		remainingTicks = 0;
-		ZoneTeam winner = decideWinner(server);
-		Component title = winner == null
+		boolean ffa = MatchModes.isFfa();
+		ZoneTeam winner = ffa ? null : decideWinner(server);
+		Component title = ffa ? FfaGame.resultTitle() : winner == null
 				? Component.translatable("message.touhoumod.match.draw").withStyle(ChatFormatting.WHITE)
 				: Component.translatable("message.touhoumod.match.win", winner.displayName());
-		Component subtitle = Component.translatable("message.touhoumod.match.result",
+		Component subtitle = ffa ? FfaGame.resultSubtitle() : Component.translatable("message.touhoumod.match.result",
 				Zones.ownedBy(server, ZoneTeam.BLUE), Zones.ownedBy(server, ZoneTeam.RED));
+		List<Component> lines = ffa ? FfaGame.resultLines() : List.of();
 		for (ServerPlayer player : server.getPlayerList().getPlayers()) {
 			title(player, title, subtitle);
 			player.sendSystemMessage(Component.empty().append(title).append(" ").append(subtitle));
+			lines.forEach(player::sendSystemMessage);
 			MatchConfig.END_SOUND.playTo(player);
 		}
 		syncAll(server);

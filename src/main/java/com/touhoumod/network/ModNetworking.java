@@ -38,6 +38,10 @@ public final class ModNetworking {
 		PayloadTypeRegistry.clientboundPlay().register(CaptureViewPayload.TYPE, CaptureViewPayload.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(ZoneSyncPayload.TYPE, ZoneSyncPayload.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(MatchSyncPayload.TYPE, MatchSyncPayload.CODEC);
+		PayloadTypeRegistry.clientboundPlay().register(MatchModePayload.TYPE, MatchModePayload.CODEC);
+		PayloadTypeRegistry.clientboundPlay().register(FfaArenaPayload.TYPE, FfaArenaPayload.CODEC);
+		PayloadTypeRegistry.clientboundPlay().register(FfaStatePayload.TYPE, FfaStatePayload.CODEC);
+		PayloadTypeRegistry.clientboundPlay().register(FfaResultPayload.TYPE, FfaResultPayload.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(LevelSyncPayload.TYPE, LevelSyncPayload.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(PlayerStatusPayload.TYPE, PlayerStatusPayload.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(MatchResultPayload.TYPE, MatchResultPayload.CODEC);

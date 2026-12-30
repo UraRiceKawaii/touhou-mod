@@ -1,8 +1,8 @@
 package com.touhoumod.level;
 
+import com.touhoumod.team.Relations;
 import com.touhoumod.contribution.Contributions;
 import com.touhoumod.match.Match;
-import com.touhoumod.match.MatchConfig;
 import com.touhoumod.match.MatchEvents;
 import com.touhoumod.settings.TouhouSettings;
 import com.touhoumod.team.Teams;
@@ -72,7 +72,7 @@ public final class XpLog {
 		Entry entry = entry(player);
 		if (entry.maxReachedTick < 0) {
 			entry.maxReachedTick = Match.isRunning()
-					? MatchConfig.DURATION_SECONDS * 20 - Match.remainingTicks()
+					? Match.elapsedTicks()
 					: 0;
 		}
 	}
@@ -80,7 +80,7 @@ public final class XpLog {
 	private static void print(MinecraftServer server) {
 		// 팀이 있는 접속자는 경험치가 0이어도 보여 준다.
 		for (ServerPlayer player : server.getPlayerList().getPlayers()) {
-			if (Teams.get(player) != null) {
+			if (Relations.isPlaying(player)) {
 				entry(player);
 			}
 		}

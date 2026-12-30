@@ -1,5 +1,6 @@
 package com.touhoumod.character;
 
+import com.touhoumod.match.MatchModes;
 import com.touhoumod.skill.SkillCasts;
 import com.touhoumod.TouhouMod;
 import com.touhoumod.effect.ModEffects;
@@ -37,6 +38,10 @@ public final class CharacterManager {
 	public static boolean select(ServerPlayer player, CharacterDefinition character) {
 		if (!CharacterRules.isChangeAllowed()) {
 			player.sendOverlayMessage(Component.translatable("message.touhoumod.change_locked"));
+			return false;
+		}
+		if (character.teamOnly() && MatchModes.isFfa()) {
+			player.sendOverlayMessage(Component.translatable("message.touhoumod.team_only_character"));
 			return false;
 		}
 

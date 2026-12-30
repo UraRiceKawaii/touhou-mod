@@ -1,5 +1,6 @@
 package com.touhoumod.skill.fx;
 
+import com.touhoumod.team.Relations;
 import com.touhoumod.team.Teams;
 import net.minecraft.core.Holder;
 import net.minecraft.core.particles.ParticleOptions;
@@ -74,7 +75,7 @@ public final class UltimateFx {
 		float range = sound.value().getRange(volume);
 		for (ServerPlayer player : level.players()) {
 			Vec3 at = pos;
-			if (Teams.get(player) != null) {
+			if (Relations.isPlaying(player)) {
 				Vec3 ear = player.getEyePosition();
 				double distance = ear.distanceTo(pos);
 				if (distance > SOUND_DISTANCE) {

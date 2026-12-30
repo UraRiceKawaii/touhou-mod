@@ -1,6 +1,8 @@
 package com.touhoumod.skill;
 
 import com.touhoumod.effect.ModEffects;
+import com.touhoumod.ffa.FfaZones;
+import com.touhoumod.match.MatchModes;
 import com.touhoumod.effect.MotionGuard;
 import com.touhoumod.effect.StatusDisplay;
 import com.touhoumod.respawn.DeathCleanup;
@@ -35,7 +37,7 @@ import java.util.UUID;
  * 거점으로 순간이동 (일반 스킬, 모미지 "천리안").
  *
  * <ul>
- *   <li>바라보는 방향에 가장 가까운 거점({@link ZoneAim})을 고른다. 벽 너머여도 되고 거리 제한은 없다.
+ *   <li>바라보는 방향에 가장 가까운 거점({@link ZoneAim})을 고른다 (개인전이면 개인전 거점). 벽 너머여도 되고 거리 제한은 없다.
  *       고를 거점이 없거나 그 기둥 옆에 안전한 위치가 없으면 아무 일도 없다 (내부 쿨타임도 없음).
  *       스킬을 손에 들고 있으면 고른 거점이 화면에서 강조된다 (클라이언트 {@code ZoneWaypointHud}).</li>
  *   <li>시전 (castSeconds, 0이면 시전 없이 바로 이동): 이동, 점프, 평타, 다른 스킬 불가, 시야는 자유 (유지형 스킬과 같은 제한, ACTION_LOCK).
@@ -112,18 +114,27 @@ public final class ZoneWarpSkill implements Skill {
 	public boolean use(SkillContext context) {
 		ServerPlayer player = context.player();
 		ServerLevel level = context.level();
-		CaptureZone zone = ZoneAim.pick(player.getEyePosition(), player.getViewVector(1.0f), Zones.in(level),
-				CaptureZone::center);
+		BlockPos zone = ZoneAim.pick(player.getEyePosition(), player.getViewVector(1.0f), targets(level), c -> c);
 		return zone != null && startCast(player, level, zone);
 	}
 
 	/** 테스트용 ({@code /touhou cctest senrigan}): 가장 가까운 거점으로 시전을 시작한다. 거점이 없으면 false. */
 	public boolean startTestCast(ServerPlayer player) {
 		ServerLevel level = player.level();
-		return Zones.nearest(level, player.position()).map(zone -> startCast(player, level, zone)).orElse(false);
+		BlockPos nearest = targets(level).stream()
+				.min(Comparator.comparingDouble(c -> c.distToCenterSqr(player.position()))).orElse(null);
+		return nearest != null && startCast(player, level, nearest);
 	}
 
-	private boolean startCast(ServerPlayer player, ServerLevel level, CaptureZone zone) {
+	/** 순간이동할 수 있는 거점의 바닥 가운데 블록: 개인전이면 개인전 거점, 아니면 팀전 점령지. */
+	private static List<BlockPos> targets(ServerLevel level) {
+		if (MatchModes.isFfa()) {
+			return FfaZones.centers(level);
+		}
+		return Zones.in(level).stream().map(CaptureZone::center).toList();
+	}
+
+	private boolean startCast(ServerPlayer player, ServerLevel level, BlockPos zone) {
 		if (CASTS.containsKey(player.getUUID()) || StatusDisplay.hasCrowdControl(player)
 				|| player.hasEffect(ModEffects.BOUND)) {
 			return false; // 이미 시전 중이거나, 시작하자마자 취소될 상태 (고정됨 등 CC, 속박)
@@ -176,12 +187,12 @@ public final class ZoneWarpSkill implements Skill {
 	 * 기둥에서 수평 radius 안의 안전한 위치 (발밑에 블록이 있고 발, 머리 칸이 빔, 상대 팀 부활 지역 밖).
 	 * 시전자가 있는 쪽 기둥 옆을 먼저 고른다. 없으면 null.
 	 */
-	private Vec3 findDestination(ServerLevel level, ServerPlayer player, CaptureZone zone) {
-		Vec3 axis = zone.pillarBase();
+	private Vec3 findDestination(ServerLevel level, ServerPlayer player, BlockPos zone) {
+		Vec3 axis = pillarBase(zone);
 		Vec3 toCaster = new Vec3(player.getX() - axis.x, 0.0, player.getZ() - axis.z);
 		toCaster = toCaster.lengthSqr() < 1.0e-6 ? new Vec3(1.0, 0.0, 0.0) : toCaster.normalize();
 		Vec3 preferred = axis.add(toCaster.scale(Math.min(1.5, radius)));
-		BlockPos floor = zone.center().above();
+		BlockPos floor = zone.above();
 		int reach = (int) Math.floor(radius);
 
 		List<Vec3> candidates = new ArrayList<>();
@@ -212,6 +223,11 @@ public final class ZoneWarpSkill implements Skill {
 		return null;
 	}
 
+	/** 거점 기둥 축의 바닥 (바닥 가운데 블록 위). */
+	private static Vec3 pillarBase(BlockPos center) {
+		return new Vec3(center.getX() + 0.5, center.getY() + 1.0, center.getZ() + 0.5);
+	}
+
 	private static double horizontalSqr(Vec3 a, Vec3 b) {
 		double dx = a.x - b.x;
 		double dz = a.z - b.z;
@@ -236,13 +252,14 @@ public final class ZoneWarpSkill implements Skill {
 		/** 시작할 때의 생명 번호 ({@link MotionGuard#life}). 그 사이 죽었다 부활했으면 옮기지 않는다. */
 		private final int ownerLife;
 		private final ServerLevel level;
-		private final CaptureZone zone;
+		/** 거점 바닥 가운데 블록. */
+		private final BlockPos zone;
 		/** 시전 시간 (틱). 0이면 시전 없이 바로 이동. */
 		private final int castTicks = castSeconds <= 0.0 ? 0 : Ticks.fromSecondsAtLeastOne(castSeconds);
 		private Vec3 destination;
 		private int age;
 
-		Cast(ServerPlayer player, ServerLevel level, CaptureZone zone, Vec3 destination) {
+		Cast(ServerPlayer player, ServerLevel level, BlockPos zone, Vec3 destination) {
 			this.ownerId = player.getUUID();
 			this.ownerLife = MotionGuard.life(player);
 			this.level = level;
@@ -312,7 +329,7 @@ public final class ZoneWarpSkill implements Skill {
 		 * 발자국 하나 = 큰 발바닥 + 앞쪽 발가락 4개.
 		 */
 		void drawPaws(int atAge) {
-			Vec3 axis = zone.pillarBase();
+			Vec3 axis = pillarBase(zone);
 			Vec3 dir = new Vec3(destination.x - axis.x, 0.0, destination.z - axis.z);
 			dir = dir.lengthSqr() < 1.0e-6 ? new Vec3(1.0, 0.0, 0.0) : dir.normalize();
 			Vec3 side = new Vec3(-dir.z, 0.0, dir.x);

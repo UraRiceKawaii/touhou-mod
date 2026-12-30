@@ -1,5 +1,6 @@
 package com.touhoumod.item;
 
+import com.touhoumod.ffa.FfaPoint;
 import com.touhoumod.TouhouMod;
 import com.touhoumod.character.CharacterDefinition;
 import com.touhoumod.character.Characters;
@@ -31,6 +32,8 @@ public final class ModItems {
 	private static final List<CharacterSelectItem> SELECT_ITEMS = new ArrayList<>();
 	/** 점령전 아이템 (팀 선택 2개, 점령지 설치, 작은 점령지 설치, 1번 맵 설치, 게임 시작, 부활 포인트 2개). */
 	private static final List<Item> ZONE_ITEMS = new ArrayList<>();
+	/** 개인전 아이템 (개인전 참가). */
+	private static final List<Item> FFA_ITEMS = new ArrayList<>();
 
 	private ModItems() {
 	}
@@ -48,6 +51,16 @@ public final class ModItems {
 		ZONE_ITEMS.add(register("map_2", props -> new MapPlaceItem(props, 2), new Item.Properties().stacksTo(1)));
 		ZONE_ITEMS.add(register("map_3", props -> new MapPlaceItem(props, 3), new Item.Properties().stacksTo(1)));
 		ZONE_ITEMS.add(register("match_start", MatchStartItem::new, new Item.Properties().stacksTo(1)));
+		FFA_ITEMS.add(register("ffa_join", FfaJoinItem::new, new Item.Properties().stacksTo(1)));
+		FFA_ITEMS.add(register("ffa_setup", FfaSetupItem::new, new Item.Properties().stacksTo(1)));
+		FFA_ITEMS.add(register("ffa_zone_place", props -> new FfaPlaceItem(props, FfaPoint.Kind.ZONE),
+				new Item.Properties().stacksTo(1)));
+		FFA_ITEMS.add(register("ffa_spawn_place", props -> new FfaPlaceItem(props, FfaPoint.Kind.SPAWN),
+				new Item.Properties().stacksTo(1)));
+		FFA_ITEMS.add(register("ffa_zone_check", props -> new FfaCheckItem(props, FfaPoint.Kind.ZONE),
+				new Item.Properties().stacksTo(1)));
+		FFA_ITEMS.add(register("ffa_spawn_check", props -> new FfaCheckItem(props, FfaPoint.Kind.SPAWN),
+				new Item.Properties().stacksTo(1)));
 		for (ZoneTeam team : ZoneTeam.values()) {
 			ZONE_ITEMS.add(register(team.id() + "_spawn_point", props -> new SpawnPointItem(props, team),
 					new Item.Properties().stacksTo(1)));
@@ -88,6 +101,10 @@ public final class ModItems {
 
 	public static List<Item> zoneItems() {
 		return Collections.unmodifiableList(ZONE_ITEMS);
+	}
+
+	public static List<Item> ffaItems() {
+		return Collections.unmodifiableList(FFA_ITEMS);
 	}
 
 	public static List<CharacterSelectItem> allSelectItems() {

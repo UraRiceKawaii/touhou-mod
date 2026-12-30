@@ -1,5 +1,7 @@
 package com.touhoumod.client.level;
 
+import com.touhoumod.client.ffa.FfaResultClientState;
+import com.touhoumod.client.ffa.FfaTabList;
 import com.touhoumod.character.CharacterDefinition;
 import com.touhoumod.character.Characters;
 import com.touhoumod.client.render.HudCanvas;
@@ -74,8 +76,11 @@ public final class PlayerListHud {
 		Minecraft mc = Minecraft.getInstance();
 		ClientPacketListener connection = mc.getConnection();
 		if (mc.player == null || mc.level == null || connection == null || !mc.options.keyPlayerList.isDown()
-				|| MatchResultClientState.showing()) {
+				|| MatchResultClientState.showing() || FfaResultClientState.showing()) {
 			return;
+		}
+		if (FfaTabList.draw(canvas)) {
+			return; // 개인전 게임 중
 		}
 
 		// 팀별로 나누기

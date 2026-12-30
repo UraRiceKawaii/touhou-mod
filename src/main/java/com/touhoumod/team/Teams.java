@@ -1,13 +1,17 @@
 package com.touhoumod.team;
 
+import com.touhoumod.match.MatchModes;
 import com.touhoumod.match.Spectators;
+import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.scores.PlayerTeam;
 import net.minecraft.world.scores.Scoreboard;
 
+import java.util.List;
 import java.util.Optional;
 
 /**
@@ -16,7 +20,8 @@ import java.util.Optional;
  * <p>팀은 마인크래프트 스코어보드 팀(touhou_blue, touhou_red)으로 저장된다.
  * 그래서 이름 색이 팀 색으로 바뀌고, 월드를 껐다 켜도 유지되며, 클라이언트도 팀을 안다.
  * 팀 안 공격 금지(friendly fire 끔)도 켜 두어 바닐라 공격도 같은 팀끼리 막힌다.
- * 스킬 판정에서의 같은 팀 제외는 {@code SkillTargets.isValidTarget}이 {@link #allied}로 처리한다.
+ * <b>적, 아군 판정은 이 클래스가 아니라 {@link Relations}로 한다</b> (개인전에서는 팀이 없으므로).
+ * 이 클래스는 팀전의 팀 소속(점령, 팀 부활 포인트, 팀 색)에만 쓴다. 개인전 모드에서는 팀에 들어갈 수 없다.
  */
 public final class Teams {
 	private Teams() {
@@ -54,6 +59,10 @@ public final class Teams {
 
 	/** 팀에 들어간다 (다른 팀이었다면 옮긴다). */
 	public static void join(ServerPlayer player, ZoneTeam team) {
+		if (MatchModes.isFfa()) {
+			player.sendSystemMessage(Component.translatable("message.touhoumod.team.ffa_mode").withStyle(ChatFormatting.RED));
+			return; // 개인전 모드에서는 팀에 들어갈 수 없다
+		}
 		if (Spectators.blocksTeamJoin(player)) {
 			return; // 게임 중 관전 유저는 팀에 들어갈 수 없다
 		}
@@ -72,6 +81,25 @@ public final class Teams {
 		player.level().getScoreboard().removePlayerFromTeam(player.getScoreboardName());
 		player.sendSystemMessage(Component.translatable("message.touhoumod.team.left", current.displayName()));
 		Spectators.onLeftTeam(player); // 게임 중에 팀을 나가면 바로 관전 모드
+	}
+
+	/** 모든 플레이어를 팀전 팀에서 뺀다 (개인전 모드로 바꿀 때). 접속 중인 사람에게는 알린다. */
+	public static void clearAll(MinecraftServer server) {
+		Scoreboard scoreboard = server.getScoreboard();
+		for (ZoneTeam team : ZoneTeam.values()) {
+			PlayerTeam playerTeam = scoreboard.getPlayerTeam(team.scoreboardName());
+			if (playerTeam == null) {
+				continue;
+			}
+			for (String name : List.copyOf(playerTeam.getPlayers())) {
+				scoreboard.removePlayerFromTeam(name, playerTeam);
+				ServerPlayer online = server.getPlayerList().getPlayerByName(name);
+				if (online != null) {
+					online.sendSystemMessage(Component.translatable("message.touhoumod.team.cleared_for_ffa")
+							.withStyle(ChatFormatting.GRAY));
+				}
+			}
+		}
 	}
 
 	private static PlayerTeam ensureTeam(Scoreboard scoreboard, ZoneTeam team) {

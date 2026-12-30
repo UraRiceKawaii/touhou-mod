@@ -1,5 +1,6 @@
 package com.touhoumod.skill;
 
+import com.touhoumod.team.Relations;
 import com.touhoumod.contribution.Contributions;
 import com.touhoumod.effect.ModEffects;
 import com.touhoumod.skill.fx.SoundFx;
@@ -131,7 +132,7 @@ public final class HealAuraSkill implements Skill {
 
 	/** 시전자 자신, 또는 같은 팀. */
 	private static boolean isAlly(ServerPlayer caster, ServerPlayer target) {
-		return target == caster || Teams.allied(caster, target);
+		return target == caster || Relations.isAlly(caster, target);
 	}
 
 	/** 시전자 발밑 높이에 범위 원 테두리. */

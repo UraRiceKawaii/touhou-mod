@@ -129,6 +129,7 @@ public final class Daiyousei {
 				.speedMultiplier(1.0)
 				.attackSpeed(1.6)
 				.ultimateGauge(ULTIMATE_GAUGE)
+				.teamOnly() // 아군 치유, 보호 스킬 위주: 개인전에서는 고를 수 없음
 
 				// 광역 치유 (유지형): 누르고 있는 동안 대요정 주변 반경 5블록 안의 같은 팀(자신 포함) 체력을 0.5초마다 2씩 회복 (초당 4).
 				// 최대 체력을 넘지 않고, 자연 회복 차단에 막히지 않는다. 회복받는 동안 "회복 중" 표시.

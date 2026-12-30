@@ -1,5 +1,6 @@
 package com.touhoumod.skill;
 
+import com.touhoumod.team.Relations;
 import com.touhoumod.effect.ModEffects;
 import com.touhoumod.skill.fx.FxShapes;
 import com.touhoumod.skill.fx.SoundFx;
@@ -117,7 +118,7 @@ public class GuardSkill implements Skill {
 			return;
 		}
 		Entity attacker = source.getEntity();
-		if (attacker == null || attacker == player || Teams.allied(player, attacker)) {
+		if (attacker == null || attacker == player || Relations.isAlly(player, attacker)) {
 			return; // 낙하 등 공격자가 없는 피해, 자기 자신, 같은 팀은 가드 성공이 아님 (팀이 없는 상대는 가드 성공)
 		}
 		stance.skill.blockSound.playLoudTo(player);

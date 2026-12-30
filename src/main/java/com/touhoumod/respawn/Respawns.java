@@ -1,5 +1,9 @@
 package com.touhoumod.respawn;
 
+import com.touhoumod.ffa.FfaConfig;
+import com.touhoumod.ffa.FfaRespawns;
+import com.touhoumod.match.MatchModes;
+import com.touhoumod.team.Relations;
 import com.touhoumod.skill.SkillCasts;
 import com.touhoumod.effect.ModEffects;
 import com.touhoumod.level.CombatCredit;
@@ -90,7 +94,7 @@ public final class Respawns {
 	}
 
 	private static boolean shouldInstantRespawn(ServerPlayer player) {
-		return Teams.get(player) != null && !player.isSpectator();
+		return Relations.isPlaying(player) && !player.isSpectator();
 	}
 
 	/** 부활 직후 무적 중인지. 무적 중인 플레이어는 스킬 대상에서도 빠진다. */
@@ -130,7 +134,7 @@ public final class Respawns {
 		announceDeath(server, player);
 		CombatCredit.onDeath(player, source); // 킬, 어시스트, 역전 보너스 경험치 + 기여도
 		// 적에게 맞아 죽었으면 점령 시도는 "맞아서 끊김"으로 처리한다 (점령 끊기 기여도). 아래 정리에서는 그냥 빠진다.
-		if (source.getEntity() instanceof ServerPlayer attacker && Teams.enemies(player, attacker)) {
+		if (source.getEntity() instanceof ServerPlayer attacker && Relations.isEnemy(player, attacker)) {
 			ZoneCapture.interruptByAttack(player, attacker);
 		}
 		LIVES.merge(player.getUUID(), 1, Integer::sum);
@@ -149,16 +153,26 @@ public final class Respawns {
 		// 이동
 		ZoneTeam team = Teams.get(player);
 		Target target = team == null ? null : spawnTarget(server, team);
+		if (target == null && team == null) {
+			target = ffaTarget(server, player); // 개인전: 개인전 부활 지점
+		}
 		if (target == null) {
 			target = worldSpawn(server, player);
 		}
 		moveTo(player, target);
 
-		PROTECTED.put(player.getUUID(), Ticks.fromSecondsAtLeastOne(RespawnConfig.INVULNERABLE_SECONDS));
+		PROTECTED.put(player.getUUID(), Ticks.fromSecondsAtLeastOne(MatchModes.isFfa()
+				? FfaConfig.RESPAWN_INVULNERABLE_SECONDS : RespawnConfig.INVULNERABLE_SECONDS));
 		player.sendOverlayMessage(Component.translatable("message.touhoumod.respawned"));
 	}
 
 	private record Target(ServerLevel level, Vec3 pos, float yaw) {
+	}
+
+	/** 개인전 부활 위치 ({@link FfaRespawns#choose}). 개인전이 아니거나 부활 지점이 없으면 null. */
+	private static Target ffaTarget(MinecraftServer server, ServerPlayer player) {
+		FfaRespawns.Choice choice = FfaRespawns.choose(server, player);
+		return choice == null ? null : new Target(choice.level(), choice.pos(), player.getYRot());
 	}
 
 	private static void moveTo(ServerPlayer player, Target target) {
@@ -168,11 +182,12 @@ public final class Respawns {
 		player.needsSync = true; // 넉백 등 남은 속도를 클라이언트에서도 지운다
 	}
 
-	/** player가 지금 죽으면 부활할 위치 (팀 부활 포인트, 없으면 월드 기본 스폰). 팀이 없으면 null. CC 사망 테스트용. */
+	/** player가 지금 죽으면 부활할 위치 (팀 부활 포인트, 없으면 월드 기본 스폰. 개인전은 개인전 부활 지점). 없으면 null. CC 사망 테스트용. */
 	public static Vec3 respawnPosition(ServerPlayer player) {
 		ZoneTeam team = Teams.get(player);
 		if (team == null) {
-			return null;
+			Target ffa = ffaTarget(player.level().getServer(), player);
+			return ffa == null ? null : ffa.pos();
 		}
 		MinecraftServer server = player.level().getServer();
 		Target target = spawnTarget(server, team);

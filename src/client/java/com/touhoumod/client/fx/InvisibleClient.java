@@ -1,5 +1,6 @@
 package com.touhoumod.client.fx;
 
+import com.touhoumod.team.Relations;
 import com.touhoumod.effect.ModEffects;
 import com.touhoumod.team.Teams;
 import net.minecraft.client.Minecraft;
@@ -29,7 +30,7 @@ public final class InvisibleClient {
 	/** viewer 화면에서 숨겨야 하는지 (투명화 중이고 viewer가 같은 팀이 아님). */
 	public static boolean hiddenFrom(Entity entity, Player viewer) {
 		return viewer != null && viewer != entity && !viewer.isSpectator() && isMarked(entity)
-				&& !Teams.allied(entity, viewer);
+				&& !Relations.isAlly(entity, viewer);
 	}
 
 	/** 내 화면에서 숨겨야 하는지. */

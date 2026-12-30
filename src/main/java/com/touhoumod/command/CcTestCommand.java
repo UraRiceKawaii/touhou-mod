@@ -2,6 +2,7 @@ package com.touhoumod.command;
 
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
+import com.touhoumod.team.Relations;
 import com.touhoumod.TouhouMod;
 import com.touhoumod.character.roster.Exia;
 import com.touhoumod.character.roster.Koishi;
@@ -139,7 +140,7 @@ public final class CcTestCommand {
 		if (player == null) {
 			return 0;
 		}
-		if (Teams.get(player) == null) {
+		if (!Relations.isPlaying(player)) {
 			source.sendFailure(Component.translatable("message.touhoumod.cctest.no_team"));
 			return 0;
 		}

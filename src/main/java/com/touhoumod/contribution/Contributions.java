@@ -1,5 +1,7 @@
 package com.touhoumod.contribution;
 
+import com.touhoumod.match.MatchModes;
+import com.touhoumod.team.Relations;
 import com.touhoumod.character.CharacterDefinition;
 import com.touhoumod.character.PlayerCharacterData;
 import com.touhoumod.level.PlayerLevels;
@@ -118,7 +120,7 @@ public final class Contributions {
 
 	/** 지금 기여도를 얻을 수 있는지 (팀 있음, 게임 중). */
 	public static boolean canEarn(ServerPlayer player) {
-		return Teams.get(player) != null && (Match.isRunning() || !ContributionConfig.ONLY_DURING_MATCH);
+		return Relations.isPlaying(player) && (Match.isRunning() || !ContributionConfig.ONLY_DURING_MATCH);
 	}
 
 	// ===================== 점수 주기 =====================
@@ -156,7 +158,7 @@ public final class Contributions {
 
 	/** 상대 팀 플레이어에게 실제로 들어간 데미지 (줄어든 체력 + 흡수 체력). */
 	public static void onDamageDealt(ServerPlayer attacker, ServerPlayer victim, float amount) {
-		if (amount > 0f && Teams.enemies(attacker, victim)) {
+		if (amount > 0f && Relations.isEnemy(attacker, victim)) {
 			add(attacker, ContributionSource.DAMAGE, amount * ContributionConfig.DAMAGE_PER_HP);
 		}
 	}
@@ -166,8 +168,7 @@ public final class Contributions {
 	 * 자기 자신을 포함해 우리 팀을 회복시켰을 때 센다.
 	 */
 	public static void onHealed(ServerPlayer healer, LivingEntity target, float amount) {
-		ZoneTeam team = Teams.get(healer);
-		if (amount > 0f && team != null && (target == healer || Teams.get(target) == team)) {
+		if (amount > 0f && Relations.isAlly(healer, target)) { // 자기 자신 포함 아군
 			add(healer, ContributionSource.HEAL, amount * ContributionConfig.HEAL_PER_HP);
 		}
 	}
@@ -178,7 +179,7 @@ public final class Contributions {
 		STATS.clear();
 		lastResult = null;
 		for (ServerPlayer player : server.getPlayerList().getPlayers()) {
-			if (Teams.get(player) != null) {
+			if (Relations.isPlaying(player)) {
 				stats(player);
 			}
 			send(player, MatchResultPayload.cleared());
@@ -203,8 +204,11 @@ public final class Contributions {
 	}
 
 	private static void onEnded(MinecraftServer server, ZoneTeam winner, boolean forced) {
+		if (MatchModes.isFfa()) {
+			return; // 팀전 결과 화면은 팀전에서만 (개인전 결과는 ffa 쪽)
+		}
 		for (ServerPlayer player : server.getPlayerList().getPlayers()) {
-			if (Teams.get(player) != null) {
+			if (Relations.isPlaying(player)) {
 				stats(player); // 최종 레벨, 캐릭터, 팀을 기록
 			}
 		}

@@ -1,5 +1,9 @@
 package com.touhoumod.ultimate;
 
+import com.touhoumod.ffa.FfaConfig;
+import com.touhoumod.ffa.FfaScores;
+import com.touhoumod.ffa.FfaZones;
+import com.touhoumod.team.Relations;
 import com.touhoumod.TouhouMod;
 import com.touhoumod.character.CharacterDefinition;
 import com.touhoumod.character.PlayerCharacterData;
@@ -21,7 +25,8 @@ import net.minecraft.world.item.ItemStack;
  * 궁극기 게이지. 플레이어에게 저장되고(월드 저장, 재접속, 사망 후에도 유지), 캐릭터를 바꾸면 0이 된다.
  *
  * <ul>
- *   <li>충전: 우리 팀이 소유한 점령지 바닥 원 안에 서 있으면 1초에 {@link UltimateConfig#CHARGE_PER_SECOND}씩.
+ *   <li>충전 (팀전): 우리 팀이 소유한 점령지 바닥 원 안에 서 있으면 1초에 {@link UltimateConfig#CHARGE_PER_SECOND}씩.
+ *       개인전: 항상 조금씩 + 거점 안에서 더 + 적에게 준 데미지만큼 ({@code ffa.FfaConfig}).
  *       바닥이 얼마나 칠해졌는지는 상관없고 소유 팀만 같으면 된다.</li>
  *   <li>최대치는 캐릭터마다 ({@link CharacterDefinition#ultimateGauge()}). 가득 차면 효과음.</li>
  *   <li>궁극기를 쓰면 0 ({@link #consume}). 쿨타임 0 모드에서는 게이지 없이 쓸 수 있고 줄지도 않는다.</li>
@@ -74,15 +79,16 @@ public final class UltimateGauge {
 	}
 
 	private static void tick(MinecraftServer server) {
-		double perTick = UltimateConfig.CHARGE_PER_SECOND / Ticks.PER_SECOND;
 		for (ServerPlayer player : server.getPlayerList().getPlayers()) {
 			int max = max(player);
 			if (max <= 0) {
 				continue;
 			}
 			double before = get(player);
-			boolean charging = before < max && isCharging(player);
-			if (charging) {
+			boolean zone = isCharging(player);
+			double perTick = perSecond(player, zone) / Ticks.PER_SECOND;
+			boolean charging = before < max && zone;
+			if (before < max && perTick > 0.0) {
 				double after = Math.min(max, before + perTick);
 				player.setAttached(GAUGE, after);
 				if (after >= max) {
@@ -94,9 +100,34 @@ public final class UltimateGauge {
 		}
 	}
 
-	/** 우리 팀이 소유한 점령지의 바닥 원 안에 서 있는지. */
+	/**
+	 * 1초에 차는 양. 팀전: 우리 팀 점령지 안이면 {@link UltimateConfig#CHARGE_PER_SECOND}.
+	 * 개인전 게임 중 참가자: 항상 {@link FfaConfig#ULT_PER_SECOND}, 거점 안이면 {@link FfaConfig#ULT_ZONE_PER_SECOND} 더.
+	 */
+	private static double perSecond(ServerPlayer player, boolean inZone) {
+		if (FfaScores.active() && Relations.isPlaying(player)) {
+			return player.isAlive() ? FfaConfig.ULT_PER_SECOND + (inZone ? FfaConfig.ULT_ZONE_PER_SECOND : 0.0) : 0.0;
+		}
+		return inZone ? UltimateConfig.CHARGE_PER_SECOND : 0.0;
+	}
+
+	/** 게이지를 더한다 (개인전: 적에게 준 데미지). 가득 차면 효과음. */
+	public static void add(ServerPlayer player, double amount) {
+		int max = max(player);
+		double before = get(player);
+		if (max <= 0 || amount <= 0.0 || before >= max) {
+			return;
+		}
+		double after = Math.min(max, before + amount);
+		player.setAttached(GAUGE, after);
+		if (after >= max) {
+			onFull(player);
+		}
+	}
+
+	/** 게이지가 거점에서 차는 중인지: 우리 팀 점령지 안 (팀전) 또는 개인전 거점 안. */
 	private static boolean isCharging(ServerPlayer player) {
-		return Zones.standingInOwnedZone(player);
+		return Zones.standingInOwnedZone(player) || FfaZones.isInZone(player);
 	}
 
 	private static void onFull(ServerPlayer player) {

@@ -1,5 +1,6 @@
 package com.touhoumod.skill;
 
+import com.touhoumod.team.Relations;
 import com.touhoumod.effect.ModEffects;
 import com.touhoumod.network.BurstCastPayload;
 import com.touhoumod.network.FxCancelPayload;
@@ -129,9 +130,8 @@ public final class ReviveGuardSkill implements Skill {
 
 		/** 날개가 파닥이는 순간: 같은 팀 전원에게 부활 보호. */
 		private void bless(ServerPlayer caster) {
-			ZoneTeam team = Teams.get(caster);
 			for (ServerPlayer player : level.getServer().getPlayerList().getPlayers()) {
-				boolean ally = player == caster || (team != null && Teams.get(player) == team);
+				boolean ally = player == caster || Relations.isAlly(caster, player);
 				if (!ally || !player.isAlive() || player.isSpectator() || player.hasEffect(ModEffects.REVIVE_GUARD)) {
 					continue;
 				}

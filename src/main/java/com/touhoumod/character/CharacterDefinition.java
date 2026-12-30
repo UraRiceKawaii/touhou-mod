@@ -33,6 +33,7 @@ public final class CharacterDefinition {
 	private final double speedMultiplier;
 	private final double attackSpeed;
 	private final int ultimateGauge;
+	private final boolean teamOnly;
 	private final List<SkillSpec> skillSpecs;
 
 	// ModItems가 등록 후 채워 넣는다.
@@ -46,6 +47,7 @@ public final class CharacterDefinition {
 		this.speedMultiplier = builder.speedMultiplier;
 		this.attackSpeed = builder.attackSpeed;
 		this.ultimateGauge = builder.ultimateGauge;
+		this.teamOnly = builder.teamOnly;
 		this.skillSpecs = List.copyOf(builder.skills);
 	}
 
@@ -84,6 +86,11 @@ public final class CharacterDefinition {
 		return ultimateGauge;
 	}
 
+	/** 팀전 전용 캐릭터인지 (개인전에서는 고를 수 없다). */
+	public boolean teamOnly() {
+		return teamOnly;
+	}
+
 	/** 궁극기 스킬이 있는지. */
 	public boolean hasUltimate() {
 		return skillSpecs.stream().anyMatch(SkillSpec::ultimate);
@@ -118,6 +125,7 @@ public final class CharacterDefinition {
 		/** 기본은 마크 플레이어 기본값 (맨손과 같은 4.0). */
 		private double attackSpeed = CharacterManager.VANILLA_ATTACK_SPEED;
 		private int ultimateGauge = com.touhoumod.ultimate.UltimateConfig.DEFAULT_MAX_GAUGE;
+		private boolean teamOnly;
 		private final List<SkillSpec> skills = new ArrayList<>();
 
 		private Builder(String id) {
@@ -151,6 +159,12 @@ public final class CharacterDefinition {
 		/** 궁극기 게이지 최대치 (기본 {@link com.touhoumod.ultimate.UltimateConfig#DEFAULT_MAX_GAUGE}). */
 		public Builder ultimateGauge(int max) {
 			this.ultimateGauge = max;
+			return this;
+		}
+
+		/** 팀전 전용 캐릭터로 (아군을 돕는 스킬 위주라 개인전에서는 고를 수 없음). */
+		public Builder teamOnly() {
+			this.teamOnly = true;
 			return this;
 		}
 

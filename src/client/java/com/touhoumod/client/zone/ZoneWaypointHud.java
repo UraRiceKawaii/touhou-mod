@@ -1,6 +1,7 @@
 package com.touhoumod.client.zone;
 
 import com.touhoumod.TouhouMod;
+import com.touhoumod.client.ffa.FfaZoneClient;
 import com.touhoumod.client.render.HudCanvas;
 import com.touhoumod.client.render.HudRender;
 import com.touhoumod.client.render.ScreenProjection;
@@ -10,8 +11,12 @@ import com.touhoumod.skill.ZoneWarpSkill;
 import com.touhoumod.zone.ZoneAim;
 import com.touhoumod.zone.ZoneConfig;
 import net.minecraft.client.Minecraft;
+import net.minecraft.core.BlockPos;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.world.phys.Vec3;
+
+import java.util.ArrayList;
+import java.util.List;
 
 /**
  * 화면 위 거점 아이콘. 모든 거점을 보여 준다 (블루, 레드, 팀 없음 모두 같은 정보).
@@ -27,6 +32,16 @@ import net.minecraft.world.phys.Vec3;
  * </ul>
  */
 public final class ZoneWaypointHud {
+	/**
+	 * 화면에 띄울 거점 하나.
+	 *
+	 * @param name   이름 (A, B …)
+	 * @param center 거점 바닥 가운데 블록 (발 자리의 한 칸 아래)
+	 * @param rgb    아이콘 색
+	 */
+	public record Marker(String name, BlockPos center, int rgb) {
+	}
+
 	private static final int BORDER = 0xFFFFFFFF;
 	private static final int TEXT = 0xFFFFFFFF;
 	private static final int DISTANCE_TEXT = 0xFFE0E0E0;
@@ -49,7 +64,8 @@ public final class ZoneWaypointHud {
 	private static void draw(HudCanvas canvas) {
 		Minecraft mc = Minecraft.getInstance();
 		LocalPlayer player = mc.player;
-		if (player == null || mc.level == null || ZoneClientState.zones().isEmpty()) {
+		List<Marker> markers = markers(canvas.partialTick());
+		if (player == null || mc.level == null || markers.isEmpty()) {
 			return;
 		}
 		int half = ZoneConfig.WAYPOINT_ICON_SIZE / 2;
@@ -65,16 +81,16 @@ public final class ZoneWaypointHud {
 		double centerY = Math.max(top, Math.min(bottom, canvas.height() / 2.0));
 
 		// 천리안을 들고 있으면 바라보는 방향의 거점을 크게 강조 (다른 아이콘 위에 보이도록 마지막에 그림)
-		ZoneSyncPayload.Entry aimed = aimedZone(player, canvas.partialTick());
+		Marker aimed = aimedZone(player, markers, canvas.partialTick());
 		Runnable drawAimed = null;
 
-		for (ZoneSyncPayload.Entry zone : ZoneClientState.zones()) {
+		for (Marker zone : markers) {
 			Vec3 target = ZoneAim.markerPoint(zone.center());
 			ScreenProjection.Point point = ScreenProjection.project(target);
 			if (point == null) {
 				return;
 			}
-			int rgb = ZoneClientState.displayRgb(zone, canvas.partialTick());
+			int rgb = zone.rgb();
 			Vec3 floor = new Vec3(zone.center().getX() + 0.5, zone.center().getY() + 1.0, zone.center().getZ() + 0.5);
 			int meters = (int) Math.round(player.position().distanceTo(floor));
 
@@ -134,13 +150,26 @@ public final class ZoneWaypointHud {
 		}
 	}
 
+	/** 지금 보여 줄 거점: 개인전이면 개인전 거점 ({@link FfaZoneClient}), 아니면 팀전 점령지. */
+	private static List<Marker> markers(float partialTick) {
+		List<Marker> ffa = FfaZoneClient.markers();
+		if (!ffa.isEmpty()) {
+			return ffa;
+		}
+		List<Marker> list = new ArrayList<>();
+		for (ZoneSyncPayload.Entry zone : ZoneClientState.zones()) {
+			list.add(new Marker(zone.name(), zone.center(), ZoneClientState.displayRgb(zone, partialTick)));
+		}
+		return list;
+	}
+
 	/** 손에 천리안({@link ZoneWarpSkill})을 들고 있으면 바라보는 방향에 가장 가까운 거점 (서버와 같은 계산). 아니면 null. */
-	private static ZoneSyncPayload.Entry aimedZone(LocalPlayer player, float partialTick) {
+	private static Marker aimedZone(LocalPlayer player, List<Marker> markers, float partialTick) {
 		if (!(player.getMainHandItem().getItem() instanceof SkillItem item) || !(item.skill() instanceof ZoneWarpSkill)) {
 			return null;
 		}
 		return ZoneAim.pick(player.getEyePosition(partialTick), player.getViewVector(partialTick),
-				ZoneClientState.zones(), ZoneSyncPayload.Entry::center);
+				markers, Marker::center);
 	}
 
 	/**

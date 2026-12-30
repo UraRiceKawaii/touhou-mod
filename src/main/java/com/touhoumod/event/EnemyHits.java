@@ -1,5 +1,6 @@
 package com.touhoumod.event;
 
+import com.touhoumod.team.Relations;
 import com.touhoumod.team.Teams;
 import net.fabricmc.fabric.api.event.Event;
 import net.fabricmc.fabric.api.event.EventFactory;
@@ -38,7 +39,7 @@ public final class EnemyHits {
 	/** hurtServer가 (막히지 않고) 끝났을 때 EnemyHitMixin이 부른다. */
 	public static void onHurt(ServerPlayer victim, ServerLevel level, DamageSource source, float amount) {
 		Entity attacker = source.getEntity();
-		if (attacker == null || attacker == victim || amount <= 0.0f || Teams.allied(victim, attacker)
+		if (attacker == null || attacker == victim || amount <= 0.0f || Relations.isAlly(victim, attacker)
 				|| victim.isInvulnerableTo(level, source)) {
 			return;
 		}

@@ -1,5 +1,6 @@
 package com.touhoumod.skill;
 
+import com.touhoumod.team.Relations;
 import com.touhoumod.combat.Knockbacks;
 import com.touhoumod.respawn.Respawns;
 import com.touhoumod.respawn.SpawnZones;
@@ -199,7 +200,7 @@ public final class SkillTargets {
 		// 부활 직후 무적인 플레이어, 자기 팀 부활 지역 안에 있는 플레이어(상대 팀 시전자 기준)도 빠진다
 		return e != exclude && e.isAlive() && !e.isSpectator() && !Respawns.isProtected(e)
 				&& !SpawnZones.isSafeFrom(e, exclude)
-				&& (exclude == null || !Teams.allied(e, exclude));
+				&& (exclude == null || !Relations.isAlly(e, exclude));
 	}
 
 	/** 스킬 데미지를 준다 (사용자의 플레이어 공격으로 처리). 스킬 데미지에는 기본 넉백이 없다 ({@link Knockbacks}). */

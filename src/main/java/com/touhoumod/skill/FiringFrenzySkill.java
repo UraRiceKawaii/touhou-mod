@@ -1,5 +1,6 @@
 package com.touhoumod.skill;
 
+import com.touhoumod.team.Relations;
 import com.touhoumod.effect.ItemLocks;
 import com.touhoumod.effect.ModEffects;
 import com.touhoumod.network.BurstCastPayload;
@@ -207,7 +208,7 @@ public final class FiringFrenzySkill implements Skill {
 		double r2 = stats.radius() * stats.radius();
 		int enemies = 0;
 		for (ServerPlayer other : player.level().players()) {
-			if (other != player && other.isAlive() && !other.isSpectator() && !Teams.allied(player, other)
+			if (other != player && other.isAlive() && !other.isSpectator() && !Relations.isAlly(player, other)
 					&& other.distanceToSqr(player) <= r2) {
 				enemies++;
 			}

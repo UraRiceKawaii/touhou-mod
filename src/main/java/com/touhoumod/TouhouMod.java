@@ -1,5 +1,14 @@
 package com.touhoumod;
 
+import com.touhoumod.ffa.FfaArenas;
+import com.touhoumod.ffa.FfaGenerator;
+import com.touhoumod.ffa.FfaReview;
+import com.touhoumod.ffa.FfaScores;
+import com.touhoumod.ffa.FfaTools;
+import com.touhoumod.ffa.FfaZones;
+import com.touhoumod.ffa.FfaResults;
+import com.touhoumod.ffa.FfaWalls;
+import com.touhoumod.match.MatchModes;
 import com.touhoumod.character.PlayerCharacterData;
 import com.touhoumod.contribution.Contributions;
 import com.touhoumod.level.PlayerLevels;
@@ -63,7 +72,16 @@ public class TouhouMod implements ModInitializer {
 		TouhouCommand.register();
 		ZoneCapture.register();
 		CaptureView.register();
+		MatchModes.register();
 		Match.register();
+		FfaScores.register();
+		FfaArenas.register();
+		FfaWalls.register();
+		FfaGenerator.register();
+		FfaReview.register();
+		FfaTools.register();
+		FfaZones.register();
+		FfaResults.register();
 		Spectators.register();
 		WorldRules.register();
 		UltimateGauge.register();
