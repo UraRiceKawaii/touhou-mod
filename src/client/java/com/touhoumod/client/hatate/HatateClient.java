@@ -158,7 +158,7 @@ public final class HatateClient {
 			return true; // 카메라 모드에서는 뷰파인더가 조준선을 대신한다 (아무것도 그리지 않음)
 		}
 		PlayerStatusPayload.Entry status = LevelClientState.status(player.getUUID());
-		return status != null && Hatate.ID.equals(status.character());
+		return status != null && TouhouMod.id(Hatate.ID).toString().equals(status.character()); // 상태의 캐릭터는 "touhoumod:hatate"
 	}
 
 	private static void drawCrosshair(HudCanvas canvas) {

@@ -8,6 +8,7 @@ import com.touhoumod.util.Ticks;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.AABB;
@@ -123,7 +124,31 @@ public final class Projectiles {
 		}
 	}
 
-	private record Hit(LivingEntity target, double distance) {
+	/** 이동 구간에 닿은 대상 하나와 출발점에서 닿은 지점까지의 거리. */
+	public record Hit(LivingEntity target, double distance) {
+	}
+
+	/**
+	 * from → end 구간을 지나는 상자(반 크기 hx, hy, hz)에 닿는 대상들 (가까운 순). 각 대상의 히트박스를 상자 반 크기만큼
+	 * 키운 뒤 구간이 그 상자를 지나는지 본다. 시전자와 맞힐 수 없는 대상({@link SkillTargets#isValidTarget})은 빠진다.
+	 * 투사체, 총알({@code skill.gun}) 등 빠르게 움직이는 판정이 같이 쓴다. 벽 검사는 하지 않는다 (부르는 쪽이 end를 벽 앞으로).
+	 */
+	public static List<Hit> sweep(ServerLevel level, Entity shooter, Vec3 from, Vec3 end, double hx, double hy,
+			double hz) {
+		AABB broad = new AABB(from, end).inflate(hx, hy, hz);
+		List<Hit> hits = new ArrayList<>();
+		for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, broad,
+				e -> SkillTargets.isValidTarget(e, shooter))) {
+			AABB box = e.getBoundingBox().inflate(hx, hy, hz);
+			if (box.contains(from)) {
+				hits.add(new Hit(e, 0.0));
+				continue;
+			}
+			Optional<Vec3> entry = box.clip(from, end);
+			entry.ifPresent(point -> hits.add(new Hit(e, from.distanceTo(point))));
+		}
+		hits.sort(Comparator.comparingDouble(Hit::distance));
+		return hits;
 	}
 
 	/** 날아가는 투사체 하나. */
@@ -212,23 +237,8 @@ public final class Projectiles {
 
 		/** from → end 구간을 지나는 투사체 상자에 닿는 대상들 (가까운 순). */
 		private List<Hit> sweepTargets(Vec3 from, Vec3 end) {
-			double hx = spec.width() / 2.0;
-			double hy = spec.height() / 2.0;
-			double hz = spec.depth() / 2.0;
-			AABB broad = new AABB(from, end).inflate(hx, hy, hz);
-			List<Hit> hits = new ArrayList<>();
-			for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, broad,
-					e -> SkillTargets.isValidTarget(e, context.player()))) {
-				AABB box = e.getBoundingBox().inflate(hx, hy, hz);
-				if (box.contains(from)) {
-					hits.add(new Hit(e, 0.0));
-					continue;
-				}
-				Optional<Vec3> entry = box.clip(from, end);
-				entry.ifPresent(point -> hits.add(new Hit(e, from.distanceTo(point))));
-			}
-			hits.sort(Comparator.comparingDouble(Hit::distance));
-			return hits;
+			return sweep(level, context.player(), from, end, spec.width() / 2.0, spec.height() / 2.0,
+					spec.depth() / 2.0);
 		}
 
 		/** 이번 틱에 지나간 구간에 꼬리를 남기고, 끝에 머리를 그린다. */

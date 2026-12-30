@@ -212,6 +212,34 @@ public final class ModEffects {
 					.addAttributeModifier(Attributes.MOVEMENT_SPEED, STALKING_SPEED_ID,
 							STALKING_SPEED_BONUS, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
 
+	/**
+	 * 아이템 잠금 (내부용, 여러 캐릭터 공용): 손에 든 아이템을 바꿀 수 없다 (핫바 칸 변경, 손 바꾸기, 인벤토리 클릭).
+	 * 이동, 점프, 스킬 사용은 그대로. 걸고 풀 때는 이유별로 관리하는 {@link ItemLocks}를 쓴다. 예: 총 장전, 발포 중독증.
+	 */
+	public static final Holder<MobEffect> ITEM_LOCK = register("item_lock", rule -> StatusDisplay.Rule.internal(),
+			new ModMobEffect(MobEffectCategory.NEUTRAL, 0xFFFFFF));
+
+	/**
+	 * 차슈 애플 파이 (엑시아): 이동 속도, 공격 속도 ×{@link #APPLE_PIE_MULTIPLIER}.
+	 * 총 장전 속도와 발사 속도도 같은 배율로 빨라진다 ({@code GunSkill}이 이 효과를 보고 곱한다).
+	 */
+	public static final double APPLE_PIE_MULTIPLIER = 1.2;
+	private static final Identifier APPLE_PIE_SPEED_ID = TouhouMod.id("effect.chashu_apple_pie.speed");
+	private static final Identifier APPLE_PIE_ATTACK_SPEED_ID = TouhouMod.id("effect.chashu_apple_pie.attack_speed");
+	public static final Holder<MobEffect> CHASHU_APPLE_PIE = register("chashu_apple_pie", rule -> rule,
+			new ModMobEffect(MobEffectCategory.BENEFICIAL, 0xE8B04A)
+					.addAttributeModifier(Attributes.MOVEMENT_SPEED, APPLE_PIE_SPEED_ID,
+							APPLE_PIE_MULTIPLIER - 1.0, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL)
+					.addAttributeModifier(Attributes.ATTACK_SPEED, APPLE_PIE_ATTACK_SPEED_ID,
+							APPLE_PIE_MULTIPLIER - 1.0, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
+
+	/**
+	 * 발포 중독증 (엑시아 궁극기): 총 발사 속도 증가, 맞힐 때마다 회복, 등 뒤의 흰 날개 (모두에게 보임, {@link StatusMarkers}).
+	 * 처리는 {@code FiringFrenzySkill}. 효과가 사라지면(시간 끝, 사망) 궁극기도 끝난다.
+	 */
+	public static final Holder<MobEffect> FIRING_FRENZY = register("firing_frenzy", rule -> rule,
+			new ModMobEffect(MobEffectCategory.BENEFICIAL, 0xFFF3B0));
+
 	/** 피해 상한 효과 중 받는 데미지의 최댓값. */
 	public static final float GUARD_DAMAGE_CAP = 1.0f;
 	/** 피해 상한 효과가 데미지를 줄일 때 나는 소리. */

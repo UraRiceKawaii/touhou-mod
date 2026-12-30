@@ -1,5 +1,6 @@
 package com.touhoumod.skill;
 
+import com.touhoumod.combat.Knockbacks;
 import com.touhoumod.respawn.Respawns;
 import com.touhoumod.respawn.SpawnZones;
 import com.touhoumod.team.Teams;
@@ -201,8 +202,9 @@ public final class SkillTargets {
 				&& (exclude == null || !Teams.allied(e, exclude));
 	}
 
-	/** 스킬 데미지를 준다 (사용자의 플레이어 공격으로 처리). */
+	/** 스킬 데미지를 준다 (사용자의 플레이어 공격으로 처리). 스킬 데미지에는 기본 넉백이 없다 ({@link Knockbacks}). */
 	public static boolean hurt(SkillContext context, LivingEntity target, float damage) {
-		return target.hurtServer(context.level(), context.player().damageSources().playerAttack(context.player()), damage);
+		return Knockbacks.duringSkillDamage(() -> target.hurtServer(context.level(),
+				context.player().damageSources().playerAttack(context.player()), damage));
 	}
 }

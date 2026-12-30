@@ -30,6 +30,10 @@
 	"item.touhoumod.koishi_behind_you": "I'm Right Behind You",
 	"item.touhoumod.koishi_catch_and_rose": "Catch and Rose",
 	"item.touhoumod.koishi_by_your_side": "I'll Be By Your Side Now",
+	"item.touhoumod.exia": "Exia the New Covenant",
+	"item.touhoumod.exia_sky_sweep": "Sky Sweep",
+	"item.touhoumod.exia_chashu_apple_pie": "Chashu Apple Pie",
+	"item.touhoumod.exia_firing_frenzy": "Firing Frenzy",
 
 	"effect.touhoumod.rooted": "Rooted",
 	"effect.touhoumod.guard": "Guard",
@@ -48,6 +52,9 @@
 	"effect.touhoumod.invisible": "Invisible",
 	"effect.touhoumod.silenced": "Silenced",
 	"effect.touhoumod.unconscious_gaze": "Gaze of the Unconscious",
+	"effect.touhoumod.item_lock": "Item Locked",
+	"effect.touhoumod.chashu_apple_pie": "Chashu Apple Pie",
+	"effect.touhoumod.firing_frenzy": "Firing Frenzy",
 	"effect.touhoumod.stalking": "Stalking",
 
 	"message.touhoumod.selected": "Selected %s",
@@ -181,7 +188,7 @@
 	"help.touhoumod.clearmobs": "Remove all mobs (including animals)",
 	"command.touhoumod.clearmobs": "Removed %s mobs.",
 	"help.touhoumod.lock": "Lock / unlock character changes",
-	"help.touhoumod.cctest": "Die while under a CC (stunned, rooted, bound, dazed, photo_freeze, silenced, unconscious_gaze), casting Senrigan (senrigan) or being pulled by Catch and Rose (rose_pull) and check you respawn at the spawn point (yourself)",
+	"help.touhoumod.cctest": "Die while under a CC (stunned, rooted, bound, dazed, photo_freeze, silenced, unconscious_gaze), casting Senrigan (senrigan) being pulled by Catch and Rose (rose_pull), reloading a gun (gun_reload) or during Firing Frenzy (firing_frenzy) and check you respawn at the spawn point (yourself)",
 	"message.touhoumod.cctest.no_team": "Join a team first (instant respawn only works with a team).",
 	"message.touhoumod.cctest.no_zone": "[CC test] %s: skipped, no capture zone in this dimension (Senrigan needs one).",
 	"message.touhoumod.cctest.pass": "[CC test] %s: passed (arrived at respawn point, off by %s / %s blocks from death spot, not pulled back, no effects left)",
@@ -208,6 +215,7 @@
 	"xp.touhoumod.comeback": "Comeback",
 	"hud.touhoumod.level_up": "LEVEL UP!",
 	"hud.touhoumod.level_up_sub": "Lv.%s  Attack +%s%%  Health +%s%%",
+	"hud.touhoumod.reloading": "Reloading",
 
 	"tablist.touhoumod.no_team": "No team",
 	"tablist.touhoumod.spectators": "Spectators",

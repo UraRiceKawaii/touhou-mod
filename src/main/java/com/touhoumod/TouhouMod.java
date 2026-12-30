@@ -26,6 +26,8 @@ import com.touhoumod.skill.SkillTasks;
 import com.touhoumod.skill.fx.Cutscenes;
 import com.touhoumod.skill.fx.LegacyDisplayCleanup;
 import com.touhoumod.effect.ModEffects;
+import com.touhoumod.effect.ItemLocks;
+import com.touhoumod.skill.gun.GunSkill;
 import com.touhoumod.effect.RootedEnforcer;
 import com.touhoumod.effect.PhotoFreezes;
 import com.touhoumod.effect.StatusMarkers;
@@ -73,6 +75,8 @@ public class TouhouMod implements ModInitializer {
 		RopePullSkill.register();
 		StalkSkill.register();
 		UnconsciousGazes.register();
+		ItemLocks.register();
+		GunSkill.register();
 		LOGGER.info("TouhouMod initialized");
 	}
 

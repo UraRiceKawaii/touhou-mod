@@ -1,5 +1,6 @@
 package com.touhoumod.item;
 
+import com.touhoumod.effect.ItemLocks;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
@@ -17,6 +18,9 @@ public final class SkillItemProtection {
 	}
 
 	public static boolean shouldBlockClick(AbstractContainerMenu menu, int slotId, int button, ContainerInput input, Player player) {
+		if (ItemLocks.isLocked(player)) {
+			return true; // 아이템 잠금 중 (장전, 발포 중독증 등): 인벤토리 칸을 건드릴 수 없다
+		}
 		ItemStack carried = menu.getCarried();
 		boolean carryingSkill = SkillItem.isSkillItem(carried);
 		Slot slot = slotId >= 0 && slotId < menu.slots.size() ? menu.slots.get(slotId) : null;

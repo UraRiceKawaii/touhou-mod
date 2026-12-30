@@ -1,0 +1,132 @@
+package com.touhoumod.client.fx;
+
+import com.touhoumod.client.cutscene.CameraControl;
+import com.touhoumod.network.GunShotPayload;
+import com.touhoumod.network.GunStatePayload;
+import com.touhoumod.skill.fx.FxVisual;
+import com.touhoumod.skill.gun.GunVisual;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.phys.Vec3;
+
+import java.util.HashMap;
+import java.util.Map;
+
+/**
+ * 총 ({@code skill.gun}) 클라이언트 처리: 쏜 총알의 모습({@link BulletTracerEffect})과 발사음, 내 탄창 상태.
+ *
+ * <ul>
+ *   <li>발사음은 쏘는 사람마다 {@link GunVisual#soundInterval()}틱에 한 번까지만 낸다 (연사가 빨라도 시끄럽지 않게).</li>
+ *   <li>내 탄창 상태는 화면 오른쪽 아래 표시({@code GunAmmoHud})와 1인칭 장전 모션({@code FirstPersonReloadMixin})이 쓴다.</li>
+ * </ul>
+ */
+public final class GunEffects {
+	private static GunStatePayload state = GunStatePayload.HIDDEN;
+	/** 쏘는 사람 엔티티 id → 마지막으로 발사음을 낸 게임 시간. */
+	private static final Map<Integer, Long> LAST_SOUND = new HashMap<>();
+	/** 쏘는 사람 엔티티 id → 마지막으로 총알 패킷을 받은 게임 시간. */
+	private static final Map<Integer, Long> LAST_SHOT = new HashMap<>();
+	/** 내가 지금까지 쏜 총알 수 (조준점이 쏠 때마다 벌어지는 연출). */
+	private static int myShots;
+
+	private GunEffects() {
+	}
+
+	public static void register() {
+		ClientPlayNetworking.registerGlobalReceiver(GunStatePayload.TYPE, (payload, context) -> state = payload);
+		ClientPlayNetworking.registerGlobalReceiver(GunShotPayload.TYPE, (payload, context) -> onShots(payload));
+		ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> client.execute(() -> {
+			state = GunStatePayload.HIDDEN;
+			LAST_SOUND.clear();
+			LAST_SHOT.clear();
+		}));
+	}
+
+	/** 내 탄창 상태 (총이 없으면 visible = false). */
+	public static GunStatePayload state() {
+		return state;
+	}
+
+	/** 이 엔티티가 최근 maxTicks틱 안에 총을 쐈는지 (발포 중독증 날개 끝이 밝아짐). */
+	public static boolean firedRecently(int entityId, long now, int maxTicks) {
+		Long last = LAST_SHOT.get(entityId);
+		return last != null && now >= last && now - last <= maxTicks;
+	}
+
+	/** 내가 지금까지 쏜 총알 수 (늘어난 만큼 이번에 쏜 것). */
+	public static int myShotCount() {
+		return myShots;
+	}
+
+	/** 지금 내가 장전 중인지 (1인칭 장전 모션). */
+	public static boolean reloading() {
+		return state.visible() && state.reloading();
+	}
+
+	private static void onShots(GunShotPayload payload) {
+		Minecraft mc = Minecraft.getInstance();
+		ClientLevel level = mc.level;
+		GunVisual visual = FxVisual.get(payload.visual(), GunVisual.class);
+		if (level == null || visual == null || payload.shots().isEmpty()) {
+			return;
+		}
+		LAST_SHOT.put(payload.shooterId(), level.getGameTime());
+		if (LAST_SHOT.size() > 64) {
+			long now = level.getGameTime();
+			LAST_SHOT.entrySet().removeIf(e -> now - e.getValue() > 200);
+		}
+		Entity shooter = level.getEntity(payload.shooterId());
+		boolean mine = mc.player != null && mc.player.getId() == payload.shooterId();
+		if (mine) {
+			myShots += payload.shots().size();
+		}
+		for (GunShotPayload.Shot shot : payload.shots()) {
+			Vec3 muzzle = muzzle(mc, shooter, mine, shot.origin());
+			ClientFx.add(new BulletTracerEffect(visual, mine, level, shooter, muzzle, shot.origin(), shot.direction(),
+					payload.speed(), payload.range(), payload.size(), shot.age()));
+		}
+		playSound(level, visual, payload.shooterId(), shooter != null ? shooter.getEyePosition() : payload.shots().get(0).origin());
+	}
+
+	/** 궤적과 화염이 시작하는 총구 위치: 눈에서 앞, 오른쪽 아래 (1인칭은 화면 오른쪽 아래 손 쪽). */
+	private static Vec3 muzzle(Minecraft mc, Entity shooter, boolean mine, Vec3 fallback) {
+		if (shooter == null) {
+			return fallback;
+		}
+		float pt = mc.getDeltaTracker().getGameTimeDeltaPartialTick(false);
+		Vec3 eye = shooter.getEyePosition(pt);
+		Vec3 look = shooter.getViewVector(pt).normalize();
+		Vec3 right = look.cross(new Vec3(0.0, 1.0, 0.0));
+		if (right.lengthSqr() < 1.0E-6) {
+			return eye.add(look.scale(0.6));
+		}
+		right = right.normalize();
+		Vec3 up = right.cross(look).normalize();
+		boolean firstPerson = mine && mc.options.getCameraType().isFirstPerson() && !CameraControl.isDetached();
+		return firstPerson
+				? eye.add(look.scale(0.7)).add(right.scale(0.28)).add(up.scale(-0.22))
+				: eye.add(look.scale(0.55)).add(right.scale(0.36)).add(up.scale(-0.3));
+	}
+
+	private static void playSound(ClientLevel level, GunVisual visual, int shooterId, Vec3 pos) {
+		if (visual.fireSound().sound() == null) {
+			return;
+		}
+		long now = level.getGameTime();
+		Long last = LAST_SOUND.get(shooterId);
+		if (last != null && now >= last && now - last < visual.soundInterval()) {
+			return;
+		}
+		LAST_SOUND.put(shooterId, now);
+		if (LAST_SOUND.size() > 64) {
+			LAST_SOUND.entrySet().removeIf(e -> now - e.getValue() > 200);
+		}
+		float pitch = visual.fireSound().pitch() * (0.94f + level.getRandom().nextFloat() * 0.12f);
+		level.playLocalSound(pos.x, pos.y, pos.z, visual.fireSound().sound().value(), SoundSource.PLAYERS,
+				visual.fireSound().volume(), pitch, false);
+	}
+}

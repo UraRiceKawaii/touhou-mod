@@ -18,6 +18,18 @@ public interface HudCanvas {
 	/** 사각형 채우기 (x0, y0 포함 ~ x1, y1 미포함). */
 	void fill(int x0, int y0, int x1, int y1, int argb);
 
+	/**
+	 * 회전한 사각형 (소수 좌표 가능: 조준점처럼 작고 가는 모양). (cx, cy) = 가운데, length = 가로, thickness = 세로,
+	 * angle = 회전 (라디안, 화면 y가 아래쪽이라 +가 시계 방향).
+	 */
+	void rect(double cx, double cy, double length, double thickness, double angle, int argb);
+
+	/**
+	 * 바닐라 평타 공격 게이지 (조준점 밑 작은 막대, 비디오 설정의 공격 표시가 "조준점"일 때만 그림). 바닐라 조준점을
+	 * 대신 그릴 때 게이지가 사라지지 않게 쓴다. y = 게이지 위쪽 끝 (바닐라는 화면 가운데 + 9).
+	 */
+	void attackIndicator(int y);
+
 	/** 글자 (왼쪽 위 기준, 그림자 포함). */
 	void text(String text, int x, int y, int argb);
 

@@ -46,6 +46,9 @@ public final class ModNetworking {
 		PayloadTypeRegistry.clientboundPlay().register(LandingPreviewPayload.TYPE, LandingPreviewPayload.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(RopeFxPayload.TYPE, RopeFxPayload.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(SlashFxPayload.TYPE, SlashFxPayload.CODEC);
+		PayloadTypeRegistry.clientboundPlay().register(GunShotPayload.TYPE, GunShotPayload.CODEC);
+		PayloadTypeRegistry.clientboundPlay().register(GunStatePayload.TYPE, GunStatePayload.CODEC);
+		PayloadTypeRegistry.clientboundPlay().register(GunHitPayload.TYPE, GunHitPayload.CODEC);
 	}
 
 	/** 렌더링 이펙트 하나에 붙이는 번호 (취소 패킷에서 같은 번호를 쓴다). */

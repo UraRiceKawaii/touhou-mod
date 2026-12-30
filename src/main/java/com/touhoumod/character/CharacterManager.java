@@ -3,6 +3,8 @@ package com.touhoumod.character;
 import com.touhoumod.skill.SkillCasts;
 import com.touhoumod.TouhouMod;
 import com.touhoumod.effect.ModEffects;
+import com.touhoumod.effect.ItemLocks;
+import com.touhoumod.skill.gun.GunSkill;
 import com.touhoumod.item.SkillItem;
 import com.touhoumod.level.PlayerLevels;
 import com.touhoumod.skill.DashManager;
@@ -40,6 +42,8 @@ public final class CharacterManager {
 
 		DashManager.stop(player);
 		SkillCasts.reset(player); // 충전 취소 + 내부 쿨타임 초기화
+		GunSkill.resetAll(player); // 총 장전 취소, 탄창 가득
+		ItemLocks.clear(player);
 		ModEffects.clearAll(player);
 		clearInventory(player);
 		giveSkillItems(player, character);
@@ -59,6 +63,8 @@ public final class CharacterManager {
 	public static void clear(ServerPlayer player) {
 		DashManager.stop(player);
 		SkillCasts.reset(player); // 충전 취소 + 내부 쿨타임 초기화
+		GunSkill.resetAll(player); // 총 장전 취소, 탄창 가득
+		ItemLocks.clear(player);
 		ModEffects.clearAll(player);
 		removeSkillItems(player);
 		removeStats(player);

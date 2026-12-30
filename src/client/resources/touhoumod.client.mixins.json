@@ -11,7 +11,9 @@
 		"KeyboardInputMixin",
 		"MultiPlayerGameModeMixin",
 		"EntityInvisibilityMixin",
-		"EntityRenderHideMixin"
+		"EntityRenderHideMixin",
+		"InventoryLockMixin",
+		"FirstPersonReloadMixin"
 	],
 	"injectors": {
 		"defaultRequire": 1

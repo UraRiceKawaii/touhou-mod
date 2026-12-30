@@ -30,7 +30,7 @@ import java.util.UUID;
 public final class StatusMarkers {
 	/** 표시가 있는 효과. */
 	private static final List<Holder<MobEffect>> EFFECTS = List.of(ModEffects.REVIVE_GUARD, ModEffects.DAZED,
-			ModEffects.DEFENSE_STANCE, ModEffects.INVISIBLE, ModEffects.UNCONSCIOUS_GAZE);
+			ModEffects.DEFENSE_STANCE, ModEffects.INVISIBLE, ModEffects.UNCONSCIOUS_GAZE, ModEffects.FIRING_FRENZY);
 
 	/** 효과 → 그 효과가 걸렸던 엔티티 (매 틱 아직 있는지 확인해 뺀다). */
 	private static final Map<Holder<MobEffect>, Set<LivingEntity>> HOLDERS = new LinkedHashMap<>();

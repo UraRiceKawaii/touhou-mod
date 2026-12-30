@@ -1,0 +1,269 @@
+package com.touhoumod.client.fx;
+
+import com.touhoumod.client.render.FxCanvas;
+import com.touhoumod.client.render.FxFrame;
+import com.touhoumod.client.render.FxLayer;
+import com.touhoumod.skill.gun.GunVisual;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.Vec3;
+
+import java.util.Optional;
+import java.util.Random;
+
+/**
+ * 총알 하나의 모습 ({@link GunVisual}): 총구에서 번쩍이는 화염과, 날아가는 궤적.
+ * 추가 이펙트({@link GunVisual.Extras})가 있으면 궤적 둘레 빛, 별처럼 뻗는 빛줄기, 퍼지는 빛 고리, 앞으로 뿜어지는 불꽃,
+ * 튀는 불티도 그린다 (쏠 때마다 빛줄기 각도와 불티 방향이 다르다).
+ *
+ * <p>판정은 서버가 하고, 여기서는 궤적이 어디서 멈출지만 클라이언트가 직접 찾는다 (블록, 처음 닿는 생명체, 사거리 끝).
+ * 궤적은 실제 판정 경로를 따라 날아가되 모습은 눈이 아니라 총구 위치에서 출발한다.
+ * 쏘는 사람 1인칭 화면에서는 시야를 가리지 않게 반투명.
+ */
+final class BulletTracerEffect extends ClientEffect {
+	private final GunVisual visual;
+	private final Vec3 muzzle;
+	private final Vec3 aimEnd;
+	private final double endDistance;
+	private final double speed;
+	private final double startAge;
+	private final int duration;
+	/** 총구 화염이 보이는 시간 (틱). */
+	private final double flashTicks;
+	/** 쏘는 사람 1인칭 화면에서 총구 화염(빛줄기, 고리, 불꽃 포함) 크기 배율. */
+	private static final double FIRST_PERSON_FLASH_SCALE = 0.4;
+	/** 쏠 때마다 다른 빛줄기·불티 모양을 위한 수. */
+	private final long seed;
+
+	/**
+	 * @param muzzle    모습이 출발하는 총구 위치 (월드 좌표)
+	 * @param origin    판정 출발 위치 (눈)
+	 * @param direction 날아가는 방향 (단위 벡터)
+	 * @param speed     틱당 블록
+	 * @param startAge  패킷이 만들어진 틱이 끝날 때 이미 날아간 시간 (틱)
+	 */
+	BulletTracerEffect(GunVisual visual, boolean viewedByCaster, ClientLevel level, Entity shooter, Vec3 muzzle,
+			Vec3 origin, Vec3 direction, double speed, double range, double size, double startAge) {
+		super(0, viewedByCaster);
+		this.visual = visual;
+		this.muzzle = muzzle;
+		this.speed = Math.max(0.01, speed);
+		this.startAge = startAge;
+		this.endDistance = stopDistance(level, shooter, origin, direction, range, size);
+		this.aimEnd = origin.add(direction.scale(endDistance));
+		this.duration = (int) Math.ceil((endDistance + visual.tracerLength()) / this.speed - startAge) + 1;
+		this.flashTicks = Math.max(0.5, visual.extras().flashTicks());
+		this.seed = Double.doubleToLongBits(muzzle.x * 31.0 + muzzle.y * 7.0 + muzzle.z * 17.0 + startAge)
+				^ Double.doubleToLongBits(direction.x + direction.z * 3.0);
+	}
+
+	/** 궤적이 멈출 거리: 블록, 처음 닿는 생명체(쏜 사람 제외), 사거리 끝 중 가까운 것. */
+	private static double stopDistance(ClientLevel level, Entity shooter, Vec3 origin, Vec3 direction, double range,
+			double size) {
+		Vec3 far = origin.add(direction.scale(range));
+		BlockHitResult block = level.clip(new ClipContext(origin, far, ClipContext.Block.COLLIDER,
+				ClipContext.Fluid.NONE, shooter));
+		double best = block.getType() == HitResult.Type.BLOCK ? origin.distanceTo(block.getLocation()) : range;
+		Vec3 end = origin.add(direction.scale(best));
+		double half = size / 2.0;
+		for (Entity e : level.getEntities(shooter, new AABB(origin, end).inflate(half),
+				e -> e instanceof LivingEntity && e.isAlive() && !e.isSpectator())) {
+			AABB box = e.getBoundingBox().inflate(half);
+			if (box.contains(origin)) {
+				return 0.0;
+			}
+			Optional<Vec3> hit = box.clip(origin, end);
+			if (hit.isPresent()) {
+				best = Math.min(best, origin.distanceTo(hit.get()));
+			}
+		}
+		return best;
+	}
+
+	@Override
+	public int durationTicks() {
+		return Math.max(1, Math.max(duration, (int) Math.ceil(flashTicks) + 1));
+	}
+
+	@Override
+	public void render(FxFrame frame, double age) {
+		float alpha = viewedByCaster() ? visual.casterAlpha() : 1.0f;
+		// 쏘는 사람 1인칭 화면에서는 총구가 눈앞이라 화염을 작게 (연사해도 시야를 가리지 않게)
+		double fs = viewedByCaster() && !visual.extras().equals(GunVisual.Extras.NONE) ? FIRST_PERSON_FLASH_SCALE : 1.0;
+		GunVisual.Extras ex = visual.extras();
+		Vec3 camera = frame.camera();
+		double traveled = (age + startAge) * speed;
+		double total = Math.max(1.0E-3, endDistance);
+		double headT = Math.min(1.0, traveled / total);
+		double tailT = Math.max(0.0, Math.min(1.0, (traveled - visual.tracerLength()) / total));
+		Vec3 head = muzzle.lerp(aimEnd, headT).subtract(camera);
+		Vec3 tail = muzzle.lerp(aimEnd, tailT).subtract(camera);
+		Vec3 flashAt = muzzle.subtract(camera);
+		Vec3 shotDir = aimEnd.subtract(muzzle);
+		shotDir = shotDir.lengthSqr() < 1.0E-8 ? new Vec3(0.0, 0.0, 1.0) : shotDir.normalize();
+		Vec3 dir = shotDir;
+
+		frame.draw(FxLayer.GLOW, canvas -> {
+			if (headT > tailT) {
+				if (ex.glowWidth() > 0.0) { // 궤적 둘레로 번지는 빛
+					line(canvas, tail, head, visual.tracerWidth() * ex.glowWidth(), ex.glowColor(), alpha * 0.35f,
+							false);
+				}
+				line(canvas, tail, head, visual.tracerWidth(), visual.tracerColor(), alpha, true);
+			}
+			if (age < flashTicks) {
+				float k = (float) (1.0 - age / flashTicks);
+				double u = age / flashTicks; // 0 → 1
+				if (ex.ringSize() > 0.0) { // 퍼지는 빛 고리
+					ring(canvas, flashAt, fs * ex.ringSize() * 0.5 * (0.25 + 0.75 * easeOut(u)), fs * visual.flashSize() * 0.08,
+							visual.flashColor(), alpha * k * 0.8f);
+				}
+				if (ex.flameLength() > 0.0) { // 총구 앞으로 뿜어지는 불꽃 (총구 쪽이 진하고 앞쪽 끝은 투명)
+					Vec3 tip = flashAt.add(dir.scale(fs * ex.flameLength() * (0.6 + 0.4 * k)));
+					line(canvas, tip, flashAt, fs * visual.flashSize() * 0.55 * k, visual.flashColor(), alpha * k, true);
+				}
+				if (ex.rays() > 0) { // 별처럼 뻗는 빛줄기
+					rays(canvas, flashAt, ex.rays(), fs * visual.flashSize() * 0.5 * ex.rayLength() * (0.7 + 0.3 * k),
+							visual.flashColor(), alpha * k, seed);
+				}
+				flash(canvas, flashAt, fs * visual.flashSize() * (0.6 + 0.4 * k), visual.flashColor(), alpha * k);
+				if (ex.sparks() > 0) { // 앞으로 튀는 불티
+					sparks(canvas, flashAt, dir, ex, age, alpha * k, seed);
+				}
+			}
+		});
+	}
+
+	/** 카메라를 향한 얇은 띠 (꼬리 투명 → 머리 진함). 좌표는 카메라 기준. */
+	private static void line(FxCanvas canvas, Vec3 tail, Vec3 head, double width, int rgb, float alpha,
+			boolean core) {
+		Vec3 axis = head.subtract(tail);
+		Vec3 side = axis.cross(tail.add(head).scale(0.5));
+		if (side.lengthSqr() < 1.0E-10 || width <= 0.0) {
+			return;
+		}
+		side = side.normalize().scale(width / 2.0);
+		int tailColor = FxCanvas.argb(rgb, 0f);
+		int headColor = FxCanvas.argb(rgb, alpha);
+		canvas.quad(tail.add(side), head.add(side), head.subtract(side), tail.subtract(side),
+				tailColor, headColor, headColor, tailColor);
+		if (core) { // 가운데 밝은 심
+			Vec3 c = side.scale(0.35);
+			int coreHead = FxCanvas.argb(0xFFFFFF, alpha * 0.8f);
+			canvas.quad(tail.add(c), head.add(c), head.subtract(c), tail.subtract(c),
+					tailColor, coreHead, coreHead, tailColor);
+		}
+	}
+
+	/** 카메라를 향한 면의 두 축 (오른쪽, 위). */
+	private static Vec3[] facing(Vec3 center) {
+		Vec3 view = center.normalize();
+		Vec3 right = view.cross(new Vec3(0.0, 1.0, 0.0));
+		if (right.lengthSqr() < 1.0E-6) {
+			right = new Vec3(1.0, 0.0, 0.0);
+		}
+		right = right.normalize();
+		return new Vec3[] {right, right.cross(view).normalize()};
+	}
+
+	/** 총구에서 별처럼 뻗는 빛줄기: 길고 짧은 것이 번갈아, 쏠 때마다 다른 각도로. */
+	private static void rays(FxCanvas canvas, Vec3 center, int count, double length, int rgb, float alpha,
+			long seed) {
+		if (alpha <= 0.01f || center.lengthSqr() < 1.0E-6) {
+			return;
+		}
+		Vec3[] axes = facing(center);
+		Random r = new Random(seed);
+		double turn = r.nextDouble() * Math.PI * 2.0;
+		int core = FxCanvas.argb(0xFFFFFF, alpha);
+		int edge = FxCanvas.argb(rgb, 0f);
+		for (int i = 0; i < count; i++) {
+			double a = turn + Math.PI * 2.0 * i / count + (r.nextDouble() - 0.5) * 0.3;
+			double len = length * (i % 2 == 0 ? 1.0 : 0.55) * (0.75 + 0.5 * r.nextDouble());
+			double half = length * 0.07;
+			Vec3 d = axes[0].scale(Math.cos(a)).add(axes[1].scale(Math.sin(a)));
+			Vec3 n = axes[0].scale(-Math.sin(a)).add(axes[1].scale(Math.cos(a)));
+			Vec3 tip = center.add(d.scale(len));
+			canvas.quad(center.add(n.scale(half)), tip, tip, center.subtract(n.scale(half)), core, edge, edge, core);
+		}
+	}
+
+	/** 총구에서 퍼지는 빛 고리. */
+	private static void ring(FxCanvas canvas, Vec3 center, double radius, double width, int rgb, float alpha) {
+		if (alpha <= 0.01f || center.lengthSqr() < 1.0E-6) {
+			return;
+		}
+		Vec3[] axes = facing(center);
+		int body = FxCanvas.argb(rgb, alpha);
+		int none = FxCanvas.argb(rgb, 0f);
+		int segments = 24;
+		for (int i = 0; i < segments; i++) {
+			double a0 = Math.PI * 2.0 * i / segments;
+			double a1 = Math.PI * 2.0 * (i + 1) / segments;
+			Vec3 d0 = axes[0].scale(Math.cos(a0)).add(axes[1].scale(Math.sin(a0)));
+			Vec3 d1 = axes[0].scale(Math.cos(a1)).add(axes[1].scale(Math.sin(a1)));
+			canvas.quad(center.add(d0.scale(radius - width)), center.add(d1.scale(radius - width)),
+					center.add(d1.scale(radius)), center.add(d0.scale(radius)), none, none, body, body);
+			canvas.quad(center.add(d0.scale(radius)), center.add(d1.scale(radius)),
+					center.add(d1.scale(radius + width)), center.add(d0.scale(radius + width)), body, body, none,
+					none);
+		}
+	}
+
+	/** 총구에서 총알 방향으로 튀는 불티: 쏠 때마다 다른 방향으로 짧은 빛줄기가 날아가며 사라진다. */
+	private static void sparks(FxCanvas canvas, Vec3 center, Vec3 dir, GunVisual.Extras ex, double age, float alpha,
+			long seed) {
+		Random r = new Random(seed * 31L + 7L);
+		Vec3 up = Math.abs(dir.y) > 0.95 ? new Vec3(1.0, 0.0, 0.0) : new Vec3(0.0, 1.0, 0.0);
+		Vec3 s1 = dir.cross(up).normalize();
+		Vec3 s2 = dir.cross(s1).normalize();
+		for (int i = 0; i < ex.sparks(); i++) {
+			double a = r.nextDouble() * Math.PI * 2.0;
+			double spread = ex.sparkSpread() * (0.3 + 0.7 * r.nextDouble());
+			Vec3 d = dir.add(s1.scale(Math.cos(a) * spread)).add(s2.scale(Math.sin(a) * spread)).normalize();
+			double speed = ex.sparkSpeed() * (0.6 + 0.6 * r.nextDouble());
+			Vec3 head = center.add(d.scale(speed * (age + 0.3)));
+			Vec3 tail = center.add(d.scale(Math.max(0.0, speed * (age + 0.3) - speed * 0.9)));
+			line(canvas, tail, head, 0.04, ex.sparkColor(), alpha, true);
+		}
+	}
+
+	private static double easeOut(double u) {
+		u = Math.max(0.0, Math.min(1.0, u));
+		return 1.0 - (1.0 - u) * (1.0 - u);
+	}
+
+	/** 총구 화염: 카메라를 향한 십자 모양 빛. 좌표는 카메라 기준. */
+	private static void flash(FxCanvas canvas, Vec3 center, double size, int rgb, float alpha) {
+		if (alpha <= 0.01f || center.lengthSqr() < 1.0E-6) {
+			return;
+		}
+		Vec3 view = center.normalize();
+		Vec3 right = view.cross(new Vec3(0.0, 1.0, 0.0));
+		if (right.lengthSqr() < 1.0E-6) {
+			right = new Vec3(1.0, 0.0, 0.0);
+		}
+		right = right.normalize();
+		Vec3 up = right.cross(view).normalize();
+		int core = FxCanvas.argb(0xFFFFFF, alpha);
+		int glow = FxCanvas.argb(rgb, alpha * 0.9f);
+		int edge = FxCanvas.argb(rgb, 0f);
+		double r = size / 2.0;
+		double thin = r * 0.22;
+		// 가로, 세로로 길쭉한 마름모 빛 두 장 (끝은 투명, 가운데는 하얗게) + 둥근 빛
+		for (Vec3[] axes : new Vec3[][] {{right, up}, {up, right}}) {
+			Vec3 a = axes[0].scale(r);
+			Vec3 b = axes[1].scale(thin);
+			canvas.quad(center.subtract(a), center.add(b), center.add(a), center.subtract(b), edge, core, edge, core);
+		}
+		Vec3 rr = right.scale(r * 0.45);
+		Vec3 uu = up.scale(r * 0.45);
+		canvas.quad(center.subtract(rr).subtract(uu), center.add(rr).subtract(uu), center.add(rr).add(uu),
+				center.subtract(rr).add(uu), glow);
+	}
+}

@@ -2,12 +2,17 @@ package com.touhoumod.client.render;
 
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
+import net.minecraft.client.AttackIndicatorStatus;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.item.component.AttackRange;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -66,6 +71,12 @@ public final class HudRender {
 
 	/** 화면 그리기 API를 {@link HudCanvas}로 감싼 것. 결과 화면 등 {@link CanvasScreen}에서도 쓴다. */
 	record Canvas(GuiGraphicsExtractor graphics, float partialTick) implements HudCanvas {
+		private static final Identifier ATTACK_FULL = Identifier.withDefaultNamespace("hud/crosshair_attack_indicator_full");
+		private static final Identifier ATTACK_BACKGROUND =
+				Identifier.withDefaultNamespace("hud/crosshair_attack_indicator_background");
+		private static final Identifier ATTACK_PROGRESS =
+				Identifier.withDefaultNamespace("hud/crosshair_attack_indicator_progress");
+
 		private static Font font() {
 			return Minecraft.getInstance().font;
 		}
@@ -105,6 +116,46 @@ public final class HudRender {
 				components.add(Component.literal(line.text()).withColor(line.rgb() & 0xFFFFFF));
 			}
 			graphics.setComponentTooltipForNextFrame(font(), components, x, y);
+		}
+
+		@Override
+		public void rect(double cx, double cy, double length, double thickness, double angle, int argb) {
+			if (length <= 0.0 || thickness <= 0.0 || (argb >>> 24) == 0) {
+				return;
+			}
+			// 1×1 사각형을 옮기고 돌리고 늘여서 그린다 (화면 그리기는 변환을 그대로 따른다)
+			graphics.pose().pushMatrix();
+			graphics.pose().translate((float) cx, (float) cy);
+			graphics.pose().rotate((float) angle);
+			graphics.pose().scale((float) length, (float) thickness);
+			graphics.pose().translate(-0.5f, -0.5f);
+			graphics.fill(0, 0, 1, 1, argb);
+			graphics.pose().popMatrix();
+		}
+
+		@Override
+		public void attackIndicator(int y) {
+			// 26.3 바닐라 Hud.extractCrosshair의 공격 표시 부분과 같다 (위치만 y로)
+			Minecraft mc = Minecraft.getInstance();
+			LocalPlayer player = mc.player;
+			if (player == null || mc.options.attackIndicator().get() != AttackIndicatorStatus.CROSSHAIR) {
+				return;
+			}
+			float strength = player.getAttackStrengthScale(0f);
+			boolean full = false;
+			if (mc.crosshairPickEntity instanceof LivingEntity && strength >= 1.0f) {
+				full = player.getCurrentItemAttackStrengthDelay() > 5.0f && mc.crosshairPickEntity.isAlive();
+				AttackRange range = player.getActiveItem().get(DataComponents.ATTACK_RANGE);
+				full &= range == null || range.isInRange(player, mc.hitResult.getLocation());
+			}
+			int x = graphics.guiWidth() / 2 - 8;
+			if (full) {
+				graphics.blitSprite(RenderPipelines.CROSSHAIR, ATTACK_FULL, x, y, 16, 16);
+			} else if (strength < 1.0f) {
+				int w = (int) (strength * 17.0f);
+				graphics.blitSprite(RenderPipelines.CROSSHAIR, ATTACK_BACKGROUND, x, y, 16, 4);
+				graphics.blitSprite(RenderPipelines.CROSSHAIR, ATTACK_PROGRESS, 16, 4, 0, 0, x, y, w, 4);
+			}
 		}
 
 		@Override
