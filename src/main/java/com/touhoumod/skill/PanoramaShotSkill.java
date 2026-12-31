@@ -5,6 +5,7 @@ import com.touhoumod.effect.ModEffects;
 import com.touhoumod.effect.MotionGuard;
 import com.touhoumod.effect.PhotoFreezes;
 import com.touhoumod.item.SkillItem;
+import com.touhoumod.match.MatchEvents;
 import com.touhoumod.network.CameraModePayload;
 import com.touhoumod.network.ModNetworking;
 import com.touhoumod.network.PhotoFlashPayload;
@@ -84,6 +85,9 @@ public final class PanoramaShotSkill implements Skill {
 				ACTIVE.remove(player.getUUID());
 				FITTED.remove(player.getUUID());
 			});
+			// 게임이 끝나면 카메라 모드도 끝난다 (게이지는 그대로)
+			MatchEvents.ENDED.register((server, winner, forced) -> server.getPlayerList().getPlayers()
+					.forEach(PanoramaShotSkill::cancelCameraMode));
 			// 효과는 저장되므로, 카메라 모드 중에 나갔다 들어오면 지운다 (남아 있으면 다른 스킬을 못 쓴다)
 			ServerPlayerEvents.JOIN.register(player -> player.removeEffect(ModEffects.CAMERA_MODE));
 			ServerLifecycleEvents.SERVER_STOPPING.register(server -> {

@@ -4,6 +4,7 @@ import com.touhoumod.team.Relations;
 import com.touhoumod.effect.ModEffects;
 import com.touhoumod.effect.StatusDisplay;
 import com.touhoumod.item.SkillItem;
+import com.touhoumod.match.MatchEvents;
 import com.touhoumod.respawn.Respawns;
 import com.touhoumod.team.Teams;
 import com.touhoumod.zone.ZoneCapture;
@@ -100,6 +101,13 @@ public final class SkillCasts {
 			player.removeEffect(ModEffects.ACTION_LOCK);
 			player.removeEffect(ModEffects.HELD_WALK);
 			player.removeEffect(ModEffects.STUNNED);
+		});
+		// 게임이 끝나면 충전, 유지 중이던 스킬도 끝난다 (스토킹 투명화 등이 남지 않게)
+		MatchEvents.ENDED.register((server, winner, forced) -> {
+			for (ServerPlayer player : server.getPlayerList().getPlayers()) {
+				cancelCharge(player);
+				interruptChannel(player);
+			}
 		});
 		ServerLifecycleEvents.SERVER_STOPPING.register(server -> {
 			for (ServerPlayer player : server.getPlayerList().getPlayers()) {

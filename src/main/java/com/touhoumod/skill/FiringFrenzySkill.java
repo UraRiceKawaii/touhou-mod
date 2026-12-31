@@ -3,6 +3,7 @@ package com.touhoumod.skill;
 import com.touhoumod.team.Relations;
 import com.touhoumod.effect.ItemLocks;
 import com.touhoumod.effect.ModEffects;
+import com.touhoumod.match.MatchEvents;
 import com.touhoumod.network.BurstCastPayload;
 import com.touhoumod.network.ModNetworking;
 import com.touhoumod.respawn.DeathCleanup;
@@ -117,6 +118,17 @@ public final class FiringFrenzySkill implements Skill {
 		});
 		// 효과는 저장되므로, 쓰던 중에 나갔다 들어오면 지운다 (100발 탄창은 나갈 때 끝났다)
 		ServerPlayerEvents.JOIN.register(player -> player.removeEffect(ModEffects.FIRING_FRENZY));
+		// 게임이 끝나면 바로 끝낸다: 날개, 아이템 잠금, 100발 탄창이 남지 않게 (장전 없이 원래 탄창으로 가득)
+		MatchEvents.ENDED.register((server, winner, forced) -> {
+			for (UUID id : List.copyOf(active)) {
+				active.remove(id);
+				ServerPlayer player = server.getPlayerList().getPlayer(id);
+				if (player != null) {
+					finish(player, false);
+					gun.reset(player);
+				}
+			}
+		});
 		ServerLifecycleEvents.SERVER_STOPPED.register(server -> active.clear());
 	}
 
