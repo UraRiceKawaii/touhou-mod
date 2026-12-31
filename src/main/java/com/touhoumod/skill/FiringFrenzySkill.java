@@ -115,6 +115,8 @@ public final class FiringFrenzySkill implements Skill {
 				gun.restoreCapacity(player);
 			}
 		});
+		// 효과는 저장되므로, 쓰던 중에 나갔다 들어오면 지운다 (100발 탄창은 나갈 때 끝났다)
+		ServerPlayerEvents.JOIN.register(player -> player.removeEffect(ModEffects.FIRING_FRENZY));
 		ServerLifecycleEvents.SERVER_STOPPED.register(server -> active.clear());
 	}
 

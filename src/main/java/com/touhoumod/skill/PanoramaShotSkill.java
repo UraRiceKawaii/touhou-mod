@@ -84,6 +84,8 @@ public final class PanoramaShotSkill implements Skill {
 				ACTIVE.remove(player.getUUID());
 				FITTED.remove(player.getUUID());
 			});
+			// 효과는 저장되므로, 카메라 모드 중에 나갔다 들어오면 지운다 (남아 있으면 다른 스킬을 못 쓴다)
+			ServerPlayerEvents.JOIN.register(player -> player.removeEffect(ModEffects.CAMERA_MODE));
 			ServerLifecycleEvents.SERVER_STOPPING.register(server -> {
 				ACTIVE.clear();
 				FITTED.clear();
