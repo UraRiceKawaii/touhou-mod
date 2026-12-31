@@ -2,12 +2,14 @@ Copyright (c) 2026-2027 UraRiceKawaii. All rights reserved.
 
 이 저장소의 코드, 그림, 문서의 모든 권리는 저작권자에게 있습니다.
 저작권자의 허락 없이 복사, 수정, 재배포하거나 다른 프로젝트에 사용할 수 없습니다.
-저장소에 초대된 공동 개발자는 이 모드를 함께 개발하는 목적으로만 복사하고 수정할 수 있습니다.
+다만 저장소에 초대된 공동 개발자는 이 모드를 함께 개발하기 위해 복제, 포크, 수정, 빌드, 실행하고,
+이 저장소에 커밋과 PR을 올릴 수 있습니다.
 
 All rights to the code, art and documents in this repository belong to the
 copyright holder. No part may be copied, modified, redistributed or used in
-other projects without permission. Collaborators invited to this repository may
-copy and modify it solely to develop this mod.
+other projects without permission. As an exception, collaborators invited to this
+repository may clone, fork, modify, build and run it, and submit commits and pull
+requests to this repository, in order to develop this mod together.
 
 이 모드는 비상업 팬 모드입니다. 등장하는 캐릭터와 원작 설정의 권리는 각 원작자에게
 있으며, 위 내용은 원작의 권리에 적용되지 않습니다.
