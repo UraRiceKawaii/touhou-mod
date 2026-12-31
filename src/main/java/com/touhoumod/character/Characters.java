@@ -8,6 +8,7 @@ import com.touhoumod.character.roster.Hatate;
 import com.touhoumod.character.roster.Marisa;
 import com.touhoumod.character.roster.Koishi;
 import com.touhoumod.character.roster.Momiji;
+import com.touhoumod.character.roster.Tenshi;
 import com.touhoumod.character.roster.TestCharacter;
 import com.touhoumod.character.roster.Youmu;
 import net.minecraft.resources.Identifier;
@@ -37,6 +38,7 @@ public final class Characters {
 	public static final CharacterDefinition EXIA = register(Exia.create());
 	public static final CharacterDefinition JUNKO = register(Junko.create());
 	public static final CharacterDefinition HOSHINO = register(Hoshino.create());
+	public static final CharacterDefinition TENSHI = register(Tenshi.create());
 
 	private Characters() {
 	}

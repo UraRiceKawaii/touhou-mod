@@ -10,7 +10,10 @@ import com.touhoumod.network.FocusMarkPayload;
 import com.touhoumod.network.WingCastPayload;
 import com.touhoumod.network.FxCancelPayload;
 import com.touhoumod.network.LeapMarkPayload;
+import com.touhoumod.network.PillarPayload;
+import com.touhoumod.network.RiftBeamPayload;
 import com.touhoumod.network.ShieldCutPayload;
+import com.touhoumod.skill.tenshi.KeystonePillars;
 import com.touhoumod.network.ShieldWallPayload;
 import com.touhoumod.skill.fx.BeamVisual;
 import com.touhoumod.skill.fx.BladeVisual;
@@ -87,6 +90,10 @@ public final class ClientFx {
 				add(new ShieldWallEffect(payload, isLocalPlayer(context.client(), payload.ownerId()))));
 		ClientPlayNetworking.registerGlobalReceiver(LeapMarkPayload.TYPE, (payload, context) ->
 				add(new LeapMarkEffect(payload, isLocalPlayer(context.client(), payload.casterId()))));
+		ClientPlayNetworking.registerGlobalReceiver(PillarPayload.TYPE, (payload, context) -> add(new PillarEffect(payload)));
+		KeystonePillars.setClientSource(PillarEffect::standing);
+		ClientPlayNetworking.registerGlobalReceiver(RiftBeamPayload.TYPE, (payload, context) ->
+				add(new RiftBeamEffect(payload, isLocalPlayer(context.client(), payload.casterId()))));
 		ClientPlayNetworking.registerGlobalReceiver(ShieldCutPayload.TYPE, (payload, context) -> {
 			for (Active active : ACTIVE) {
 				if (active.effect().castId() == payload.castId()) {

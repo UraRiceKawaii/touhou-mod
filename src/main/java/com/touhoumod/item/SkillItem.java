@@ -177,7 +177,7 @@ public class SkillItem extends Item {
 	 */
 	protected boolean canUseSkill(Player player) {
 		if (player.hasEffect(ModEffects.SKILL_LOCK) || player.hasEffect(ModEffects.SILENCED)
-				|| ModEffects.blocksActions(player)) { // 침묵: 스킬, 궁극기 모두 불가
+				|| player.hasEffect(ModEffects.LAUNCHED) || ModEffects.blocksActions(player)) { // 침묵, 띄워짐: 스킬, 궁극기 모두 불가
 			return false;
 		}
 		if (player.hasEffect(ModEffects.SHIELD_WALL) && !ultimate()) {

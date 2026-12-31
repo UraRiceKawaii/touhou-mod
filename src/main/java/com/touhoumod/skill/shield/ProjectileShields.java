@@ -28,6 +28,7 @@ import java.util.function.Predicate;
  *   <li>굵은 레이저나 큰 검기는 {@link #cutsFor}(레이저) 또는 {@link #approaching}(날아가는 것)으로 막는 방패를 찾아,
  *       맞은 대상을 {@link #exposed}로 한 번 더 거르고, {@link #sendCuts}로 클라이언트에 알린다. 클라이언트 이펙트는
  *       {@code ClientEffect#cuts()}로 같은 부분을 지운다.</li>
+ *   <li>벽에 막히는 공격은 {@code level.clip} 대신 {@code KeystonePillars.clip}을 쓴다 (텐시의 돌기둥에도 막히게).</li>
  *   <li>위치를 지정하는 공격(하타테 스킬 등)과 몸으로 하는 돌진은 막지 않는다: 아무것도 부르지 않으면 된다.</li>
  * </ul>
  */
@@ -158,6 +159,23 @@ public final class ProjectileShields {
 		return cuts;
 	}
 
+	/**
+	 * 나란히 나아가지 않고 퍼지는 큰 공격(텐시 비상천)을 막는 방패들. 가려진 부분은 줄기마다 {@link ShieldCut#hidden}이나
+	 * {@link ShieldCut#reach}에 그 줄기의 방향과 거리를 넣어 구한다.
+	 *
+	 * @param crosses 공격의 줄기 중 하나라도 이 판의 앞면을 뚫고 지나가는지
+	 */
+	public static List<ShieldCut> cutsFor(ServerLevel level, Entity shooter, Predicate<ShieldPlane> crosses) {
+		List<ShieldCut> cuts = new ArrayList<>();
+		for (Shield shield : SHIELDS) {
+			if (shield.level == level && shield.blocks(shooter) && crosses.test(shield.plane)) {
+				cuts.add(new ShieldCut(shield.id, shield.plane, 0.0));
+				spark(shield, shield.plane.bottom().add(0.0, shield.plane.height() / 2.0, 0.0));
+			}
+		}
+		return cuts;
+	}
+
 	/** 날아가는 큰 공격이 곧 지나갈 자리(area)에 있는, 아직 cuts에 없는 방패들을 cuts에 더한다. @return 새로 더한 것 */
 	public static List<ShieldCut> approaching(ServerLevel level, Entity shooter, Vec3 direction, AABB area,
 			double traveled, List<ShieldCut> cuts) {
@@ -185,25 +203,34 @@ public final class ProjectileShields {
 	 * @param hidden 그 점까지 오는 길이 방패에 막혔는지
 	 */
 	public static boolean exposed(LivingEntity target, Predicate<Vec3> inside, Predicate<Vec3> hidden) {
+		boolean[] anyHidden = new boolean[1];
+		boolean open = anyPoint(target, p -> {
+			if (hidden.test(p)) {
+				anyHidden[0] = true;
+				return false;
+			}
+			return inside.test(p);
+		});
+		return open || !anyHidden[0]; // 가려진 곳이 전혀 없으면 원래 판정(스치기만 해도 맞음) 그대로
+	}
+
+	/** 대상의 몸을 {@link #SAMPLE_STEP} 간격으로 나눈 점 중 하나라도 test를 만족하는지. */
+	public static boolean anyPoint(LivingEntity target, Predicate<Vec3> test) {
 		AABB box = target.getBoundingBox();
 		int nx = steps(box.getXsize());
 		int ny = steps(box.getYsize());
 		int nz = steps(box.getZsize());
-		boolean anyHidden = false;
 		for (int i = 0; i <= nx; i++) {
 			for (int j = 0; j <= ny; j++) {
 				for (int k = 0; k <= nz; k++) {
-					Vec3 p = new Vec3(box.minX + box.getXsize() * i / nx, box.minY + box.getYsize() * j / ny,
-							box.minZ + box.getZsize() * k / nz);
-					if (hidden.test(p)) {
-						anyHidden = true;
-					} else if (inside.test(p)) {
+					if (test.test(new Vec3(box.minX + box.getXsize() * i / nx, box.minY + box.getYsize() * j / ny,
+							box.minZ + box.getZsize() * k / nz))) {
 						return true;
 					}
 				}
 			}
 		}
-		return !anyHidden; // 가려진 곳이 전혀 없으면 원래 판정(스치기만 해도 맞음) 그대로
+		return false;
 	}
 
 	private static int steps(double size) {

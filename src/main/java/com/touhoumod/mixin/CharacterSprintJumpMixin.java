@@ -1,6 +1,7 @@
 package com.touhoumod.mixin;
 
 import com.touhoumod.character.CharacterManager;
+import com.touhoumod.effect.ModEffects;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import org.spongepowered.asm.mixin.Mixin;
@@ -17,7 +18,7 @@ public abstract class CharacterSprintJumpMixin {
 	@ModifyConstant(method = "jumpFromGround", constant = @Constant(doubleValue = 0.2), require = 2)
 	private double touhoumod$scaleSprintJumpBoost(double boost) {
 		if ((Object) this instanceof Player player) {
-			return boost * CharacterManager.speedMultiplier(player);
+			return boost * CharacterManager.speedMultiplier(player) * ModEffects.airSpeedMultiplier(player);
 		}
 		return boost;
 	}

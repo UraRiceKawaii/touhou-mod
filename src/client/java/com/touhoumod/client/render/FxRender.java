@@ -2,6 +2,9 @@ package com.touhoumod.client.render;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.mojang.renderpearl.api.pipeline.DepthStencilState;
+import com.mojang.renderpearl.api.pipeline.RenderPipeline;
+import com.touhoumod.TouhouMod;
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderContext;
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
 import net.minecraft.ChatFormatting;
@@ -33,7 +36,8 @@ import java.util.function.Consumer;
  *   <li>렌더 타입: 바닐라 디버그 사각형 파이프라인을 그대로 쓰고(셰이더 추가 없음), 정렬만 끈 타입을 만든다.
  *       정렬을 끄면 이펙트가 제출한 순서대로 그려지므로 반투명 빔의 층을 가까운 것부터 그릴 수 있다.
  *     <ul>
- *       <li>SOLID: 반투명 섞기 + 깊이 기록 + 양면 ({@code DEBUG_FILLED_BOX})</li>
+ *       <li>BACKDROP: 반투명 섞기 + 깊이 기록 + 양면 (직접 만든 파이프라인)</li>
+ *       <li>SOLID: 반투명 섞기 + 깊이 검사만 + 양면 ({@code DEBUG_FILLED_BOX}, 26.3부터 깊이를 기록하지 않는다)</li>
  *       <li>GLOW: 반투명 섞기 + 깊이 검사만 (기록 안 함) + 양면 ({@code DEBUG_QUADS})</li>
  *     </ul>
  *   </li>
@@ -47,6 +51,11 @@ public final class FxRender {
 			RenderSetup.builder(RenderPipelines.DEBUG_FILLED_BOX).createRenderSetup());
 	private static final RenderType GLOW = RenderType.create("touhoumod_fx_glow",
 			RenderSetup.builder(RenderPipelines.DEBUG_QUADS).createRenderSetup());
+	/** SOLID와 같고 깊이를 기록한다. */
+	private static final RenderType BACKDROP = RenderType.create("touhoumod_fx_backdrop",
+			RenderSetup.builder(RenderPipeline.builder(RenderPipelines.DEBUG_FILLED_SNIPPET)
+					.withLocation(TouhouMod.id("pipeline/fx_backdrop"))
+					.withDepthStencilState(DepthStencilState.DEFAULT).build()).createRenderSetup());
 	/** 항상 가장 밝게 (블록, 하늘 빛 15). */
 	private static final int FULL_BRIGHT = 0xF000F0;
 
@@ -72,7 +81,11 @@ public final class FxRender {
 	private record Frame(LevelRenderContext context, Vec3 camera, float partialTick) implements FxFrame {
 		@Override
 		public void draw(FxLayer layer, Consumer<FxCanvas> painter) {
-			RenderType type = layer == FxLayer.GLOW ? GLOW : SOLID;
+			RenderType type = switch (layer) {
+				case BACKDROP -> BACKDROP;
+				default -> SOLID;
+				case GLOW -> GLOW;
+			};
 			// 게임은 같은 렌더 타입끼리 묶어 그리는데 묶음 사이의 순서는 정해져 있지 않다. FxLayer에 적힌 순서대로 그린다
 			context.submitNodeCollector().order(layer.ordinal()).submitCustomGeometry(context.poseStack(), type,
 					(pose, buffer) -> painter.accept((a, b, c, d, colorA, colorB, colorC, colorD) -> {

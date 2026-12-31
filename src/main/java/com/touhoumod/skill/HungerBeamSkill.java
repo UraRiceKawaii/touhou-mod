@@ -8,6 +8,7 @@ import com.touhoumod.skill.fx.BeamVisual;
 import com.touhoumod.skill.fx.FxVisual;
 import com.touhoumod.skill.fx.SoundLayers;
 import com.touhoumod.skill.shield.ProjectileShields;
+import com.touhoumod.skill.tenshi.KeystonePillars;
 import com.touhoumod.skill.shield.ShieldCut;
 import com.touhoumod.util.Ticks;
 import net.minecraft.server.MinecraftServer;
@@ -156,7 +157,7 @@ public final class HungerBeamSkill implements Skill {
 		}
 
 		private HitResult clip(Vec3 from, Vec3 to) {
-			return level.clip(new ClipContext(from, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE,
+			return KeystonePillars.clip(level, new ClipContext(from, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE,
 					context.player()));
 		}
 	}

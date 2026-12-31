@@ -2,6 +2,8 @@ package com.touhoumod.skill;
 
 import com.touhoumod.respawn.SpawnZones;
 import net.minecraft.core.BlockPos;
+import net.minecraft.util.Mth;
+import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -125,6 +127,31 @@ public final class LedgeAim {
 			}
 		}
 		return false;
+	}
+
+	/**
+	 * (x, z)에서 y와 높이가 가장 비슷한 바닥의 윗면 높이. 머리 위로 headroom만큼 빈 곳만 바닥으로 친다.
+	 * 맵 바깥 담장(위로 배리어가 이어진 벽)과 배리어 위는 뺀다. 바닥이 없으면 NaN.
+	 */
+	public static double nearestFloor(ServerLevel level, double x, double z, double y, double headroom) {
+		BlockPos.MutableBlockPos cursor = new BlockPos.MutableBlockPos(Mth.floor(x), 0, Mth.floor(z));
+		double best = Double.NaN;
+		for (int blockY = level.getHeight(Heightmap.Types.MOTION_BLOCKING, cursor.getX(), cursor.getZ());
+				blockY >= level.getMinY(); blockY--) {
+			cursor.setY(blockY);
+			if (level.getBlockState(cursor).is(Blocks.BARRIER)) {
+				return best; // 이 아래는 모두 담장
+			}
+			double top = top(level, cursor, x, z);
+			if (Double.isNaN(top) || !Double.isNaN(best) && Math.abs(top - y) >= Math.abs(best - y)) {
+				continue;
+			}
+			AABB above = new AABB(x - EPSILON, top + EPSILON, z - EPSILON, x + EPSILON, top + headroom, z + EPSILON);
+			if (level.noCollision(above)) {
+				best = top;
+			}
+		}
+		return best;
 	}
 
 	/** 이 칸 위쪽에 배리어가 있는지 (맵 바깥 담장). */

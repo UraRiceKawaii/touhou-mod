@@ -4,6 +4,7 @@ import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.touhoumod.combat.Knockbacks;
+import com.touhoumod.skill.tenshi.TenshiWeather;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
@@ -44,6 +45,7 @@ public abstract class MeleeKnockbackMixin {
 		float ruled = melee.allows(target)
 				? Math.max(0.0f, base) + (self.isSprinting() ? Knockbacks.MELEE_SPRINT_STRENGTH : 0.0f)
 				: 0.0f; // 0이어도 호출은 한다: 맞은 플레이어에게 움직임을 바로 보내는 바닐라 처리가 이 안에 있다
+		TenshiWeather.beforeExtraKnockback(target, ruled); // 텐시 장마: 더 밀려남
 		original.call(self, target, ruled, oldMovement, source, damage, flag);
 	}
 

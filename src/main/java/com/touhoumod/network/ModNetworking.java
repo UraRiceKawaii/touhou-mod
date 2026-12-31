@@ -36,6 +36,8 @@ public final class ModNetworking {
 		PayloadTypeRegistry.clientboundPlay().register(ShieldWallPayload.TYPE, ShieldWallPayload.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(ShieldCutPayload.TYPE, ShieldCutPayload.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(LeapMarkPayload.TYPE, LeapMarkPayload.CODEC);
+		PayloadTypeRegistry.clientboundPlay().register(PillarPayload.TYPE, PillarPayload.CODEC);
+		PayloadTypeRegistry.clientboundPlay().register(RiftBeamPayload.TYPE, RiftBeamPayload.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(FxCancelPayload.TYPE, FxCancelPayload.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(CutscenePayload.TYPE, CutscenePayload.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(UltimateTitlePayload.TYPE, UltimateTitlePayload.CODEC);

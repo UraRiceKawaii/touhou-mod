@@ -5,6 +5,7 @@ import com.touhoumod.skill.DefenseStanceSkill;
 import com.touhoumod.skill.GuardSkill;
 import com.touhoumod.skill.HungerPassiveSkill;
 import com.touhoumod.skill.hoshino.HoshinoModes;
+import com.touhoumod.skill.tenshi.TenshiWeather;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.damagesource.DamageSource;
@@ -35,6 +36,7 @@ public abstract class GuardDamageMixin {
 	private float touhoumod$capDamage(float amount, ServerLevel level, DamageSource source) {
 		LivingEntity self = (LivingEntity) (Object) this;
 		amount = HungerPassiveSkill.applyRage(source, amount); // 준코 분노: 상대의 데미지 감소보다 먼저
+		amount = TenshiWeather.boost(self, source, amount); // 텐시 쾌청: 평타 데미지 증가
 		if (amount > ModEffects.GUARD_DAMAGE_CAP && self.hasEffect(ModEffects.GUARD)) {
 			return ModEffects.GUARD_DAMAGE_CAP; // 막는 소리(가드 성공음)는 GuardSkill.onGuardedHit에서 낸다
 		}

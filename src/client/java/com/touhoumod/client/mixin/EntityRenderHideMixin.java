@@ -1,6 +1,7 @@
 package com.touhoumod.client.mixin;
 
 import com.touhoumod.client.cutscene.CutsceneDirector;
+import com.touhoumod.client.fx.DustBlindView;
 import com.touhoumod.client.fx.InvisibleClient;
 import net.minecraft.client.renderer.culling.Frustum;
 import net.minecraft.client.renderer.entity.EntityRenderDispatcher;
@@ -24,6 +25,10 @@ public abstract class EntityRenderHideMixin {
 			return;
 		}
 		if (CutsceneDirector.hidesBody(entity, partialTick)) { // 컷신이 시전자 대신 떨어지는 에너지를 보여 준다
+			cir.setReturnValue(false);
+			return;
+		}
+		if (DustBlindView.hides(entity)) { // 황사: 시야 밖의 상대는 이름표까지 보이지 않는다
 			cir.setReturnValue(false);
 		}
 	}

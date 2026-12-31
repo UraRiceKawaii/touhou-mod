@@ -4,6 +4,7 @@ import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.touhoumod.combat.BasicAttacks;
 import com.touhoumod.skill.hoshino.HoshinoModes;
+import com.touhoumod.skill.tenshi.TenshiWeather;
 import net.minecraft.network.protocol.game.ServerboundPunchPacket;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.network.ServerGamePacketListenerImpl;
@@ -41,7 +42,8 @@ public abstract class BasicAttackServerMixin {
 			return;
 		}
 		BasicAttacks.fillGauge(attacker);
-		HoshinoModes.basicAttack(attacker, target, () -> original.call(attacker, target)); // 호시노: 방패 타격의 기절
+		HoshinoModes.basicAttack(attacker, target, // 호시노: 방패 타격의 기절, 텐시: 날씨 효과
+				() -> TenshiWeather.basicAttack(attacker, target, () -> original.call(attacker, target)));
 		BasicAttacks.spendGauge(attacker); // 같은 팀이라 막힌 공격도 휘두른 것이다
 		touhoumod$awaitingPunch = true;
 	}

@@ -3,6 +3,7 @@ package com.touhoumod.client.fx;
 import com.touhoumod.client.render.FxCanvas;
 import com.touhoumod.client.render.FxFrame;
 import com.touhoumod.client.render.FxLayer;
+import com.touhoumod.skill.tenshi.KeystonePillars;
 import com.touhoumod.skill.gun.GunVisual;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.util.ARGB;
@@ -89,7 +90,7 @@ final class BulletTracerEffect extends ClientEffect {
 	private static double stopDistance(ClientLevel level, Entity shooter, Vec3 origin, Vec3 direction, double range,
 			double size) {
 		Vec3 far = origin.add(direction.scale(range));
-		BlockHitResult block = level.clip(new ClipContext(origin, far, ClipContext.Block.COLLIDER,
+		BlockHitResult block = KeystonePillars.clip(level, new ClipContext(origin, far, ClipContext.Block.COLLIDER,
 				ClipContext.Fluid.NONE, shooter));
 		double best = block.getType() == HitResult.Type.BLOCK ? origin.distanceTo(block.getLocation()) : range;
 		double half = size / 2.0;

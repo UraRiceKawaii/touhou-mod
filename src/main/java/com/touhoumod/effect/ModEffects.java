@@ -47,9 +47,14 @@ public final class ModEffects {
 	/** 이동 속도를 줄이지만 시야각(화면 확대)에는 반영하지 않는 수정자들. */
 	private static final Identifier SHIELD_WALL_SPEED_ID = TouhouMod.id("effect.shield_wall.speed");
 	private static final Identifier BREAKTHROUGH_SPEED_ID = TouhouMod.id("effect.breakthrough.speed");
+	private static final Identifier SNOW_SLOW_SPEED_ID = TouhouMod.id("effect.snow_slow.speed");
+	/** 눈(텐시의 날씨)에 맞은 동안 이동 속도 배율 (0.01 = 99% 감소). 공중 이동에도 똑같이 적용된다. */
+	public static final double SNOW_SLOW_MULTIPLIER = 0.01;
+	/** 띄워짐 중 공중 이동 속도 배율. */
+	public static final double LAUNCHED_AIR_SPEED = 0.5;
 	private static final List<Identifier> NO_FOV_SPEED_IDS = List.of(ROOTED_SPEED_ID, ACTION_LOCK_SPEED_ID,
 			STUNNED_SPEED_ID, REVIVING_SPEED_ID, BOUND_SPEED_ID, DAZED_SPEED_ID, CAMERA_MODE_SPEED_ID, GAZED_SPEED_ID,
-			SHIELD_WALL_SPEED_ID, BREAKTHROUGH_SPEED_ID);
+			SHIELD_WALL_SPEED_ID, BREAKTHROUGH_SPEED_ID, SNOW_SLOW_SPEED_ID);
 
 	/**
 	 * 고정됨: 이동, 점프 불가 + 넉백 무시 + 시야 고정.
@@ -285,7 +290,34 @@ public final class ModEffects {
 					.addAttributeModifier(Attributes.JUMP_STRENGTH, TouhouMod.id("effect.shield_wall.jump"),
 							-1.0, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
 
-	/** 돌파 중 (내부용, 호시노 "집중 돌파"의 준비부터 착륙까지): 무적, CC와 강제 이동 면역, 모든 행동 불가. 처리는 {@code BreakthroughSkill}. */
+	/**
+	 * 띄워짐 (여러 캐릭터 공용, 나쁜 효과, CC): 땅에 닿을 때까지 스킬과 궁극기 불가, 공중 이동 속도 ×{@link #LAUNCHED_AIR_SPEED}.
+	 * 평타와 시야 전환은 가능. 걸 때는 {@link Launches}를 쓴다 (띄우고, 땅에 닿으면 푼다).
+	 */
+	public static final Holder<MobEffect> LAUNCHED = register("launched", rule -> rule.noTimer(),
+			new ModMobEffect(MobEffectCategory.HARMFUL, 0x4FBFF5));
+
+	/** 황사에 맞음 (텐시): 시야가 가까이만 보인다 (클라이언트 {@code DustBlindView}). 유지형 스킬을 끊지 않는다. */
+	public static final Holder<MobEffect> DUST_BLIND = register("dust_blind", rule -> rule.notCrowdControl(),
+			new ModMobEffect(MobEffectCategory.HARMFUL, 0xD9B36A));
+
+	/** 눈에 맞음 (텐시): 이동 속도 ×{@link #SNOW_SLOW_MULTIPLIER} (공중 포함). 점프와 이동 스킬은 된다. 유지형 스킬을 끊지 않는다. */
+	public static final Holder<MobEffect> SNOW_SLOW = register("snow_slow", rule -> rule.notCrowdControl(),
+			new ModMobEffect(MobEffectCategory.HARMFUL, 0x9FD8FF)
+					.addAttributeModifier(Attributes.MOVEMENT_SPEED, SNOW_SLOW_SPEED_ID,
+							SNOW_SLOW_MULTIPLIER - 1.0, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
+
+	/** 텐시의 지금 날씨 (표시용, 텐시 본인에게만). 효과는 {@code TenshiWeather}가 처리한다. */
+	public static final Holder<MobEffect> WEATHER_CLEAR = weather("weather_clear", 0xFFD84A);
+	public static final Holder<MobEffect> WEATHER_DUST = weather("weather_dust", 0xD9B36A);
+	public static final Holder<MobEffect> WEATHER_SNOW = weather("weather_snow", 0xCFEFFF);
+	public static final Holder<MobEffect> WEATHER_RAIN = weather("weather_rain", 0x5AA0E8);
+	public static final Holder<MobEffect> WEATHER_AURORA = weather("weather_aurora", 0x4DF0B0);
+
+	/**
+	 * 돌파 중 (내부용, 호시노 "집중 돌파"의 준비부터 착륙까지, 텐시 "전 인류의 비상천" 시전): 무적, CC와 강제 이동 면역, 모든 행동 불가.
+	 * 처리는 {@code BreakthroughSkill}(무적 포함), {@code RiftBeamSkill}.
+	 */
 	public static final Holder<MobEffect> BREAKTHROUGH = register("breakthrough", rule -> StatusDisplay.Rule.internal(),
 			new ModMobEffect(MobEffectCategory.NEUTRAL, 0xFFFFFF)
 					.addAttributeModifier(Attributes.MOVEMENT_SPEED, BREAKTHROUGH_SPEED_ID,
@@ -318,6 +350,16 @@ public final class ModEffects {
 		StatusDisplay.define(holder, rule.apply(StatusDisplay.Rule.normal(effect.getCategory())));
 		StatusDisplay.order(holder, registered++);
 		return holder;
+	}
+
+	private static Holder<MobEffect> weather(String name, int color) {
+		return register(name, rule -> rule.noTimer(), new ModMobEffect(MobEffectCategory.BENEFICIAL, color));
+	}
+
+	/** 공중 이동에 곱하는 배율 (띄워짐, 눈). 이동 속도 속성은 땅 위에서만 적용되므로 따로 곱한다. 클라이언트도 쓴다. */
+	public static double airSpeedMultiplier(LivingEntity entity) {
+		return (entity.hasEffect(LAUNCHED) ? LAUNCHED_AIR_SPEED : 1.0)
+				* (entity.hasEffect(SNOW_SLOW) ? SNOW_SLOW_MULTIPLIER : 1.0);
 	}
 
 	/** 이동, 점프 입력을 막는 효과가 걸려 있는지 (고정됨, 충전 / 유지 중, 행동 불가, 부활 대기, 속박, 기절). 클라이언트도 쓴다. */
@@ -427,5 +469,8 @@ public final class ModEffects {
 		target.removeEffect(SUPER_ARMOR);
 		target.removeEffect(SHIELD_WALL);
 		target.removeEffect(BREAKTHROUGH);
+		target.removeEffect(LAUNCHED);
+		target.removeEffect(DUST_BLIND);
+		target.removeEffect(SNOW_SLOW);
 	}
 }

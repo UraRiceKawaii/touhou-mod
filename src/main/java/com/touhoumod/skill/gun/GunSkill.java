@@ -14,6 +14,7 @@ import com.touhoumod.skill.SkillTargets;
 import com.touhoumod.skill.SkillTasks;
 import com.touhoumod.skill.fx.FxVisual;
 import com.touhoumod.skill.shield.ProjectileShields;
+import com.touhoumod.skill.tenshi.KeystonePillars;
 import com.touhoumod.util.Ticks;
 import net.fabricmc.fabric.api.entity.event.v1.ServerPlayerEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
@@ -559,7 +560,7 @@ public final class GunSkill implements Skill {
 			}
 			Vec3 from = position;
 			Vec3 to = from.add(direction.scale(step));
-			BlockHitResult block = level.clip(new ClipContext(from, to, ClipContext.Block.COLLIDER,
+			BlockHitResult block = KeystonePillars.clip(level, new ClipContext(from, to, ClipContext.Block.COLLIDER,
 					ClipContext.Fluid.NONE, context.player()));
 			boolean hitWall = block.getType() == HitResult.Type.BLOCK;
 			Vec3 end = hitWall ? block.getLocation() : to;

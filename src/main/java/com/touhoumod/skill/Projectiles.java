@@ -5,6 +5,7 @@ import com.touhoumod.skill.fx.ParticleFx;
 import com.touhoumod.skill.fx.UltimateFx;
 import com.touhoumod.skill.fx.SoundFx;
 import com.touhoumod.skill.shield.ProjectileShields;
+import com.touhoumod.skill.tenshi.KeystonePillars;
 import com.touhoumod.util.Ticks;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
@@ -194,7 +195,7 @@ public final class Projectiles {
 			Vec3 to = from.add(direction.scale(step));
 
 			// 1) 벽: 중심이 지나간 선이 블록에 막히면 그 지점까지만 간다.
-			BlockHitResult block = level.clip(new ClipContext(from, to, ClipContext.Block.COLLIDER,
+			BlockHitResult block = KeystonePillars.clip(level, new ClipContext(from, to, ClipContext.Block.COLLIDER,
 					ClipContext.Fluid.NONE, context.player()));
 			boolean hitWall = block.getType() == HitResult.Type.BLOCK;
 			Vec3 end = hitWall ? block.getLocation() : to;

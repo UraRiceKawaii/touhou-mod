@@ -10,6 +10,10 @@ import com.touhoumod.skill.hoshino.HoshinoModes;
 import com.touhoumod.character.roster.Junko;
 import com.touhoumod.character.roster.Koishi;
 import com.touhoumod.character.roster.Momiji;
+import com.touhoumod.character.roster.Tenshi;
+import com.touhoumod.effect.Launches;
+import com.touhoumod.skill.tenshi.TenshiWeather;
+import com.touhoumod.skill.tenshi.Weather;
 import com.touhoumod.zone.Zones;
 import com.touhoumod.effect.Binds;
 import com.touhoumod.effect.Dazes;
@@ -100,7 +104,11 @@ public final class CcTestCommand {
 		HOSHINO_LEAP("hoshino_leap", p -> {
 			HoshinoModes.change(p, HoshinoModes.Mode.ATTACK);
 			Hoshino.BREAKTHROUGH.startTest(p, 6.0, true);
-		}, HoshinoModes::isHoshino);
+		}, HoshinoModes::isHoshino),
+		// 띄워짐 (텐시 요석): 떠오르자마자 죽는다 (효과가 남거나 다시 떠오르면 실패)
+		LAUNCHED("launched", p -> Launches.apply(p, 10.0)),
+		// 텐시 전 인류의 비상천: 시전 중 (고정됨, 무적, 공중에 뜸) 죽는다 (효과가 남거나 죽은 자리로 끌려가면 실패)
+		TENSHI_HISOUTEN("tenshi_hisouten", Tenshi.HISOUTEN::startTest, TenshiWeather::isTenshi);
 
 		final String id;
 		final Consumer<ServerPlayer> apply;
@@ -232,6 +240,7 @@ public final class CcTestCommand {
 		String leftover = player.getActiveEffects().stream()
 				.map(MobEffectInstance::getEffect)
 				.filter(e -> e.value() != ModEffects.DEFENSE_MODE.value()) // 호시노는 부활하면 항상 방어모드
+				.filter(e -> !Weather.isDisplay(e)) // 텐시의 날씨는 부활해도 그대로
 				.filter(e -> e.unwrapKey().map(k -> TouhouMod.MOD_ID.equals(k.identifier().getNamespace())).orElse(false))
 				.map(e -> e.unwrapKey().get().identifier().getPath())
 				.collect(Collectors.joining(", "));

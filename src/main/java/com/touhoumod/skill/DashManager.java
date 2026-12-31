@@ -4,6 +4,7 @@ import com.touhoumod.effect.ModEffects;
 import com.touhoumod.effect.MotionGuard;
 import com.touhoumod.respawn.DeathCleanup;
 import com.touhoumod.respawn.SpawnZones;
+import com.touhoumod.skill.tenshi.KeystonePillars;
 import com.touhoumod.skill.fx.FxShapes;
 import com.touhoumod.skill.fx.ParticleFx;
 import com.touhoumod.skill.fx.UltimateFx;
@@ -358,7 +359,7 @@ public final class DashManager {
 		if (stop != null && stop.isAlive() && stop.level() == player.level() && box.intersects(stop.getBoundingBox())) {
 			return false;
 		}
-		return player.level().noCollision(player, box)
+		return player.level().noCollision(player, box) && !KeystonePillars.blocks(player, box)
 				&& !(player instanceof ServerPlayer sp && SpawnZones.blocks(sp, box));
 	}
 }
