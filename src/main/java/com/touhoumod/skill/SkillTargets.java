@@ -4,6 +4,8 @@ import com.touhoumod.team.Relations;
 import com.touhoumod.combat.Knockbacks;
 import com.touhoumod.respawn.Respawns;
 import com.touhoumod.respawn.SpawnZones;
+import com.touhoumod.skill.shield.ProjectileShields;
+import com.touhoumod.skill.shield.ShieldCut;
 import com.touhoumod.team.Teams;
 
 import net.minecraft.server.level.ServerLevel;
@@ -161,6 +163,16 @@ public final class SkillTargets {
 		AABB broad = new AABB(start, end).inflate(radius);
 		return level.getEntitiesOfClass(LivingEntity.class, broad,
 				e -> isValidTarget(e, exclude) && touchesCylinder(e.getBoundingBox(), start, axis, radius, length));
+	}
+
+	/** 원기둥 레이저에 맞은 대상({@link #inCylinder})이, 방패에 가려지지 않은 부분에도 닿는지. */
+	public static boolean beamReaches(LivingEntity target, Vec3 start, Vec3 axis, double radius, double length,
+			List<ShieldCut> cuts) {
+		return cuts.isEmpty() || ProjectileShields.exposed(target, p -> {
+			double along = p.subtract(start).dot(axis);
+			return along >= 0.0 && along <= length
+					&& p.distanceToSqr(start.add(axis.scale(along))) <= radius * radius;
+		}, p -> ShieldCut.hidden(cuts, p, axis, p.subtract(start).dot(axis)));
 	}
 
 	/**

@@ -16,7 +16,7 @@ public final class Silences {
 
 	/** seconds초 동안 침묵시킨다. 이미 침묵 중이면 더 긴 쪽으로. */
 	public static void apply(LivingEntity target, double seconds) {
-		if (!MotionGuard.canAffect(target)) {
+		if (!MotionGuard.canCrowdControl(target)) {
 			return; // 죽었거나 방금 부활한 대상에게는 걸지 않는다
 		}
 		if (target instanceof ServerPlayer player) {

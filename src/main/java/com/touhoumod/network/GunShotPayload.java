@@ -16,13 +16,14 @@ import java.util.List;
  *
  * @param shooterId 쏜 사람 엔티티 id
  * @param visual    모습 설정 id ({@link com.touhoumod.skill.gun.GunVisual})
+ * @param offhand   왼손 권총에서 나왔는지 (총구 위치)
  * @param speed     총알 속도 (틱당 블록)
  * @param range     사거리 (블록)
  * @param size      총알 판정 크기 (블록, 클라이언트가 궤적이 멈출 대상을 찾을 때)
  * @param shots     총알들
  */
-public record GunShotPayload(int shooterId, Identifier visual, float speed, float range, float size, List<Shot> shots)
-		implements CustomPacketPayload {
+public record GunShotPayload(int shooterId, Identifier visual, boolean offhand, float speed, float range, float size,
+		List<Shot> shots) implements CustomPacketPayload {
 	/**
 	 * @param origin    판정 출발 위치 (눈 위치)
 	 * @param direction 날아가는 방향 (단위 벡터)
@@ -38,6 +39,7 @@ public record GunShotPayload(int shooterId, Identifier visual, float speed, floa
 	private void write(RegistryFriendlyByteBuf buf) {
 		buf.writeVarInt(shooterId);
 		Identifier.STREAM_CODEC.encode(buf, visual);
+		buf.writeBoolean(offhand);
 		buf.writeFloat(speed);
 		buf.writeFloat(range);
 		buf.writeFloat(size);
@@ -54,6 +56,7 @@ public record GunShotPayload(int shooterId, Identifier visual, float speed, floa
 	private static GunShotPayload read(RegistryFriendlyByteBuf buf) {
 		int shooterId = buf.readVarInt();
 		Identifier visual = Identifier.STREAM_CODEC.decode(buf);
+		boolean offhand = buf.readBoolean();
 		float speed = buf.readFloat();
 		float range = buf.readFloat();
 		float size = buf.readFloat();
@@ -64,7 +67,7 @@ public record GunShotPayload(int shooterId, Identifier visual, float speed, floa
 			Vec3 direction = new Vec3(buf.readFloat(), buf.readFloat(), buf.readFloat());
 			shots.add(new Shot(origin, direction, buf.readFloat()));
 		}
-		return new GunShotPayload(shooterId, visual, speed, range, size, shots);
+		return new GunShotPayload(shooterId, visual, offhand, speed, range, size, shots);
 	}
 
 	@Override

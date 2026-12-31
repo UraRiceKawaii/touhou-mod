@@ -2,13 +2,16 @@ package com.touhoumod.client.mixin;
 
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
+import com.touhoumod.client.SidearmInput;
 import com.touhoumod.combat.BasicAttacks;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.Options;
 import net.minecraft.client.multiplayer.ClientPacketListener;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.component.SwingAnimation;
+import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
@@ -36,6 +39,9 @@ public abstract class BasicAttackInputMixin {
 	public LocalPlayer player;
 	@Shadow
 	protected int missTime;
+	@Shadow
+	@Final
+	public Options options;
 
 	@Shadow
 	private boolean startAttack() {
@@ -47,10 +53,42 @@ public abstract class BasicAttackInputMixin {
 		if (player == null || !BasicAttacks.applies(player)) {
 			return;
 		}
+		if (SidearmInput.active(player)) { // 호시노 공격모드: 평타 대신 보조권총 (화면을 닫은 직후의 클릭은 무시)
+			if (missTime <= TOUHOUMOD$MISS_DELAY) {
+				SidearmInput.fire(player);
+			}
+			cir.setReturnValue(false);
+			return;
+		}
+		if (SidearmInput.noBasicAttack(player)) { // 좌클릭할 수 없는 아이템: 모션도 없음
+			cir.setReturnValue(false);
+			return;
+		}
 		if (!BasicAttacks.canSwing(player, 0)) {
 			cir.setReturnValue(false);
 		} else if (missTime <= TOUHOUMOD$MISS_DELAY) {
 			missTime = 0; // 간격은 게이지가 정한다
+		}
+	}
+
+	/** 샷건을 누르고 있는 동안의 좌클릭: 바닐라는 아이템을 쓰는 동안의 클릭을 버리므로 먼저 처리한다. */
+	@Inject(method = "handleKeybinds", at = @At("HEAD"))
+	private void touhoumod$attackWhileHoldingGun(CallbackInfo ci) {
+		if (player == null || !player.isUsingItem() || !BasicAttacks.applies(player)
+				|| !SidearmInput.active(player) && !SidearmInput.canBashWhileHolding(player)) {
+			return;
+		}
+		while (options.keyAttack.consumeClick()) {
+			startAttack();
+		}
+	}
+
+	/** 우클릭을 누른 채로 있을 때 바닐라가 되풀이하는 사용 (두 번째 호출). 새로 눌러야 하는 궁극기는 건너뛴다. */
+	@WrapOperation(method = "handleKeybinds", at = @At(value = "INVOKE", ordinal = 1,
+			target = "Lnet/minecraft/client/Minecraft;startUseItem()V"))
+	private void touhoumod$needFreshPress(Minecraft self, Operation<Void> original) {
+		if (!SidearmInput.needsFreshPress(player.getMainHandItem())) {
+			original.call(self);
 		}
 	}
 
@@ -64,6 +102,11 @@ public abstract class BasicAttackInputMixin {
 
 	@Inject(method = "continueAttack", at = @At("HEAD"), cancellable = true)
 	private void touhoumod$swingWhileHeld(boolean down, CallbackInfo ci) {
+		if (down && player != null && BasicAttacks.applies(player)
+				&& (SidearmInput.active(player) || SidearmInput.noBasicAttack(player))) {
+			ci.cancel(); // 누르고 있어도 권총은 한 발만, 좌클릭할 수 없는 아이템은 아무 일도 없음
+			return;
+		}
 		if (down && player != null && !player.isUsingItem() && BasicAttacks.applies(player)
 				&& BasicAttacks.canSwing(player, 0) && startAttack()) {
 			ci.cancel(); // 블록이 바로 부서졌으면 바닐라처럼 이번 틱에는 더 캐지 않는다

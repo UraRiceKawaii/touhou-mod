@@ -27,7 +27,9 @@ import java.util.Map;
  * </ul>
  */
 public final class GunEffects {
-	private static GunStatePayload state = GunStatePayload.HIDDEN;
+	private static GunStatePayload state = GunStatePayload.hidden(false);
+	/** 왼손 권총의 탄창 상태. */
+	private static GunStatePayload offhandState = GunStatePayload.hidden(true);
 	/** 쏘는 사람 엔티티 id → 마지막으로 발사음을 낸 게임 시간. */
 	private static final Map<Integer, Long> LAST_SOUND = new HashMap<>();
 	/** 쏘는 사람 엔티티 id → 마지막으로 총알 패킷을 받은 게임 시간. */
@@ -41,10 +43,17 @@ public final class GunEffects {
 	}
 
 	public static void register() {
-		ClientPlayNetworking.registerGlobalReceiver(GunStatePayload.TYPE, (payload, context) -> state = payload);
+		ClientPlayNetworking.registerGlobalReceiver(GunStatePayload.TYPE, (payload, context) -> {
+			if (payload.offhand()) {
+				offhandState = payload;
+			} else {
+				state = payload;
+			}
+		});
 		ClientPlayNetworking.registerGlobalReceiver(GunShotPayload.TYPE, (payload, context) -> onShots(payload));
 		ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> client.execute(() -> {
-			state = GunStatePayload.HIDDEN;
+			state = GunStatePayload.hidden(false);
+			offhandState = GunStatePayload.hidden(true);
 			LAST_SOUND.clear();
 			LAST_SHOT.clear();
 			NEXT_SECOND.clear();
@@ -55,6 +64,11 @@ public final class GunEffects {
 	/** 내 탄창 상태 (총이 없으면 visible = false). */
 	public static GunStatePayload state() {
 		return state;
+	}
+
+	/** 내 왼손 권총의 탄창 상태 (없으면 visible = false). */
+	public static GunStatePayload offhandState() {
+		return offhandState;
 	}
 
 	/** 이 엔티티가 최근 maxTicks틱 안에 총을 쐈는지 (발포 중독증 날개 끝이 밝아짐). */
@@ -88,15 +102,18 @@ public final class GunEffects {
 		}
 		Entity shooter = level.getEntity(payload.shooterId());
 		boolean mine = mc.player != null && mc.player.getId() == payload.shooterId();
-		if (mine) {
+		if (mine && !payload.offhand()) {
 			myShots += payload.shots().size();
 		}
 		for (GunShotPayload.Shot shot : payload.shots()) {
-			Vec3 muzzle = muzzle(mc, shooter, mine, nextIsLeftHand(shooter), shot.origin());
+			boolean leftHand = payload.offhand()
+					? !(shooter instanceof LivingEntity living) || living.getMainArm() == HumanoidArm.RIGHT
+					: nextIsLeftHand(shooter);
+			Vec3 muzzle = muzzle(mc, shooter, mine, leftHand, shot.origin());
 			ClientFx.add(new BulletTracerEffect(visual, mine, level, shooter, muzzle, shot.origin(), shot.direction(),
 					payload.speed(), payload.range(), payload.size(), shot.age()));
 		}
-		playSound(level, visual, payload.shooterId(), shooter != null ? shooter.getEyePosition() : payload.shots().get(0).origin());
+		playSound(level, visual, payload.offhand() ? ~payload.shooterId() : payload.shooterId(), shooter != null ? shooter.getEyePosition() : payload.shots().get(0).origin());
 	}
 
 	/** 이번 총알이 왼손 총에서 나오는지. 양손 총이면 주로 쓰는 손부터 번갈아, 아니면 항상 주로 쓰는 손. */

@@ -7,6 +7,8 @@ import com.touhoumod.respawn.Respawns;
 import com.touhoumod.skill.fx.BeamVisual;
 import com.touhoumod.skill.fx.FxVisual;
 import com.touhoumod.skill.fx.SoundLayers;
+import com.touhoumod.skill.shield.ProjectileShields;
+import com.touhoumod.skill.shield.ShieldCut;
 import com.touhoumod.util.Ticks;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
@@ -16,6 +18,8 @@ import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
+
+import java.util.List;
 
 /**
  * 공복의 분노 (궁극기, 컷신 없음): 체력을 절반으로 깎고, 잠깐 뒤 누른 자리에서 바라보던 방향으로 굵은 레이저를 쏜다.
@@ -105,14 +109,18 @@ public final class HungerBeamSkill implements Skill {
 		private void fire(ServerPlayer owner) {
 			double reach = reach();
 			double gap = Math.min(stats.visualGap(), reach * 0.5);
-			ModNetworking.sendAround(level, eye, new BeamCastPayload(ModNetworking.nextCastId(), owner.getId(),
+			double radius = stats.diameter() / 2.0;
+			int castId = ModNetworking.nextCastId();
+			ModNetworking.sendAround(level, eye, new BeamCastPayload(castId, owner.getId(),
 					fx.beam().id(), eye.add(direction.scale(gap)), direction, (float) (stats.diameter() / 2.0),
 					(float) (reach - gap), 0, Ticks.fromSecondsAtLeastOne(stats.visibleSeconds())));
 			fx.fireSound().play(level, eye);
 			float damage = context.skillDamage();
-			for (LivingEntity target : SkillTargets.inCylinder(level, owner, eye, direction, stats.diameter() / 2.0,
-					reach)) {
-				if (exposed(target)) {
+			// 방패에 가려진 부분은 이펙트와 판정 모두 사라진다
+			List<ShieldCut> cuts = ProjectileShields.cutsFor(level, owner, eye, direction, radius, reach);
+			ProjectileShields.sendCuts(level, eye, castId, cuts);
+			for (LivingEntity target : SkillTargets.inCylinder(level, owner, eye, direction, radius, reach)) {
+				if (exposed(target) && SkillTargets.beamReaches(target, eye, direction, radius, reach, cuts)) {
 					SkillTargets.hurt(context, target, damage);
 				}
 			}

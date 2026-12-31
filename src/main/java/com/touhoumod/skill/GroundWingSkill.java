@@ -386,7 +386,7 @@ public class GroundWingSkill implements Skill {
 				}
 				// 이 타격으로 죽었으면 붙잡지 않는다. 즉시 부활하는 플레이어는 이미 부활 포인트로 옮겨져 살아 있으므로
 				// isAlive만으로는 알 수 없다: 이번 틱에 부활했는지도 본다 (공통 검사 MotionGuard)
-				if (!MotionGuard.canAffect(target)) {
+				if (!MotionGuard.canCrowdControl(target)) {
 					continue;
 				}
 				double half = motion.hitWidth() * 0.5;

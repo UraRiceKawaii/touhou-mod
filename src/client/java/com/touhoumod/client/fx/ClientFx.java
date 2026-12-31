@@ -9,6 +9,9 @@ import com.touhoumod.network.BurstCastPayload;
 import com.touhoumod.network.FocusMarkPayload;
 import com.touhoumod.network.WingCastPayload;
 import com.touhoumod.network.FxCancelPayload;
+import com.touhoumod.network.LeapMarkPayload;
+import com.touhoumod.network.ShieldCutPayload;
+import com.touhoumod.network.ShieldWallPayload;
 import com.touhoumod.skill.fx.BeamVisual;
 import com.touhoumod.skill.fx.BladeVisual;
 import com.touhoumod.skill.fx.BurstVisual;
@@ -80,6 +83,17 @@ public final class ClientFx {
 				add(new FocusMarkEffect(payload, visual, isLocalPlayer(context.client(), payload.casterId())));
 			}
 		});
+		ClientPlayNetworking.registerGlobalReceiver(ShieldWallPayload.TYPE, (payload, context) ->
+				add(new ShieldWallEffect(payload, isLocalPlayer(context.client(), payload.ownerId()))));
+		ClientPlayNetworking.registerGlobalReceiver(LeapMarkPayload.TYPE, (payload, context) ->
+				add(new LeapMarkEffect(payload, isLocalPlayer(context.client(), payload.casterId()))));
+		ClientPlayNetworking.registerGlobalReceiver(ShieldCutPayload.TYPE, (payload, context) -> {
+			for (Active active : ACTIVE) {
+				if (active.effect().castId() == payload.castId()) {
+					active.effect().addCuts(payload.cuts());
+				}
+			}
+		});
 		ClientPlayNetworking.registerGlobalReceiver(FxCancelPayload.TYPE,
 				(payload, context) -> {
 					ACTIVE.removeIf(active -> active.effect().castId() == payload.castId());
@@ -95,6 +109,17 @@ public final class ClientFx {
 		if (level != null) {
 			ACTIVE.add(new Active(effect, level, level.getGameTime()));
 		}
+	}
+
+	/** 지금 보이는 이펙트 중 type인 것. */
+	static <T extends ClientEffect> List<T> active(Class<T> type) {
+		List<T> list = new ArrayList<>();
+		for (Active active : ACTIVE) {
+			if (type.isInstance(active.effect())) {
+				list.add(type.cast(active.effect()));
+			}
+		}
+		return list;
 	}
 
 	private static boolean isLocalPlayer(Minecraft client, int entityId) {

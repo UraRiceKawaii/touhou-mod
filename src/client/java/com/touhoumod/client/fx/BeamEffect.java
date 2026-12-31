@@ -1,6 +1,8 @@
 package com.touhoumod.client.fx;
 
 import com.touhoumod.client.fx.shape.BeamShape;
+import com.touhoumod.client.fx.shape.CutBeamShape;
+import com.touhoumod.skill.shield.ShieldCut;
 import com.touhoumod.client.fx.shape.DevilScopeShape;
 import com.touhoumod.client.fx.shape.GlowOrbShape;
 import com.touhoumod.client.fx.shape.MagicCircleShape;
@@ -15,6 +17,8 @@ import com.touhoumod.skill.fx.FxShapes;
 import com.touhoumod.skill.fx.GlowOrb;
 import com.touhoumod.skill.fx.RuneRings;
 import net.minecraft.world.phys.Vec3;
+
+import java.util.List;
 
 /**
  * 빔 스킬 이펙트.
@@ -67,11 +71,17 @@ final class BeamEffect extends ClientEffect {
 			// 마법진을 먼저(시전자에게 더 가깝다), 그다음 빔.
 			MagicCircleShape.draw(canvas, rel.subtract(axis.scale(CIRCLE_OFFSET)), right, up, visual.circle(),
 					age / 20.0, 1f);
-			if (beamScale > 0.0) {
+			if (beamScale > 0.0 && cuts().isEmpty()) {
 				BeamShape.draw(canvas, rel, axis, right, up, visual.layers(), radius * beamScale, length, beamAlpha);
+			} else if (beamScale > 0.0) { // 방패에 가려진 부분은 그리지 않는다
+				List<ShieldCut> local = cuts().stream().map(c -> c.moved(frame.camera().scale(-1.0))).toList();
+				CutBeamShape.draw(canvas, rel, axis, right, up, visual.layers(), radius * beamScale, length, beamAlpha,
+						local);
 			}
 		});
-		frame.draw(FxLayer.GLOW, canvas -> {
+		frame.draw(FxLayer.GLOW, target -> {
+			FxCanvas canvas = cuts().isEmpty() ? target : new CutCanvas(target, p -> ShieldCut.hidden(cuts(),
+					p.add(frame.camera()), axis, p.subtract(rel).dot(axis)));
 			drawRuneRings(canvas, rel, age, beamScale, beamAlpha);
 			drawOrb(canvas, rel, age, beamScale, beamAlpha);
 			drawScope(canvas, rel, age - chargeTicks);

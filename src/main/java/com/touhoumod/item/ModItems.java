@@ -4,6 +4,7 @@ import com.touhoumod.ffa.FfaPoint;
 import com.touhoumod.TouhouMod;
 import com.touhoumod.character.CharacterDefinition;
 import com.touhoumod.character.Characters;
+import com.touhoumod.character.roster.Hoshino;
 import com.touhoumod.team.ZoneTeam;
 import com.touhoumod.zone.ZoneType;
 import net.minecraft.core.Registry;
@@ -35,7 +36,19 @@ public final class ModItems {
 	/** 개인전 아이템 (개인전 참가). */
 	private static final List<Item> FFA_ITEMS = new ArrayList<>();
 
+	/** 호시노가 왼손에 드는 것: 방어모드 방패, 공격모드 보조권총. */
+	private static Item ironHorus;
+	private static Item sidearm;
+
 	private ModItems() {
+	}
+
+	public static Item ironHorus() {
+		return ironHorus;
+	}
+
+	public static Item sidearm() {
+		return sidearm;
 	}
 
 	public static void register() {
@@ -65,6 +78,11 @@ public final class ModItems {
 			ZONE_ITEMS.add(register(team.id() + "_spawn_point", props -> new SpawnPointItem(props, team),
 					new Item.Properties().stacksTo(1)));
 		}
+
+		ironHorus = register("hoshino_iron_horus", props -> new FixedOffhandItem(props, () -> null),
+				new Item.Properties().stacksTo(1));
+		sidearm = register("hoshino_sidearm", props -> new FixedOffhandItem(props, () -> Hoshino.SIDEARM),
+				new Item.Properties().stacksTo(1));
 
 		for (CharacterDefinition character : Characters.all()) {
 			CharacterSelectItem selectItem = register(character.id().getPath(),

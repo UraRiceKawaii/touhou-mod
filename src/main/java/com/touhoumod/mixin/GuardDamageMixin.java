@@ -4,6 +4,7 @@ import com.touhoumod.effect.ModEffects;
 import com.touhoumod.skill.DefenseStanceSkill;
 import com.touhoumod.skill.GuardSkill;
 import com.touhoumod.skill.HungerPassiveSkill;
+import com.touhoumod.skill.hoshino.HoshinoModes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.damagesource.DamageSource;
@@ -37,6 +38,7 @@ public abstract class GuardDamageMixin {
 		if (amount > ModEffects.GUARD_DAMAGE_CAP && self.hasEffect(ModEffects.GUARD)) {
 			return ModEffects.GUARD_DAMAGE_CAP; // 막는 소리(가드 성공음)는 GuardSkill.onGuardedHit에서 낸다
 		}
+		amount = HoshinoModes.reduceFrontDamage(self, source, amount); // 호시노 방어모드: 정면 데미지 감소
 		if (self.hasEffect(ModEffects.DEFENSE_STANCE)) {
 			// 방어 태세: 모든 데미지를 방어구 계산 전에 줄인다 (막는 소리는 실제로 맞았을 때 DefenseStanceSkill이 낸다)
 			return amount * DefenseStanceSkill.damageTakenMultiplier(self);

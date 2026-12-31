@@ -3,6 +3,7 @@ package com.touhoumod.character;
 import com.touhoumod.character.roster.Daiyousei;
 import com.touhoumod.character.roster.Exia;
 import com.touhoumod.character.roster.Junko;
+import com.touhoumod.character.roster.Hoshino;
 import com.touhoumod.character.roster.Hatate;
 import com.touhoumod.character.roster.Marisa;
 import com.touhoumod.character.roster.Koishi;
@@ -35,6 +36,7 @@ public final class Characters {
 	public static final CharacterDefinition KOISHI = register(Koishi.create());
 	public static final CharacterDefinition EXIA = register(Exia.create());
 	public static final CharacterDefinition JUNKO = register(Junko.create());
+	public static final CharacterDefinition HOSHINO = register(Hoshino.create());
 
 	private Characters() {
 	}

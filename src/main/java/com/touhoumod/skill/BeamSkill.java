@@ -12,6 +12,8 @@ import com.touhoumod.skill.fx.FxShapes;
 import com.touhoumod.skill.fx.FxVisual;
 import com.touhoumod.skill.fx.ParticleFx;
 import com.touhoumod.skill.fx.SoundFx;
+import com.touhoumod.skill.shield.ProjectileShields;
+import com.touhoumod.skill.shield.ShieldCut;
 import com.touhoumod.util.Ticks;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
@@ -20,6 +22,7 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec3;
 
+import java.util.List;
 import java.util.UUID;
 
 /**
@@ -184,9 +187,15 @@ public class BeamSkill implements Skill {
 		private void fire() {
 			effects.fireSound().play(level, circleCenter);
 			float damage = context.skillDamage();
+			// 방패에 가려진 부분은 이펙트와 판정 모두 사라진다
+			List<ShieldCut> cuts = ProjectileShields.cutsFor(level, context.player(), hitStart, direction,
+					shape.radius(), shape.length());
+			ProjectileShields.sendCuts(level, circleCenter, castId, cuts);
 			for (LivingEntity target : SkillTargets.inCylinder(level, context.player(), hitStart, direction,
 					shape.radius(), shape.length())) {
-				SkillTargets.hurt(context, target, damage);
+				if (SkillTargets.beamReaches(target, hitStart, direction, shape.radius(), shape.length(), cuts)) {
+					SkillTargets.hurt(context, target, damage);
+				}
 			}
 		}
 	}

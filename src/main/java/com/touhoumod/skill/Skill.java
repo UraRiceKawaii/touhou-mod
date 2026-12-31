@@ -1,6 +1,7 @@
 package com.touhoumod.skill;
 
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.player.Player;
 
 /**
  * 스킬 아이템의 우클릭 효과. 서버에서만 호출된다.
@@ -84,6 +85,21 @@ public interface Skill {
 	 */
 	default boolean isFollowUpUse(ServerPlayer player) {
 		return false;
+	}
+
+	/** 궁극기: 게이지가 차지 않아도 지금 누를 수 있는지 (켜 둔 궁극기를 해제하는 누름). 클라이언트에서도 불린다 (본인). */
+	default boolean usableWithoutGauge(Player player) {
+		return false;
+	}
+
+	/** true면 우클릭을 누른 채로 있어도 다시 쓰지 않는다 (한 번 더 누르면 해제, 확정되는 궁극기). 클라이언트가 쓴다. */
+	default boolean needsFreshPress() {
+		return false;
+	}
+
+	/** 화면에 띄울 궁극기 이름 (번역 키). 기본은 아이템 이름. 상태에 따라 이름이 바뀌는 궁극기만 구현한다. */
+	default String titleKey(ServerPlayer player, String itemKey) {
+		return itemKey;
 	}
 
 	/** 항상 적용되는 패시브인지. true면 우클릭해도 아무 일도 없다 (손 흔들기, 점령 끊김도 없음). */

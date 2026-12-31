@@ -12,6 +12,7 @@ import net.minecraft.network.chat.Component;
 /**
  * 총 탄 수 ({@code skill.gun}): 화면 오른쪽 아래 구석에 "남은 탄 / 탄창"과 게이지를 그린다.
  * 핫바 오른쪽의 궁극기 게이지, 레벨 바보다 위에 두어 좁은 화면에서도 겹치지 않는다.
+ * 왼손 권총(호시노 보조권총)이 있으면 그 위에 한 줄 더 그린다.
  * 장전 중에는 게이지가 장전 진행을 보여 주고 "장전 중"이 뜬다. 탄창 크기가 커진 동안(발포 중독증)은 금색.
  */
 public final class GunAmmoHud {
@@ -19,6 +20,8 @@ public final class GunAmmoHud {
 	private static final int RIGHT = 8;
 	/** 화면 아래에서 게이지 아래쪽까지의 거리 (궁극기 게이지, 레벨 바 위). */
 	private static final int BOTTOM = 44;
+	/** 왼손 권총 줄이 올라가는 높이. */
+	private static final int OFFHAND_RISE = 26;
 	private static final int BAR_WIDTH = 64;
 	private static final int BAR_HEIGHT = 4;
 	private static final float TEXT_SCALE = 1.5f;
@@ -46,15 +49,21 @@ public final class GunAmmoHud {
 	}
 
 	private static void draw(HudCanvas canvas) {
-		Minecraft mc = Minecraft.getInstance();
-		LocalPlayer player = mc.player;
-		GunStatePayload state = GunEffects.state();
-		if (player == null || player.isSpectator() || !state.visible() || state.capacity() <= 0) {
+		LocalPlayer player = Minecraft.getInstance().player;
+		if (player == null || player.isSpectator()) {
+			return;
+		}
+		draw(canvas, GunEffects.state(), BOTTOM);
+		draw(canvas, GunEffects.offhandState(), BOTTOM + OFFHAND_RISE);
+	}
+
+	private static void draw(HudCanvas canvas, GunStatePayload state, int bottom) {
+		if (!state.visible() || state.capacity() <= 0) {
 			return;
 		}
 		int x1 = canvas.width() - RIGHT;
 		int x0 = x1 - BAR_WIDTH;
-		int barBottom = canvas.height() - BOTTOM;
+		int barBottom = canvas.height() - bottom;
 		int barTop = barBottom - BAR_HEIGHT;
 		int cx = (x0 + x1) / 2;
 

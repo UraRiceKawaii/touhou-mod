@@ -44,8 +44,11 @@ public final class ModEffects {
 	private static final Identifier STALKING_SPEED_ID = TouhouMod.id("effect.stalking.speed");
 	public static final double STALKING_SPEED_BONUS = 0.4;
 	/** 이동 속도를 줄이지만 시야각(화면 확대)에는 반영하지 않는 수정자들. */
+	private static final Identifier SHIELD_WALL_SPEED_ID = TouhouMod.id("effect.shield_wall.speed");
+	private static final Identifier BREAKTHROUGH_SPEED_ID = TouhouMod.id("effect.breakthrough.speed");
 	private static final List<Identifier> NO_FOV_SPEED_IDS = List.of(ROOTED_SPEED_ID, ACTION_LOCK_SPEED_ID,
-			STUNNED_SPEED_ID, REVIVING_SPEED_ID, BOUND_SPEED_ID, DAZED_SPEED_ID, CAMERA_MODE_SPEED_ID, GAZED_SPEED_ID);
+			STUNNED_SPEED_ID, REVIVING_SPEED_ID, BOUND_SPEED_ID, DAZED_SPEED_ID, CAMERA_MODE_SPEED_ID, GAZED_SPEED_ID,
+			SHIELD_WALL_SPEED_ID, BREAKTHROUGH_SPEED_ID);
 
 	/**
 	 * 고정됨: 이동, 점프 불가 + 넉백 무시 + 시야 고정.
@@ -257,6 +260,39 @@ public final class ModEffects {
 	public static final Holder<MobEffect> UNDYING = register("undying", rule -> rule,
 			new ModMobEffect(MobEffectCategory.BENEFICIAL, 0xF01020));
 
+	/**
+	 * 방어모드 / 공격모드 (호시노): 지금 모드를 버프창에 보여 준다. 본인 클라이언트도 이것으로 모드를 안다.
+	 * 이동속도, 왼손 아이템, 데미지 감소는 {@code HoshinoModes}가 처리한다.
+	 */
+	public static final Holder<MobEffect> DEFENSE_MODE = register("defense_mode", rule -> rule.noTimer(),
+			new ModMobEffect(MobEffectCategory.BENEFICIAL, 0x7FB2E5));
+	public static final Holder<MobEffect> ATTACK_MODE = register("attack_mode", rule -> rule.noTimer(),
+			new ModMobEffect(MobEffectCategory.BENEFICIAL, 0xF08A9C));
+
+	/** 슈퍼아머 (여러 캐릭터 공용): 데미지는 받지만 모든 CC와 강제 이동, 넉백에 면역 ({@link MotionGuard#isImmune}). */
+	public static final Holder<MobEffect> SUPER_ARMOR = register("super_armor", rule -> rule,
+			new ModMobEffect(MobEffectCategory.BENEFICIAL, 0xFFC24A)
+					.addAttributeModifier(Attributes.KNOCKBACK_RESISTANCE, TouhouMod.id("effect.super_armor.knockback"),
+							1.0, AttributeModifier.Operation.ADD_VALUE));
+
+	/** 방패를 세우는 중 (내부용, 호시노 "방어태세 강화"): 이동, 점프, 평타 불가. 시야 전환과 스킬은 된다. 처리는 {@code ShieldWallSkill}. */
+	public static final Holder<MobEffect> SHIELD_WALL = register("shield_wall", rule -> StatusDisplay.Rule.internal(),
+			new ModMobEffect(MobEffectCategory.NEUTRAL, 0xFFFFFF)
+					.addAttributeModifier(Attributes.MOVEMENT_SPEED, SHIELD_WALL_SPEED_ID,
+							-1.0, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL)
+					.addAttributeModifier(Attributes.JUMP_STRENGTH, TouhouMod.id("effect.shield_wall.jump"),
+							-1.0, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
+
+	/** 돌파 중 (내부용, 호시노 "집중 돌파"의 준비부터 착륙까지): 무적, CC와 강제 이동 면역, 모든 행동 불가. 처리는 {@code BreakthroughSkill}. */
+	public static final Holder<MobEffect> BREAKTHROUGH = register("breakthrough", rule -> StatusDisplay.Rule.internal(),
+			new ModMobEffect(MobEffectCategory.NEUTRAL, 0xFFFFFF)
+					.addAttributeModifier(Attributes.MOVEMENT_SPEED, BREAKTHROUGH_SPEED_ID,
+							-1.0, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL)
+					.addAttributeModifier(Attributes.JUMP_STRENGTH, TouhouMod.id("effect.breakthrough.jump"),
+							-1.0, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL)
+					.addAttributeModifier(Attributes.KNOCKBACK_RESISTANCE, TouhouMod.id("effect.breakthrough.knockback"),
+							1.0, AttributeModifier.Operation.ADD_VALUE));
+
 	/** 피해 상한 효과 중 받는 데미지의 최댓값. */
 	public static final float GUARD_DAMAGE_CAP = 1.0f;
 	/** 피해 상한 효과가 데미지를 줄일 때 나는 소리. */
@@ -285,7 +321,8 @@ public final class ModEffects {
 	/** 이동, 점프 입력을 막는 효과가 걸려 있는지 (고정됨, 충전 / 유지 중, 행동 불가, 부활 대기, 속박, 기절). 클라이언트도 쓴다. */
 	public static boolean blocksMovement(LivingEntity entity) {
 		return entity.hasEffect(ROOTED) || entity.hasEffect(ACTION_LOCK) || entity.hasEffect(STUNNED)
-				|| entity.hasEffect(REVIVING) || entity.hasEffect(BOUND) || entity.hasEffect(DAZED);
+				|| entity.hasEffect(REVIVING) || entity.hasEffect(BOUND) || entity.hasEffect(DAZED)
+				|| entity.hasEffect(SHIELD_WALL) || entity.hasEffect(BREAKTHROUGH);
 	}
 
 	/** 점프, 달리기만 막는 효과가 걸려 있는지 (유지 중 걷기). 걷기는 된다. 클라이언트가 쓴다. */
@@ -296,12 +333,12 @@ public final class ModEffects {
 	/** 평타, 스킬, 궁극기를 막는 효과가 걸려 있는지 (충전 / 유지 중, 행동 불가, 부활 대기, 기절). 스킬 봉인은 스킬만 막는다. */
 	public static boolean blocksActions(LivingEntity entity) {
 		return entity.hasEffect(ACTION_LOCK) || entity.hasEffect(STUNNED) || entity.hasEffect(REVIVING)
-				|| entity.hasEffect(DAZED) || entity.hasEffect(HELD_WALK);
+				|| entity.hasEffect(DAZED) || entity.hasEffect(HELD_WALK) || entity.hasEffect(BREAKTHROUGH);
 	}
 
-	/** 평타를 막는 효과가 걸려 있는지 ({@link #blocksActions} + 카메라 모드). */
+	/** 평타를 막는 효과가 걸려 있는지 ({@link #blocksActions} + 카메라 모드, 방패를 세우는 중). */
 	public static boolean blocksAttack(LivingEntity entity) {
-		return blocksActions(entity) || entity.hasEffect(CAMERA_MODE);
+		return blocksActions(entity) || entity.hasEffect(CAMERA_MODE) || entity.hasEffect(SHIELD_WALL);
 	}
 
 	/** 시야 회전을 막는 효과가 걸려 있는지 (고정됨, 기절). 클라이언트가 쓴다. */
@@ -383,5 +420,10 @@ public final class ModEffects {
 		target.removeEffect(UNCONSCIOUS_GAZE);
 		target.removeEffect(STALKING);
 		target.removeEffect(UNDYING);
+		target.removeEffect(DEFENSE_MODE); // 아직 호시노면 다음 틱에 다시 걸린다 (HoshinoModes)
+		target.removeEffect(ATTACK_MODE);
+		target.removeEffect(SUPER_ARMOR);
+		target.removeEffect(SHIELD_WALL);
+		target.removeEffect(BREAKTHROUGH);
 	}
 }

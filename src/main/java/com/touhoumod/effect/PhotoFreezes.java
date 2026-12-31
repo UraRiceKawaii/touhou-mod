@@ -65,7 +65,7 @@ public final class PhotoFreezes {
 	 * 죽었거나 이번 틱에 부활한 대상에게는 걸지 않는다 ({@link MotionGuard}).
 	 */
 	public static void apply(LivingEntity target, double seconds) {
-		if (!(target.level() instanceof ServerLevel level) || !MotionGuard.canAffect(target)) {
+		if (!(target.level() instanceof ServerLevel level) || !MotionGuard.canCrowdControl(target)) {
 			return;
 		}
 		Anchor anchor = FROZEN.get(target);

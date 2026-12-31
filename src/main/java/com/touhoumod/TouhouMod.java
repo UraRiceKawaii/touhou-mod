@@ -38,6 +38,9 @@ import com.touhoumod.skill.fx.LegacyDisplayCleanup;
 import com.touhoumod.effect.ModEffects;
 import com.touhoumod.effect.ItemLocks;
 import com.touhoumod.skill.gun.GunSkill;
+import com.touhoumod.skill.hoshino.BreakthroughSkill;
+import com.touhoumod.skill.hoshino.HoshinoModes;
+import com.touhoumod.skill.hoshino.ShieldWallSkill;
 import com.touhoumod.effect.RootedEnforcer;
 import com.touhoumod.effect.PhotoFreezes;
 import com.touhoumod.effect.StatusMarkers;
@@ -96,6 +99,9 @@ public class TouhouMod implements ModInitializer {
 		UnconsciousGazes.register();
 		ItemLocks.register();
 		GunSkill.register();
+		HoshinoModes.register();
+		ShieldWallSkill.register();
+		BreakthroughSkill.register();
 		HungerPassiveSkill.register(); // 무적, 보호 규칙보다 나중에 회피를 확인하도록 마지막에
 		LOGGER.info("TouhouMod initialized");
 	}

@@ -25,6 +25,11 @@ public final class SkillItemProtection {
 		boolean carryingSkill = SkillItem.isSkillItem(carried);
 		Slot slot = slotId >= 0 && slotId < menu.slots.size() ? menu.slots.get(slotId) : null;
 		boolean slotHasSkill = slot != null && SkillItem.isSkillItem(slot.getItem());
+		if (carried.getItem() instanceof FixedOffhandItem
+				|| slot != null && slot.getItem().getItem() instanceof FixedOffhandItem
+				|| input == ContainerInput.SWAP && button == Inventory.SLOT_OFFHAND && FixedOffhandItem.isHolding(player)) {
+			return true; // 왼손 고정 아이템은 빼거나 옮길 수 없다
+		}
 
 		return switch (input) {
 			// 들고 있는 스킬 아이템을 창 밖에 버리거나, 플레이어 인벤토리가 아닌 칸에 놓기

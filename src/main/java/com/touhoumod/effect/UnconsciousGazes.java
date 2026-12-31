@@ -40,7 +40,7 @@ public final class UnconsciousGazes {
 
 	/** seconds초 동안 무의식의 시선 + 침묵을 건다. */
 	public static void apply(LivingEntity target, double seconds) {
-		if (!MotionGuard.canAffect(target)) {
+		if (!MotionGuard.canCrowdControl(target)) {
 			return;
 		}
 		Silences.apply(target, seconds);

@@ -9,6 +9,7 @@ import com.touhoumod.skill.gun.GunSkill;
 import com.touhoumod.item.SkillItem;
 import com.touhoumod.level.PlayerLevels;
 import com.touhoumod.skill.DashManager;
+import com.touhoumod.skill.hoshino.HoshinoModes;
 import com.touhoumod.ultimate.UltimateGauge;
 import net.minecraft.core.Holder;
 import net.minecraft.network.chat.Component;
@@ -46,6 +47,7 @@ public final class CharacterManager {
 		}
 
 		DashManager.stop(player);
+		HoshinoModes.forget(player);
 		SkillCasts.reset(player); // 충전 취소 + 내부 쿨타임 초기화
 		GunSkill.resetAll(player); // 총 장전 취소, 탄창 가득
 		ItemLocks.clear(player);
@@ -67,6 +69,7 @@ public final class CharacterManager {
 	/** 캐릭터를 완전히 해제한다 (스킬 아이템, 스탯, 저장된 선택 제거). 대전 종료 등에 사용. */
 	public static void clear(ServerPlayer player) {
 		DashManager.stop(player);
+		HoshinoModes.forget(player);
 		SkillCasts.reset(player); // 충전 취소 + 내부 쿨타임 초기화
 		GunSkill.resetAll(player); // 총 장전 취소, 탄창 가득
 		ItemLocks.clear(player);
@@ -131,6 +134,14 @@ public final class CharacterManager {
 			return 1.0;
 		}
 		return 1.0 + modifier.amount();
+	}
+
+	/** 캐릭터 이동속도 배율을 바꾼다 (모드에 따라 달라지는 캐릭터). 이미 같으면 아무 일도 없다. */
+	public static void setSpeedMultiplier(ServerPlayer player, double multiplier) {
+		if (Math.abs(speedMultiplier(player) - multiplier) > 1.0E-6) {
+			setModifier(player, Attributes.MOVEMENT_SPEED, multiplier - 1.0,
+					AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
+		}
 	}
 
 	private static void setModifier(ServerPlayer player, Holder<Attribute> attribute, double amount,

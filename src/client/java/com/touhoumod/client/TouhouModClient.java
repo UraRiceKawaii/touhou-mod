@@ -19,6 +19,7 @@ import com.touhoumod.client.fx.GunReloadPose;
 import com.touhoumod.client.hud.GunAmmoHud;
 import com.touhoumod.client.hud.GunCrosshairHud;
 import com.touhoumod.character.roster.Exia;
+import com.touhoumod.character.roster.Hoshino;
 import com.touhoumod.character.roster.Junko;
 import com.touhoumod.effect.ModEffects;
 import com.touhoumod.client.fx.BodyTints;
@@ -75,6 +76,7 @@ public class TouhouModClient implements ClientModInitializer {
 		// 엑시아 조준점 (엑시아를 고른 본인 화면만, 발포 중독증 중에는 화려한 조준점)
 		GunCrosshairHud.register(Exia.ID, Exia.SKY_SWEEP, Exia.CROSSHAIR, ModEffects.FIRING_FRENZY);
 		GunCrosshairHud.register(Junko.ID, Junko.TABLE_OUTLAW, Junko.CROSSHAIR, null);
+		GunCrosshairHud.register(Hoshino.ID, Hoshino.EYE_OF_HORUS, Hoshino.CROSSHAIR, null);
 		LevelClientState.register();
 		LevelHud.register();
 		PlayerListHud.register();

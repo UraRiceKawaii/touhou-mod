@@ -3,6 +3,7 @@ package com.touhoumod.client.fx;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.touhoumod.client.mixin.ItemLayerAccessor;
 import com.touhoumod.client.mixin.ItemStackRenderStateAccessor;
+import com.touhoumod.item.FixedOffhandItem;
 import com.touhoumod.item.SkillItem;
 import com.touhoumod.skill.gun.GunHold;
 import com.touhoumod.skill.gun.GunSkill;
@@ -47,6 +48,9 @@ public final class GunMuzzles {
 
 	/** 이 아이템이 총이면 손에 든 모습, 아니면 null. */
 	public static GunHold hold(ItemStack stack) {
+		if (stack.getItem() instanceof FixedOffhandItem item) { // 왼손 권총
+			return item.gun() == null ? null : item.gun().hold();
+		}
 		return stack.getItem() instanceof SkillItem item && item.skill() instanceof GunSkill gun ? gun.hold() : null;
 	}
 

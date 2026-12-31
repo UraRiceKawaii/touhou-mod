@@ -5,6 +5,8 @@ import com.mojang.brigadier.context.CommandContext;
 import com.touhoumod.team.Relations;
 import com.touhoumod.TouhouMod;
 import com.touhoumod.character.roster.Exia;
+import com.touhoumod.character.roster.Hoshino;
+import com.touhoumod.skill.hoshino.HoshinoModes;
 import com.touhoumod.character.roster.Junko;
 import com.touhoumod.character.roster.Koishi;
 import com.touhoumod.character.roster.Momiji;
@@ -81,7 +83,24 @@ public final class CcTestCommand {
 		// 준코 식탁 위의 무법자: 장전 중 (아이템 잠금) 죽는다 (잠금이 남으면 실패)
 		JUNKO_RELOAD("junko_reload", p -> Junko.TABLE_OUTLAW.beginReload(p)),
 		// 모미지 익스펠리즈 가나안: 유지 중 걷기 (점프, 달리기, 평타, 스킬 불가) 상태로 죽는다 (효과가 남으면 실패)
-		HELD_WALK("held_walk", p -> ModEffects.applyUntilRemoved(p, ModEffects.HELD_WALK));
+		HELD_WALK("held_walk", p -> ModEffects.applyUntilRemoved(p, ModEffects.HELD_WALK)),
+		// 호시노 호루스의 눈: 장전 중 (아이템 잠금) 죽는다 (잠금이 남으면 실패)
+		HOSHINO_RELOAD("hoshino_reload", p -> Hoshino.EYE_OF_HORUS.beginReload(p)),
+		// 호시노 방어태세 강화: 방패를 세운 채 죽는다 (방패, 슈퍼아머, 행동 제한이 남으면 실패)
+		HOSHINO_SHIELD("hoshino_shield", p -> Hoshino.SHIELD_WALL.raise(p)),
+		// 호시노 집중 돌파: 공격모드에서 조준 중, 준비 중(고정됨), 도약 중 죽는다 (도착 지점으로 끌려가거나 효과가 남으면 실패)
+		HOSHINO_AIM("hoshino_aim", p -> {
+			HoshinoModes.change(p, HoshinoModes.Mode.ATTACK);
+			Hoshino.BREAKTHROUGH.startTestAim(p);
+		}, HoshinoModes::isHoshino),
+		HOSHINO_WINDUP("hoshino_windup", p -> {
+			HoshinoModes.change(p, HoshinoModes.Mode.ATTACK);
+			Hoshino.BREAKTHROUGH.startTest(p, 6.0, false);
+		}, HoshinoModes::isHoshino),
+		HOSHINO_LEAP("hoshino_leap", p -> {
+			HoshinoModes.change(p, HoshinoModes.Mode.ATTACK);
+			Hoshino.BREAKTHROUGH.startTest(p, 6.0, true);
+		}, HoshinoModes::isHoshino);
 
 		final String id;
 		final Consumer<ServerPlayer> apply;
@@ -212,6 +231,7 @@ public final class CcTestCommand {
 		Vec3 expected = Respawns.respawnPosition(player);
 		String leftover = player.getActiveEffects().stream()
 				.map(MobEffectInstance::getEffect)
+				.filter(e -> e.value() != ModEffects.DEFENSE_MODE.value()) // 호시노는 부활하면 항상 방어모드
 				.filter(e -> e.unwrapKey().map(k -> TouhouMod.MOD_ID.equals(k.identifier().getNamespace())).orElse(false))
 				.map(e -> e.unwrapKey().get().identifier().getPath())
 				.collect(Collectors.joining(", "));

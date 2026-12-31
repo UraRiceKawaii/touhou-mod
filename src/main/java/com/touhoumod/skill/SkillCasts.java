@@ -352,7 +352,8 @@ public final class SkillCasts {
 		return tick != null && player.level().getServer().getTickCount() < tick;
 	}
 
-	private static void startCooldown(ServerPlayer player, SkillItem item) {
+	/** 내부 쿨타임을 지금부터 돌린다. 다른 스킬이 이 스킬을 쓴 것과 같게 할 때도 쓴다 (집중 돌파 착륙 → 태세 변화). */
+	public static void startCooldown(ServerPlayer player, SkillItem item) {
 		int ticks = item.timing().internalCooldownTicks();
 		Map<SkillItem, Integer> readyAt = COOLDOWNS.computeIfAbsent(player.getUUID(), id -> new HashMap<>());
 		if (ticks <= 0) {

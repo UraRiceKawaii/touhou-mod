@@ -147,7 +147,7 @@ public final class PanoramaShotSkill implements Skill {
 		List<Integer> ids = new ArrayList<>();
 		for (LivingEntity target : targets) {
 			SkillTargets.hurt(context, target, damage);
-			if (MotionGuard.canAffect(target)) { // 이 촬영으로 죽어 부활했으면 기절, 멈춤을 걸지 않는다
+			if (MotionGuard.canCrowdControl(target)) { // 이 촬영으로 죽어 부활했으면 기절, 멈춤을 걸지 않는다
 				Dazes.apply(target, dazeSeconds);
 				if (freezeInPlace) {
 					PhotoFreezes.apply(target, dazeSeconds);

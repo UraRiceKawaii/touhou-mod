@@ -77,8 +77,9 @@ final class BulletTracerEffect extends ClientEffect {
 		BlockHitResult block = level.clip(new ClipContext(origin, far, ClipContext.Block.COLLIDER,
 				ClipContext.Fluid.NONE, shooter));
 		double best = block.getType() == HitResult.Type.BLOCK ? origin.distanceTo(block.getLocation()) : range;
-		Vec3 end = origin.add(direction.scale(best));
 		double half = size / 2.0;
+		best = ShieldWallEffect.stopDistance(level, shooter, origin, direction, best, half); // 상대가 세운 방패
+		Vec3 end = origin.add(direction.scale(best));
 		for (Entity e : level.getEntities(shooter, new AABB(origin, end).inflate(half),
 				e -> e instanceof LivingEntity && e.isAlive() && !e.isSpectator())) {
 			AABB box = e.getBoundingBox().inflate(half);

@@ -13,15 +13,20 @@ import com.touhoumod.skill.fx.FxVisual;
 import com.touhoumod.skill.fx.ParticleFx;
 import com.touhoumod.skill.fx.SoundFx;
 import com.touhoumod.skill.fx.SpeedLineFx;
+import com.touhoumod.skill.shield.ProjectileShields;
+import com.touhoumod.skill.shield.ShieldCut;
 import com.touhoumod.util.Ticks;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
+import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 
@@ -121,6 +126,8 @@ public class SwordWaveSkill implements Skill {
 		private final int chargeTicks;
 		private final double stepPerTick;
 		private final Set<UUID> alreadyHit = new HashSet<>();
+		/** 지나오면서 막힌 방패들. 가려진 부분은 이펙트와 판정 모두 사라진다. */
+		private final List<ShieldCut> cuts = new ArrayList<>();
 		/** 판정 상자의 바닥 중심 (서버 기준 위치) */
 		private Vec3 bottomCenter;
 		private int age;
@@ -176,22 +183,43 @@ public class SwordWaveSkill implements Skill {
 		/** 2단계: 비행. 블록을 뚫고 지나가며 판정 범위 안의 대상에게 한 번씩 데미지. */
 		private boolean flyTick() {
 			double step = Math.min(stepPerTick, shape.range() - traveled);
+			ProjectileShields.sendCuts(level, bottomCenter, castId, ProjectileShields.approaching(level,
+					context.player(), forward, sweepBounds(step * 2.0), traveled, cuts));
 			bottomCenter = bottomCenter.add(forward.scale(step));
 			traveled += step;
 			if ((age - chargeTicks) % SPEED_LINE_INTERVAL == 0) {
-				effects.speedLines().draw(level, effects.blade().shape(), bladeOrigin(), forward);
+				effects.speedLines().draw(level, effects.blade().shape(), bladeOrigin(), forward,
+						p -> ShieldCut.hidden(cuts, p, forward, traveled));
 			}
 
 			float damage = context.skillDamage();
 			for (LivingEntity target : SkillTargets.inOrientedBox(level, context.player(), bottomCenter, forward,
 					shape.width(), shape.thickness(), shape.height())) {
-				if (alreadyHit.add(target.getUUID()) && SkillTargets.hurt(context, target, damage)) {
+				if (reaches(target) && alreadyHit.add(target.getUUID()) && SkillTargets.hurt(context, target, damage)) {
 					effects.hitSound().play(level, target.position());
 				}
 			}
 
 			age++;
 			return traveled >= shape.range() - 1.0E-6;
+		}
+
+		/** 지금 판정 상자와, 앞으로 ahead만큼 나아가며 지나갈 자리를 감싸는 상자. */
+		private AABB sweepBounds(double ahead) {
+			Vec3 side = new Vec3(-forward.z, 0.0, forward.x).scale(shape.width() / 2.0);
+			Vec3 back = bottomCenter.subtract(forward.scale(shape.thickness() / 2.0));
+			Vec3 front = bottomCenter.add(forward.scale(shape.thickness() / 2.0 + ahead));
+			return new AABB(back.subtract(side), back.add(side)).minmax(new AABB(front.subtract(side), front.add(side)))
+					.expandTowards(0.0, shape.height(), 0.0);
+		}
+
+		/** 방패에 가려지지 않은 부분에 닿는지. */
+		private boolean reaches(LivingEntity target) {
+			return cuts.isEmpty() || ProjectileShields.exposed(target, p -> {
+				Vec3 d = p.subtract(bottomCenter);
+				return Math.abs(d.dot(forward)) <= shape.thickness() / 2.0 && d.y >= 0.0 && d.y <= shape.height()
+						&& Math.abs(d.x * -forward.z + d.z * forward.x) <= shape.width() / 2.0;
+			}, p -> ShieldCut.hidden(cuts, p, forward, traveled));
 		}
 	}
 }

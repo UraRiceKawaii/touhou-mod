@@ -108,7 +108,7 @@ public final class RopePullSkill implements Skill {
 					@Override
 					public void onHit(LivingEntity target, Vec3 hitPos) {
 						fx.hitSound().play(level, hitPos);
-						if (!MotionGuard.canAffect(target) || !player.isAlive() || player.level() != level) {
+						if (!MotionGuard.canCrowdControl(target) || !player.isAlive() || player.level() != level) {
 							sendEnd(level, castId, player.getId(), hitPos); // 맞고 죽었거나 시전자가 없음: 끌지 않는다
 							return;
 						}

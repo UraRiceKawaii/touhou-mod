@@ -4,6 +4,7 @@ import com.touhoumod.skill.fx.FxShapes;
 import com.touhoumod.skill.fx.ParticleFx;
 import com.touhoumod.skill.fx.UltimateFx;
 import com.touhoumod.skill.fx.SoundFx;
+import com.touhoumod.skill.shield.ProjectileShields;
 import com.touhoumod.util.Ticks;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
@@ -197,9 +198,19 @@ public final class Projectiles {
 					ClipContext.Fluid.NONE, context.player()));
 			boolean hitWall = block.getType() == HitResult.Type.BLOCK;
 			Vec3 end = hitWall ? block.getLocation() : to;
+			// 방패에 막히면 벽에 맞은 것처럼 거기서 사라진다
+			Vec3 shielded = ProjectileShields.firstHit(level, context.player(), from, end,
+					Math.max(spec.width(), spec.height()) / 2.0);
+			if (shielded != null) {
+				end = shielded;
+				hitWall = true;
+			}
 
 			// 2) 대상: 벽 앞까지의 구간에서 닿은 대상을 가까운 순서로.
 			for (Hit hit : sweepTargets(from, end)) {
+				if (shielded != null && ProjectileShields.behindShield(level, context.player(), hit.target(), shielded)) {
+					continue;
+				}
 				if (!alreadyHit.add(hit.target().getUUID())) {
 					continue;
 				}

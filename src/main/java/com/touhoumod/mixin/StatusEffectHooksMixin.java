@@ -46,13 +46,17 @@ public abstract class StatusEffectHooksMixin {
 		}
 	}
 
-	/** 서버에서, 모드 상태 효과를 죽었거나 이번 틱에 부활한 대상에게 걸려는 것인지. */
+	/** 서버에서, 모드 상태 효과를 죽었거나 이번 틱에 부활한 대상에게 걸려는 것인지, 또는 CC(속박 포함)를 면역인 대상에게 걸려는 것인지. */
 	@Unique
 	private boolean touhoumod$blocked(MobEffectInstance instance) {
 		LivingEntity self = (LivingEntity) (Object) this;
-		return !self.level().isClientSide() && instance.getEffect().unwrapKey()
-				.map(key -> TouhouMod.MOD_ID.equals(key.identifier().getNamespace())).orElse(false)
-				&& !MotionGuard.canAffect(self);
+		if (self.level().isClientSide() || !instance.getEffect().unwrapKey()
+				.map(key -> TouhouMod.MOD_ID.equals(key.identifier().getNamespace())).orElse(false)) {
+			return false;
+		}
+		boolean crowdControl = StatusDisplay.isCrowdControl(instance.getEffect())
+				|| instance.getEffect().value() == ModEffects.BOUND.value();
+		return crowdControl ? !MotionGuard.canCrowdControl(self) : !MotionGuard.canAffect(self);
 	}
 
 	@Inject(method = "onEffectAdded", at = @At("HEAD"))

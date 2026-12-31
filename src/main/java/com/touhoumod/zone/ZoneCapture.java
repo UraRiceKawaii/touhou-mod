@@ -262,12 +262,13 @@ public final class ZoneCapture {
 		}
 	}
 
-	/** 점령 시도 조건 (팀 있음, 살아 있음, 웅크림, 기둥 근처, 우리 팀 점령지가 아님, 방어 태세 중이 아님). */
+	/** 점령 시도 조건 (팀 있음, 살아 있음, 웅크림, 기둥 근처, 우리 팀 점령지가 아님, 방어 태세나 호시노 궁극기 중이 아님). */
 	private static boolean canAttempt(ServerPlayer player, CaptureZone zone) {
 		ZoneTeam team = Teams.get(player);
 		return team != null && team != zone.owner() && player.isAlive() && !player.isSpectator()
 				&& player.isShiftKeyDown() && zone.inCaptureRange(player.position())
-				&& !player.hasEffect(ModEffects.DEFENSE_STANCE);
+				&& !player.hasEffect(ModEffects.DEFENSE_STANCE) && !player.hasEffect(ModEffects.SHIELD_WALL)
+				&& !player.hasEffect(ModEffects.BREAKTHROUGH);
 	}
 
 	private static void capture(ServerLevel level, CaptureZone zone, ZoneTeam team) {

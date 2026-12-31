@@ -6,7 +6,10 @@ import com.touhoumod.client.render.FxFrame;
 import com.touhoumod.client.render.FxLayer;
 import com.touhoumod.network.BladeCastPayload;
 import com.touhoumod.skill.fx.BladeVisual;
+import com.touhoumod.skill.shield.ShieldCut;
 import net.minecraft.world.phys.Vec3;
+
+import java.util.function.Predicate;
 
 /**
  * 칼날(검기) 스킬 이펙트: 시전하는 순간 완성된 크기와 모양으로 한 번에 나타나며 짧게 번쩍이고 ({@link BladeVisual.Flash}),
@@ -43,7 +46,10 @@ final class BladeEffect extends ClientEffect {
 		double traveled = age < chargeTicks ? 0.0 : Math.min(range, stepPerTick * (age - chargeTicks));
 		Vec3 rel = origin.add(forward.scale(traveled)).subtract(frame.camera());
 		float alphaMul = viewedByCaster() ? visual.casterAlpha() : 1f;
-		frame.draw(FxLayer.GLOW, canvas -> BladeMesh.draw(canvas, rel, forward, visual, 1.0, alphaMul));
+		// 방패에 가려진 부분은 그리지 않는다
+		Predicate<Vec3> hidden = p -> ShieldCut.hidden(cuts(), p.add(frame.camera()), forward, traveled);
+		frame.draw(FxLayer.GLOW, canvas -> BladeMesh.draw(cuts().isEmpty() ? canvas : new CutCanvas(canvas, hidden),
+				rel, forward, visual, 1.0, alphaMul));
 
 		// 나타나는 순간 번쩍임: 시작에 가장 밝고 빠르게 사라진다
 		BladeVisual.Flash flash = visual.flash();

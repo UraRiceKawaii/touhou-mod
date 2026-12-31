@@ -4,6 +4,8 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.phys.Vec3;
 
+import java.util.function.Predicate;
+
 /**
  * 날아가는 칼날 뒤쪽에 짧게 남는 직선 속도선 (파티클). 칼날 자체는 클라이언트가 그리고, 속도선만 서버가 파티클로 보낸다.
  *
@@ -23,8 +25,9 @@ public record SpeedLineFx(int lines, double length, double spacing, int lifetime
 	 * @param shape   칼날 모양 (속도선을 칼날 뒷면에 붙이는 데 쓴다)
 	 * @param origin  칼날 중심선 바닥의 월드 위치
 	 * @param forward 진행 방향 (수평 단위 벡터)
+	 * @param hidden  그리지 않을 자리 (방패에 가려진 부분)
 	 */
-	public void draw(ServerLevel level, BladeShape shape, Vec3 origin, Vec3 forward) {
+	public void draw(ServerLevel level, BladeShape shape, Vec3 origin, Vec3 forward, Predicate<Vec3> hidden) {
 		if (lines <= 0 || lifetime <= 0) {
 			return;
 		}
@@ -36,6 +39,9 @@ public record SpeedLineFx(int lines, double length, double spacing, int lifetime
 			double u = (random.nextDouble() - 0.5) * shape.widthAt(s) * 0.9;
 			double[] back = shape.point(s, u, -shape.thicknessAt(s) / 2.0 - 0.2);
 			Vec3 head = origin.add(right.scale(back[0])).add(0.0, back[1], 0.0).add(forward.scale(back[2]));
+			if (hidden.test(head)) {
+				continue;
+			}
 			for (int k = 0; k <= steps; k++) {
 				double t = (double) k / steps;
 				Vec3 pos = head.subtract(forward.scale(length * t));

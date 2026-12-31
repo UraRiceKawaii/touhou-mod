@@ -13,6 +13,7 @@ import com.touhoumod.skill.SkillContext;
 import com.touhoumod.skill.SkillTargets;
 import com.touhoumod.skill.SkillTasks;
 import com.touhoumod.skill.fx.FxVisual;
+import com.touhoumod.skill.shield.ProjectileShields;
 import com.touhoumod.util.Ticks;
 import net.fabricmc.fabric.api.entity.event.v1.ServerPlayerEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
@@ -56,7 +57,11 @@ import java.util.function.Predicate;
  *   <li><b>탄창과 장전</b>: 다 쓰면 장전 모션(팔 휘두르기, 1인칭에서는 아이템이 내려갔다 올라옴)과 함께 장전한다.
  *       장전 중에는 발사와 아이템 변경이 안 되고({@link ItemLocks}), 이동과 점프는 된다. 장전 속도 배율은
  *       {@link #addReloadSpeedModifier}. 누르고 있는 채로 장전이 끝나면 바로 이어서 쏜다.
- *       총을 든 채 autoReloadSeconds 동안 쏘지 않으면 모션 없이 바로 가득 찬다. 죽거나 캐릭터를 고르면 가득 찬다.</li>
+ *       총을 든 채 autoReloadSeconds 동안 쏘지 않으면 모션 없이 바로 가득 찬다. 죽거나 캐릭터를 고르면 가득 찬다.
+ *       장전 시간이 0인 총은 장전하지 않는다 (다 쓰면 채워 줄 때까지 못 쏨).</li>
+ *   <li><b>산탄</b> ({@link #pellets}): 한 번에 여러 발이 정한 각도로 나가 즉시 맞는다. 탄은 한 발만 쓰고, 연타해도
+ *       발사 간격보다 빨리 나가지 않는다.</li>
+ *   <li><b>왼손 권총</b> ({@link #offhand}): 유지형 스킬이 아니라 {@link #fireOnce}로 한 발씩 쏜다. 탄 수는 따로 표시된다.</li>
  *   <li><b>표시</b>: 탄 수와 장전 진행은 총 주인에게만 보낸다 ({@link GunStatePayload}, 화면 오른쪽 아래).
  *       총구 화염, 궤적, 발사음은 주변 모두에게 틱마다 패킷 하나로 보내고 클라이언트가 그린다 ({@link GunShotPayload}).</li>
  * </ul>
@@ -102,6 +107,10 @@ public final class GunSkill implements Skill {
 	private final List<DamageListener> damageListeners = new ArrayList<>();
 	private final List<EmptyListener> emptyListeners = new ArrayList<>();
 	private final List<VisualOverride> visualOverrides = new ArrayList<>();
+	/** 산탄이면 한 번에 나가는 총알들의 좌우 각도 (라디안), 아니면 null. */
+	private double[] pelletAngles;
+	/** 왼손 권총이면 지금 쥐고 있는지 묻는 조건, 아니면 null (스킬 아이템인 총). */
+	private Predicate<ServerPlayer> offhandWhen;
 
 	/** 플레이어 한 명의 탄창. */
 	private final class Magazine {
@@ -118,6 +127,8 @@ public final class GunSkill implements Skill {
 		SkillContext context;
 		/** 총을 든 채 쏘지 않은 틱 수 (자동 장전). */
 		int idleTicks;
+		/** 마지막으로 쏜 서버 틱 (산탄, 왼손 권총의 발사 간격). */
+		int lastShotTick = Integer.MIN_VALUE / 2;
 
 		void refill() {
 			capacity = spec.magazine();
@@ -184,6 +195,18 @@ public final class GunSkill implements Skill {
 		return this;
 	}
 
+	/** 산탄총으로 만든다: 한 번에 anglesDegrees(좌우 각도)마다 한 발씩 나가고, 사거리 안에서 바로 맞는다. */
+	public GunSkill pellets(double... anglesDegrees) {
+		this.pelletAngles = java.util.Arrays.stream(anglesDegrees).map(Math::toRadians).toArray();
+		return this;
+	}
+
+	/** 왼손 권총으로 만든다 (스킬 아이템이 아님). held = 지금 쥐고 있는지. */
+	public GunSkill offhand(Predicate<ServerPlayer> held) {
+		this.offhandWhen = held;
+		return this;
+	}
+
 	public GunHold hold() {
 		return hold;
 	}
@@ -246,7 +269,11 @@ public final class GunSkill implements Skill {
 		List<GunShotPayload.Shot> shots = new ArrayList<>();
 		// 모습은 쏘기 전에 정한다: 이번 틱에 마지막 탄을 쏴서 궁극기가 끝나도 그 탄까지 궁극기 모습으로
 		GunVisual shotVisual = visualFor(player);
-		if (m.primed) {
+		if (pelletAngles != null) {
+			if (intervalPassed(player, m)) { // 연타해도 간격보다 빨리 나가지 않는다
+				shoot(player, m, 0.0, shots);
+			}
+		} else if (m.primed) {
 			m.primed = false;
 			m.fireAcc = 0.0;
 			shoot(player, m, 0.0, shots); // 누른 순간 첫 발
@@ -259,10 +286,34 @@ public final class GunSkill implements Skill {
 				shoot(player, m, shotAge, shots);
 			}
 		}
+		sendShots(player, shotVisual, shots);
+	}
+
+	/** 왼손 권총을 한 발 쏜다. 탄이 없거나 발사 간격이 지나지 않았으면 아무 일도 없이 false. */
+	public boolean fireOnce(SkillContext context) {
+		ServerPlayer player = context.player();
+		Magazine m = magazine(player);
+		if (m.reloading || m.ammo <= 0 || !intervalPassed(player, m)) {
+			return false;
+		}
+		m.context = context;
+		List<GunShotPayload.Shot> shots = new ArrayList<>();
+		GunVisual shotVisual = visualFor(player);
+		shoot(player, m, 0.0, shots);
+		sendShots(player, shotVisual, shots);
+		return true;
+	}
+
+	private boolean intervalPassed(ServerPlayer player, Magazine m) {
+		long interval = Math.round(Ticks.PER_SECOND / fireRate(player));
+		return player.level().getServer().getTickCount() - m.lastShotTick >= interval;
+	}
+
+	private void sendShots(ServerPlayer player, GunVisual shotVisual, List<GunShotPayload.Shot> shots) {
 		if (!shots.isEmpty()) {
-			ModNetworking.sendAround(context.level(), player.getEyePosition(), new GunShotPayload(player.getId(),
-					shotVisual.id(), (float) (spec.speed() / Ticks.PER_SECOND), (float) spec.range(),
-					(float) spec.bulletSize(), List.copyOf(shots)));
+			ModNetworking.sendAround(player.level(), player.getEyePosition(), new GunShotPayload(player.getId(),
+					shotVisual.id(), offhandWhen != null, (float) (spec.speed() / Ticks.PER_SECOND),
+					(float) spec.range(), (float) spec.bulletSize(), List.copyOf(shots)));
 		}
 	}
 
@@ -345,6 +396,9 @@ public final class GunSkill implements Skill {
 
 	/** 이 총을 인벤토리에 가지고 있는지. */
 	public boolean hasGun(ServerPlayer player) {
+		if (offhandWhen != null) {
+			return offhandWhen.test(player);
+		}
 		Inventory inventory = player.getInventory();
 		for (int slot = 0; slot < inventory.getContainerSize(); slot++) {
 			if (isThisGun(inventory.getItem(slot).getItem())) {
@@ -390,24 +444,35 @@ public final class GunSkill implements Skill {
 		}
 		right = right.normalize();
 		Vec3 up = right.cross(look).normalize();
-		RandomSource random = player.getRandom();
-		double u = (random.nextDouble() - 0.5) * spec.spreadWidth();
-		double v = (random.nextDouble() - 0.5) * spec.spreadHeight();
-		Vec3 direction = look.scale(spec.range()).add(right.scale(u)).add(up.scale(v)).normalize();
 
 		m.ammo--;
 		m.idleTicks = 0;
-		shots.add(new GunShotPayload.Shot(eye, direction, (float) shotAge));
-		Bullet bullet = new Bullet(m.context, eye, direction);
-		if (!bullet.step(shotAge)) {
-			SkillTasks.add(bullet);
+		m.lastShotTick = player.level().getServer().getTickCount();
+		if (pelletAngles != null) {
+			for (double angle : pelletAngles) {
+				Vec3 direction = look.scale(Math.cos(angle)).add(right.scale(Math.sin(angle)));
+				shots.add(new GunShotPayload.Shot(eye, direction, 0f));
+				new Bullet(m.context, eye, direction).step(spec.range() / spec.speed() * Ticks.PER_SECOND + 1.0);
+			}
+		} else {
+			RandomSource random = player.getRandom();
+			double u = (random.nextDouble() - 0.5) * spec.spreadWidth();
+			double v = (random.nextDouble() - 0.5) * spec.spreadHeight();
+			Vec3 direction = look.scale(spec.range()).add(right.scale(u)).add(up.scale(v)).normalize();
+			shots.add(new GunShotPayload.Shot(eye, direction, (float) shotAge));
+			Bullet bullet = new Bullet(m.context, eye, direction);
+			if (!bullet.step(shotAge)) {
+				SkillTasks.add(bullet);
+			}
 		}
 		if (m.ammo <= 0) {
 			m.fireAcc = 0.0;
 			for (EmptyListener listener : emptyListeners) {
 				listener.onEmpty(player);
 			}
-			beginReload(player);
+			if (spec.reloadSeconds() > 0.0) {
+				beginReload(player);
+			}
 		}
 	}
 
@@ -421,7 +486,7 @@ public final class GunSkill implements Skill {
 				}
 				GunStatePayload previous = lastSent.remove(id);
 				if (previous != null && previous.visible()) {
-					send(player, GunStatePayload.HIDDEN);
+					send(player, GunStatePayload.hidden(offhandWhen != null));
 				}
 				continue;
 			}
@@ -449,7 +514,7 @@ public final class GunSkill implements Skill {
 				m.idleTicks = 0;
 			}
 
-			GunStatePayload state = new GunStatePayload(true, m.ammo, m.capacity, m.reloading,
+			GunStatePayload state = new GunStatePayload(offhandWhen != null, true, m.ammo, m.capacity, m.reloading,
 					(float) Math.min(1.0, m.reloadProgress));
 			if (!state.equals(lastSent.get(id))) {
 				lastSent.put(id, state);
@@ -499,7 +564,15 @@ public final class GunSkill implements Skill {
 			boolean hitWall = block.getType() == HitResult.Type.BLOCK;
 			Vec3 end = hitWall ? block.getLocation() : to;
 			double half = spec.bulletSize() / 2.0;
+			Vec3 shielded = ProjectileShields.firstHit(level, context.player(), from, end, half);
+			if (shielded != null) { // 방패에 막히면 벽에 맞은 것처럼 거기서 사라진다
+				end = shielded;
+				hitWall = true;
+			}
 			List<Projectiles.Hit> hits = Projectiles.sweep(level, context.player(), from, end, half, half, half);
+			if (shielded != null) {
+				hits.removeIf(hit -> ProjectileShields.behindShield(level, context.player(), hit.target(), shielded));
+			}
 			if (!hits.isEmpty()) {
 				LivingEntity target = hits.get(0).target();
 				if (SkillTargets.hurt(context, target, context.skillDamage())) {

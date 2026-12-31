@@ -1,6 +1,7 @@
 package com.touhoumod.mixin;
 
 import com.touhoumod.effect.ItemLocks;
+import com.touhoumod.item.FixedOffhandItem;
 import net.minecraft.network.protocol.game.ClientboundSetHeldSlotPacket;
 import net.minecraft.network.protocol.game.ServerboundPlayerActionPacket;
 import net.minecraft.network.protocol.game.ServerboundSetCarriedItemPacket;
@@ -35,7 +36,7 @@ public abstract class ItemLockServerMixin {
 			target = "Lnet/minecraft/network/protocol/PacketUtils;ensureRunningOnSameThread(Lnet/minecraft/network/protocol/Packet;Lnet/minecraft/network/PacketListener;Lnet/minecraft/server/level/ServerLevel;)V"))
 	private void touhoumod$lockOffhandSwap(ServerboundPlayerActionPacket packet, CallbackInfo ci) {
 		if (packet.getAction() == ServerboundPlayerActionPacket.Action.SWAP_ITEM_WITH_OFFHAND
-				&& ItemLocks.isLocked(player)) {
+				&& (ItemLocks.isLocked(player) || FixedOffhandItem.isHolding(player))) {
 			ci.cancel();
 		}
 	}

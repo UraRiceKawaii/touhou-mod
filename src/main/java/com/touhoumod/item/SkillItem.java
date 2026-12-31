@@ -73,8 +73,9 @@ public class SkillItem extends Item {
 		return timing == null;
 	}
 
+	/** 캐릭터가 준 아이템인지 (스킬 아이템, 왼손 고정 아이템): 버리거나 상자에 넣을 수 없고, 캐릭터를 바꾸면 사라진다. */
 	public static boolean isSkillItem(ItemStack stack) {
-		return stack.getItem() instanceof SkillItem;
+		return stack.getItem() instanceof SkillItem || stack.getItem() instanceof FixedOffhandItem;
 	}
 
 	public CharacterDefinition character() {
@@ -129,7 +130,7 @@ public class SkillItem extends Item {
 			}
 			if (!followUp) {
 				// 시전자 화면에 궁극기 이름 (컷신이 띄웠으면 생략). 새 궁극기도 아이템 이름만 정하면 자동으로 뜬다
-				UltimateTitles.show(serverPlayer, getDescriptionId());
+				UltimateTitles.show(serverPlayer, skill.titleKey(serverPlayer, getDescriptionId()));
 			}
 			ZoneCapture.interrupt(serverPlayer); // 궁극기를 쓰면 점령 시도에서 빠진다
 			Respawns.endProtection(serverPlayer); // 부활 무적 중에 궁극기를 쓰면 무적이 풀린다
@@ -190,7 +191,7 @@ public class SkillItem extends Item {
 	 * 서버는 실제 게이지를, 클라이언트는 아이템에 붙은 게이지 상태를 본다.
 	 */
 	protected boolean hasSkillResource(Player player, ItemStack stack) {
-		if (!ultimate()) {
+		if (!ultimate() || skill.usableWithoutGauge(player)) {
 			return true;
 		}
 		if (player instanceof ServerPlayer serverPlayer) {

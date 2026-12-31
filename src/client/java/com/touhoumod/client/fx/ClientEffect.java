@@ -3,6 +3,11 @@ package com.touhoumod.client.fx;
 import com.touhoumod.client.cutscene.CameraControl;
 import com.touhoumod.client.render.FxFrame;
 
+import com.touhoumod.skill.shield.ShieldCut;
+
+import java.util.ArrayList;
+import java.util.List;
+
 /**
  * 클라이언트에서 진행 중인 렌더링 이펙트 하나 (서버가 보낸 시전 패킷 하나에 해당).
  * 새 큰 이펙트는 이 클래스를 상속하고 {@link ClientFx}에서 패킷을 받아 등록하면 된다.
@@ -10,10 +15,20 @@ import com.touhoumod.client.render.FxFrame;
 public abstract class ClientEffect {
 	private final int castId;
 	private final boolean viewedByCaster;
+	private final List<ShieldCut> cuts = new ArrayList<>();
 
 	protected ClientEffect(int castId, boolean viewedByCaster) {
 		this.castId = castId;
 		this.viewedByCaster = viewedByCaster;
+	}
+
+	/** 이 이펙트를 가린 방패들 (월드 좌표, 서버가 알려 준다). 레이저, 검기처럼 일부가 막힐 수 있는 이펙트가 그릴 때 쓴다. */
+	protected List<ShieldCut> cuts() {
+		return cuts;
+	}
+
+	void addCuts(List<ShieldCut> added) {
+		cuts.addAll(added);
 	}
 
 	public int castId() {

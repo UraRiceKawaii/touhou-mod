@@ -3,6 +3,7 @@ package com.touhoumod.skill.fx;
 import com.touhoumod.TouhouMod;
 import com.mojang.serialization.Codec;
 import com.touhoumod.network.CutscenePayload;
+import com.touhoumod.item.SkillItem;
 import com.touhoumod.skill.SkillContext;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentRegistry;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentType;
@@ -37,6 +38,12 @@ public final class Cutscenes {
 		player.setAttached(ENABLED, enabled);
 	}
 
+	/** 화면에 띄울 궁극기 이름 (상태에 따라 바뀌는 궁극기 포함). */
+	private static String title(SkillContext context) {
+		String key = context.stack().getItem().getDescriptionId();
+		return context.stack().getItem() instanceof SkillItem item ? item.skill().titleKey(context.player(), key) : key;
+	}
+
 	/**
 	 * 시전자에게만 연출 시작 패킷을 보낸다 (설정이 꺼져 있거나 모드가 없으면 보내지 않음).
 	 *
@@ -51,7 +58,7 @@ public final class Cutscenes {
 			return;
 		}
 		CutscenePayload payload = new CutscenePayload(castId, cutscene.id(),
-				context.stack().getItem().getDescriptionId(), direction, chargeTicks);
+				title(context), direction, chargeTicks);
 		if (ServerPlayNetworking.canSend(player, payload.type())) {
 			ServerPlayNetworking.send(player, payload);
 			UltimateTitles.cutsceneShown(player); // 이름은 컷신이 띄우므로 공통 이름 표시는 생략
