@@ -114,7 +114,7 @@ public final class Hoshino {
 			new ShieldWallSkill.Stats(10.0, 1.0, 10.0, 4.0), SHIELD_FX);
 
 	/**
-	 * 집중 돌파 컷신 (준비 1초 + 도약 0.5초). 좌표 원점은 도착 지점: 도착 지점만 비추다가 호시노가 하늘에서 떨어져 내려온다.
+	 * 집중 돌파 컷신 (준비 1초 + 도약 0.5초). 좌표 원점은 도착 지점: 도착 지점만 비추고, 하늘에 모인 에너지가 내리꽂힌다.
 	 * 카메라가 벽에 막히는 자리면 도착 지점을 중심으로 90도씩 돌려 트인 쪽에서 찍는다.
 	 */
 	static final Cutscene BREAKTHROUGH_CUTSCENE = new Cutscene(TouhouMod.id("hoshino_breakthrough"),
@@ -124,7 +124,7 @@ public final class Hoshino {
 					// 바닥 가까이 내려가 하늘을 올려다봄 (도착 지점은 화면 아래에 계속 보임)
 					Cutscene.Shot.at(0.7, 3.0, 1.4, 6.5, 0.0, 4.5, 0.0, 80.0),
 					Cutscene.Shot.at(1.2, 3.0, 1.2, 6.2, 0.0, 4.0, 0.0, 80.0),
-					// 떨어지는 호시노를 따라 내려온다
+					// 떨어지는 에너지를 따라 내려온다
 					Cutscene.Shot.at(1.5, 2.8, 1.3, 5.5, 0.0, 1.2, 0.0, 70.0)),
 			List.of(new Cutscene.Shake(1.5, 0.6, 4.0)),  // 착륙 순간 강한 흔들림
 			new Cutscene.Dive(0.75, 14.0, 3.0));         // 떨어지기 시작하는 시간(초), 높이, 뒤쪽 거리

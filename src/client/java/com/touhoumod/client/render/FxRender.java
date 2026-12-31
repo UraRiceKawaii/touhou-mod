@@ -72,8 +72,9 @@ public final class FxRender {
 	private record Frame(LevelRenderContext context, Vec3 camera, float partialTick) implements FxFrame {
 		@Override
 		public void draw(FxLayer layer, Consumer<FxCanvas> painter) {
-			RenderType type = layer == FxLayer.SOLID ? SOLID : GLOW;
-			context.submitNodeCollector().submitCustomGeometry(context.poseStack(), type,
+			RenderType type = layer == FxLayer.GLOW ? GLOW : SOLID;
+			// 게임은 같은 렌더 타입끼리 묶어 그리는데 묶음 사이의 순서는 정해져 있지 않다. FxLayer에 적힌 순서대로 그린다
+			context.submitNodeCollector().order(layer.ordinal()).submitCustomGeometry(context.poseStack(), type,
 					(pose, buffer) -> painter.accept((a, b, c, d, colorA, colorB, colorC, colorD) -> {
 						vertex(pose, buffer, a, colorA);
 						vertex(pose, buffer, b, colorB);

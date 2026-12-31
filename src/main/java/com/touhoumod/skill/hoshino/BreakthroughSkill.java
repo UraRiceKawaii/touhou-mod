@@ -327,10 +327,9 @@ public final class BreakthroughSkill implements Skill {
 			place(landing, Vec3.ZERO);
 			release();
 			fx.land().play(level, landing);
-			UltimateFx.particles(level, ParticleTypes.EXPLOSION, true, landing.x, landing.y + 0.5, landing.z, 6,
-					stats.radius() * 0.4, 0.2, stats.radius() * 0.4, 0.0);
-			UltimateFx.particles(level, ParticleTypes.CLOUD, true, landing.x, landing.y + 0.2, landing.z, 40,
-					stats.radius() * 0.45, 0.1, stats.radius() * 0.45, 0.08);
+			// 큰 폭발은 클라이언트가 그린다 (LeapMarkEffect). 여기서는 땅에 깔리는 먼지만
+			UltimateFx.particles(level, ParticleTypes.CLOUD, true, landing.x, landing.y + 0.1, landing.z, 16,
+					stats.radius() * 0.45, 0.05, stats.radius() * 0.45, 0.05);
 			float damage = context.skillDamage();
 			for (LivingEntity target : SkillTargets.inCylinder(level, player, landing.add(0.0, FLOOR_GAP, 0.0), UP,
 					stats.radius(), stats.height() - FLOOR_GAP)) {

@@ -57,8 +57,14 @@ public final class CutsceneDirector {
 		}
 	}
 
-	/** 연출이 정한 시전자의 모습: 보이는지와 그릴 위치 (안 보이면 null). */
-	public record Body(boolean visible, Vec3 position) {
+	/**
+	 * 시전자 대신 하늘에서 떨어지는 에너지.
+	 *
+	 * @param position  위치 (월드 좌표)
+	 * @param direction 떨어지는 방향 (단위 벡터)
+	 * @param charge    떨어지기 전 하늘에 모인 정도 (0~1, 떨어지는 동안은 1)
+	 */
+	public record Fall(Vec3 position, Vec3 direction, double charge) {
 	}
 
 	/** 원점이 도착 지점일 때 카메라 막힘을 검사하는 기준 높이. */
@@ -142,10 +148,17 @@ public final class CutsceneDirector {
 		return worst;
 	}
 
-	/** 연출이 시전자를 하늘에서 떨어지게 그리는 중이면 그 모습, 아니면 null (실제 위치 그대로). */
-	public static Body body(Entity entity, float partialTick) {
+	/** 연출이 시전자를 숨기는 중인지 (시전자 대신 떨어지는 에너지를 보여 준다). */
+	public static boolean hidesBody(Entity entity, float partialTick) {
 		Active a = current();
-		if (a == null || a.cutscene().dive() == null || entity.getId() != a.playerId()) {
+		return a != null && a.cutscene().dive() != null && entity.getId() == a.playerId()
+				&& age(a, partialTick) < a.durationTicks();
+	}
+
+	/** 내 연출에서 원점으로 떨어지는 에너지의 지금 모습, 없으면 null. */
+	public static Fall fall(float partialTick) {
+		Active a = current();
+		if (a == null || a.cutscene().dive() == null) {
 			return null;
 		}
 		double age = age(a, partialTick);
@@ -153,12 +166,12 @@ public final class CutsceneDirector {
 			return null;
 		}
 		Cutscene.Dive dive = a.cutscene().dive();
-		double k = (age / a.ticksPerSecond() - dive.time()) / Math.max(1.0E-3, a.cutscene().length() - dive.time());
-		if (k < 0.0) {
-			return new Body(false, null);
-		}
-		double left = 1.0 - Math.pow(Math.min(1.0, k), 1.5); // 점점 빨라진다
-		return new Body(true, a.origin().add(a.diveBack().scale(dive.back() * left)).add(0.0, dive.height() * left, 0.0));
+		Vec3 offset = a.diveBack().scale(dive.back()).add(0.0, dive.height(), 0.0);
+		double time = age / a.ticksPerSecond();
+		double k = Math.clamp((time - dive.time()) / Math.max(1.0E-3, a.cutscene().length() - dive.time()), 0.0, 1.0);
+		double left = 1.0 - Math.pow(k, 1.5); // 점점 빨라진다
+		return new Fall(a.origin().add(offset.scale(left)), offset.normalize().scale(-1.0),
+				Math.min(1.0, time / Math.max(1.0E-3, dive.time())));
 	}
 
 	/** 시전 취소 패킷: 같은 시전의 연출이면 바로 끝낸다. */

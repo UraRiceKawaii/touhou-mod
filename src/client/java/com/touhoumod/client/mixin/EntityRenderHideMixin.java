@@ -23,10 +23,8 @@ public abstract class EntityRenderHideMixin {
 			cir.setReturnValue(false);
 			return;
 		}
-		// 컷신에서 떨어지는 모습: 그리는 자리가 실제 위치와 다르므로 화면 밖 검사를 건너뛴다
-		CutsceneDirector.Body body = CutsceneDirector.body(entity, partialTick);
-		if (body != null) {
-			cir.setReturnValue(body.visible());
+		if (CutsceneDirector.hidesBody(entity, partialTick)) { // 컷신이 시전자 대신 떨어지는 에너지를 보여 준다
+			cir.setReturnValue(false);
 		}
 	}
 }
