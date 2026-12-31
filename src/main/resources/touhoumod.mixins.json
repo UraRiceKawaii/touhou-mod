@@ -27,7 +27,10 @@
 		"DefaultKnockbackMixin",
 		"MeleeKnockbackMixin",
 		"ItemLockServerMixin",
-		"SpectatorLockMixin"
+		"SpectatorLockMixin",
+		"AttackGaugeAccessor",
+		"BasicAttackGaugeMixin",
+		"BasicAttackServerMixin"
 	],
 	"injectors": {
 		"defaultRequire": 1

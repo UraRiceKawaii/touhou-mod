@@ -21,7 +21,8 @@
 		"BodyTintMixin",
 		"PlayerModelMixin",
 		"ItemStackRenderStateAccessor",
-		"ItemLayerAccessor"
+		"ItemLayerAccessor",
+		"BasicAttackInputMixin"
 	],
 	"injectors": {
 		"defaultRequire": 1
