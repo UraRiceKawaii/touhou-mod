@@ -9,8 +9,53 @@ package com.touhoumod.skill.gun;
  * @param hit      적중 표시 (X자)
  * @param reload   장전 진행 표시
  * @param ultimate 궁극기 중 화려한 조준점 (없으면 null)
+ * @param ring     평소 조준점의 선 4개 대신 쓰는 고리 모양 (산탄총용, 없으면 null)
+ * @param sidearm  왼손 권총을 쏠 수 있는 동안 함께 보이는 조준점 (없으면 null)
  */
-public record GunCrosshair(Normal normal, Hit hit, Reload reload, Ultimate ultimate) {
+public record GunCrosshair(Normal normal, Hit hit, Reload reload, Ultimate ultimate, Ring ring, Sidearm sidearm) {
+	public GunCrosshair(Normal normal, Hit hit, Reload reload, Ultimate ultimate) {
+		this(normal, hit, reload, ultimate, null, null);
+	}
+
+	public GunCrosshair ring(Ring ring) {
+		return new GunCrosshair(normal, hit, reload, ultimate, ring, sidearm);
+	}
+
+	public GunCrosshair sidearm(Sidearm sidearm) {
+		return new GunCrosshair(normal, hit, reload, ultimate, ring, sidearm);
+	}
+
+	/**
+	 * 산탄총 조준점: 가운데 점, 네 조각으로 끊긴 빛나는 고리, 산탄이 벌어지는 양 끝의 괄호.
+	 * 장전 중에는 고리가 위에서부터 시계 방향으로 차오른다. 적중 X자는 고리의 끊긴 틈에 뜬다.
+	 *
+	 * @param color          고리와 점 색 (0xRRGGBB)
+	 * @param glowColor      고리 둘레 빛 색 (0xRRGGBB)
+	 * @param radius         고리 반지름 (권총 조준점이 함께 보이면 그 바깥까지 커진다)
+	 * @param width          고리 굵기
+	 * @param glowWidth      둘레 빛 굵기
+	 * @param arc            고리 네 조각의 길이 비율 (1 = 틈 없음)
+	 * @param dotSize        가운데 점 크기
+	 * @param kick           쏠 때 고리가 커지는 최대 거리
+	 * @param bracketDegrees 양옆 괄호의 길이 (도)
+	 * @param bracketAlpha   양옆 괄호 불투명도
+	 */
+	public record Ring(int color, int glowColor, double radius, double width, double glowWidth, double arc,
+			double dotSize, double kick, double bracketDegrees, float bracketAlpha) {
+	}
+
+	/**
+	 * 왼손 권총 조준점: 네모의 네 모서리. 반폭은 권총의 실제 탄퍼짐.
+	 *
+	 * @param color      색 (0xRRGGBB)
+	 * @param emptyColor 탄이 없을 때 색 (0xRRGGBB)
+	 * @param length     모서리 선 길이
+	 * @param width      굵기
+	 * @param minHalf    반폭 최솟값
+	 * @param kick       쏠 때 벌어지는 거리
+	 */
+	public record Sidearm(int color, int emptyColor, double length, double width, double minHalf, double kick) {
+	}
 
 	/**
 	 * 평소 조준점: 가운데 점 + 상하좌우 짧은 선 4개, 테두리를 둘러 밝은 곳과 어두운 곳 모두에서 보이게.

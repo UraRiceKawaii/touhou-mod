@@ -14,6 +14,11 @@ import net.minecraft.world.phys.Vec3;
  * @param height  세로 (블록)
  */
 public record ShieldPlane(Vec3 bottom, Vec3 forward, double width, double height) {
+	/** 같은 방향과 크기로 다른 자리에 놓은 판. */
+	public ShieldPlane at(Vec3 newBottom) {
+		return new ShieldPlane(newBottom, forward, width, height);
+	}
+
 	/** 판의 오른쪽 방향 (앞면 쪽을 볼 때). */
 	public Vec3 right() {
 		return new Vec3(-forward.z, 0.0, forward.x);

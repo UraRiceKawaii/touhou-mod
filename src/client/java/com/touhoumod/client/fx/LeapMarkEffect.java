@@ -5,7 +5,10 @@ import com.touhoumod.client.fx.shape.LightBeamShape;
 import com.touhoumod.client.render.FxCanvas;
 import com.touhoumod.client.render.FxFrame;
 import com.touhoumod.client.render.FxLayer;
+import com.touhoumod.client.cutscene.CutsceneDirector;
 import com.touhoumod.network.LeapMarkPayload;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.world.phys.Vec3;
 
 /**
@@ -18,12 +21,14 @@ final class LeapMarkEffect extends ClientEffect {
 	private static final double LIFT = 0.04;
 	private static final int WAVE_TICKS = 8;
 
+	private final int ownerId;
 	private final Vec3 landing;
 	private final double radius;
 	private final int ticks;
 
 	LeapMarkEffect(LeapMarkPayload payload, boolean viewedByCaster) {
 		super(payload.castId(), viewedByCaster);
+		this.ownerId = payload.casterId();
 		this.landing = payload.landing();
 		this.radius = payload.radius();
 		this.ticks = Math.max(1, payload.ticks());
@@ -32,6 +37,24 @@ final class LeapMarkEffect extends ClientEffect {
 	@Override
 	public int durationTicks() {
 		return ticks + WAVE_TICKS;
+	}
+
+	/** 컷신에서 떨어지는 시전자 뒤로 남는 빛줄기 (시전자 화면만). */
+	private void drawFallTrail(FxCanvas canvas, FxFrame frame, double age) {
+		LocalPlayer player = Minecraft.getInstance().player;
+		if (player == null || player.getId() != ownerId) {
+			return;
+		}
+		CutsceneDirector.Body body = CutsceneDirector.body(player, (float) (age - Math.floor(age)));
+		if (body == null || !body.visible()) {
+			return;
+		}
+		Vec3 feet = body.position().subtract(frame.camera());
+		for (int i = 0; i < 5; i++) {
+			double angle = i * 2.0 * Math.PI / 5.0;
+			LightBeamShape.draw(canvas, feet.add(Math.cos(angle) * 0.55, 0.4 + 0.35 * (i % 3), Math.sin(angle) * 0.55),
+					3.5 + i % 2 * 1.5, 0.04, 0.2, FxCanvas.argb(BRIGHT_RGB, 0.7f), FxCanvas.argb(RGB, 0.35f));
+		}
 	}
 
 	@Override
@@ -52,6 +75,7 @@ final class LeapMarkEffect extends ClientEffect {
 			GroundRingShape.draw(canvas, center, radius * (1.0 - k), 0.18, BRIGHT_RGB, 0.9f);
 			LightBeamShape.draw(canvas, center, 6.0, 0.08, 0.5, FxCanvas.argb(BRIGHT_RGB, 0.6f),
 					FxCanvas.argb(RGB, 0.3f));
+			drawFallTrail(canvas, frame, age);
 		});
 	}
 }

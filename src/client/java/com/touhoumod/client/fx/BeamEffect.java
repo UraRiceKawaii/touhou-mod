@@ -64,6 +64,7 @@ final class BeamEffect extends ClientEffect {
 
 	@Override
 	public void render(FxFrame frame, double age) {
+		followShields(frame.partialTick());
 		Vec3 rel = start.subtract(frame.camera());
 		double beamScale = beamScale(age);
 		float beamAlpha = viewedByCaster() ? visual.casterAlpha() : 1f;

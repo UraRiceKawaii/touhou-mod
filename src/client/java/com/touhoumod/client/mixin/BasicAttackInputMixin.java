@@ -4,6 +4,7 @@ import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.touhoumod.client.SidearmInput;
 import com.touhoumod.combat.BasicAttacks;
+import com.touhoumod.skill.hoshino.HoshinoModes;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Options;
 import net.minecraft.client.multiplayer.ClientPacketListener;
@@ -98,6 +99,14 @@ public abstract class BasicAttackInputMixin {
 		if (BasicAttacks.applies(player)) {
 			BasicAttacks.spendGauge(player);
 		}
+	}
+
+	/** 호시노의 방패 타격은 방패를 든 왼손을 휘두른다. */
+	@WrapOperation(method = "startAttack", at = @At(value = "INVOKE",
+			target = "Lnet/minecraft/client/player/LocalPlayer;swing(Lnet/minecraft/world/InteractionHand;Lnet/minecraft/world/item/component/SwingAnimation;Z)Z"))
+	private boolean touhoumod$swingShield(LocalPlayer self, InteractionHand hand, SwingAnimation animation,
+			boolean toSelf, Operation<Boolean> original) {
+		return original.call(self, HoshinoModes.swingHand(self, hand), animation, toSelf);
 	}
 
 	@Inject(method = "continueAttack", at = @At("HEAD"), cancellable = true)

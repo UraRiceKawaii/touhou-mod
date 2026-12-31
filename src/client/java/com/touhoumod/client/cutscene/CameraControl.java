@@ -12,6 +12,7 @@ public final class CameraControl {
 	public static void register() {
 		CutsceneDirector.register();
 		CaptureCamera.register();
+		ShieldWallCamera.register();
 	}
 
 	/**
@@ -22,7 +23,8 @@ public final class CameraControl {
 	public static CutsceneDirector.CameraPose cameraPose(float partialTick, Vec3 vanillaPos, float yaw, float pitch) {
 		CutsceneDirector.CameraPose pose = CutsceneDirector.cameraPose(partialTick, yaw, pitch);
 		CutsceneDirector.CameraPose capture = CaptureCamera.cameraPose(partialTick, vanillaPos, yaw, pitch);
-		return pose != null ? pose : capture;
+		CutsceneDirector.CameraPose shield = ShieldWallCamera.cameraPose(partialTick, vanillaPos, yaw, pitch);
+		return pose != null ? pose : capture != null ? capture : shield;
 	}
 
 	/** 시야각 (연출 중이 아니면 바닐라 값 그대로). */
@@ -32,6 +34,6 @@ public final class CameraControl {
 
 	/** 지금 카메라가 몸 밖에 있는지: 1인칭 손, 조준점을 숨기고, 내 이펙트를 반투명하지 않게 그린다. */
 	public static boolean isDetached() {
-		return CutsceneDirector.isCinematic() || CaptureCamera.isDetached();
+		return CutsceneDirector.isCinematic() || CaptureCamera.isDetached() || ShieldWallCamera.isDetached();
 	}
 }

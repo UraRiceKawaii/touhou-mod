@@ -11,6 +11,7 @@ import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.Mth;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.List;
@@ -50,11 +51,18 @@ public final class CutsceneDirector {
 	 */
 	private record Active(Cutscene cutscene, int castId, ClientLevel level, int playerId, long startTime,
 			int durationTicks, double ticksPerSecond, double endTicks, Vec3 origin, Vec3 right, Vec3 forward,
-			Vec3 eye, Vec3 look, Component title) {
+			Vec3 eye, Vec3 look, Component title, Vec3 pivot, Vec3 diveBack) {
 		Vec3 local(Cutscene.Point p) {
 			return origin.add(right.scale(p.right())).add(0.0, p.up(), 0.0).add(forward.scale(p.forward()));
 		}
 	}
+
+	/** 연출이 정한 시전자의 모습: 보이는지와 그릴 위치 (안 보이면 null). */
+	public record Body(boolean visible, Vec3 position) {
+	}
+
+	/** 원점이 도착 지점일 때 카메라 막힘을 검사하는 기준 높이. */
+	private static final double ANCHOR_PIVOT_HEIGHT = 1.5;
 
 	private static Active active;
 	private static final CameraCollision COLLISION = new CameraCollision();
@@ -93,11 +101,64 @@ public final class CutsceneDirector {
 			endTicks = Math.max(endTicks, shake.time() * ticksPerSecond + shake.seconds() * Ticks.PER_SECOND);
 		}
 
-		active = new Active(cutscene, payload.castId(), level, player.getId(), level.getGameTime(),
-				payload.chargeTicks(), ticksPerSecond, endTicks, player.position(), right, forward,
-				player.getEyePosition(), player.getViewVector(1f).normalize(),
-				Component.translatable(payload.titleKey()));
+		Vec3 anchor = payload.anchor();
+		Vec3 origin = anchor != null ? anchor : player.position();
+		Vec3 pivot = anchor != null ? anchor.add(0.0, ANCHOR_PIVOT_HEIGHT, 0.0) : player.getEyePosition();
+		Vec3 back = forward.scale(-1.0);
+		Active best = null;
+		double bestReach = -1.0;
+		// 도착 지점을 비추는 연출은 카메라가 벽에 막히지 않는 쪽을 고른다: 앞, 오른쪽, 왼쪽, 뒤
+		double[] turns = anchor != null ? new double[] {0.0, 90.0, -90.0, 180.0} : new double[] {0.0};
+		for (double turn : turns) {
+			double cos = Math.cos(Math.toRadians(turn));
+			double sin = Math.sin(Math.toRadians(turn));
+			Vec3 f = forward.scale(cos).add(right.scale(sin));
+			Vec3 r = right.scale(cos).add(forward.scale(-sin));
+			Active candidate = new Active(cutscene, payload.castId(), level, player.getId(), level.getGameTime(),
+					payload.chargeTicks(), ticksPerSecond, endTicks, origin, r, f, player.getEyePosition(),
+					player.getViewVector(1f).normalize(), Component.translatable(payload.titleKey()), pivot, back);
+			double reach = turns.length == 1 ? 1.0 : clearReach(candidate, player);
+			if (reach > bestReach + 0.05) {
+				bestReach = reach;
+				best = candidate;
+			}
+		}
+		active = best;
 		COLLISION.reset();
+	}
+
+	/** 모든 키프레임 중 카메라가 가장 많이 막히는 곳에서 남는 거리 비율 (1 = 전혀 안 막힘). */
+	private static double clearReach(Active a, LocalPlayer player) {
+		double worst = 1.0;
+		for (Cutscene.Shot shot : a.cutscene().shots()) {
+			if (shot.firstPerson()) {
+				continue;
+			}
+			Vec3 camera = a.local(shot.camera());
+			COLLISION.reset();
+			Vec3 reached = COLLISION.resolve(a.level(), player, a.pivot(), camera, 0.0);
+			worst = Math.min(worst, reached.distanceTo(a.pivot()) / Math.max(1.0E-3, camera.distanceTo(a.pivot())));
+		}
+		return worst;
+	}
+
+	/** 연출이 시전자를 하늘에서 떨어지게 그리는 중이면 그 모습, 아니면 null (실제 위치 그대로). */
+	public static Body body(Entity entity, float partialTick) {
+		Active a = current();
+		if (a == null || a.cutscene().dive() == null || entity.getId() != a.playerId()) {
+			return null;
+		}
+		double age = age(a, partialTick);
+		if (age >= a.durationTicks()) {
+			return null;
+		}
+		Cutscene.Dive dive = a.cutscene().dive();
+		double k = (age / a.ticksPerSecond() - dive.time()) / Math.max(1.0E-3, a.cutscene().length() - dive.time());
+		if (k < 0.0) {
+			return new Body(false, null);
+		}
+		double left = 1.0 - Math.pow(Math.min(1.0, k), 1.5); // 점점 빨라진다
+		return new Body(true, a.origin().add(a.diveBack().scale(dive.back() * left)).add(0.0, dive.height() * left, 0.0));
 	}
 
 	/** 시전 취소 패킷: 같은 시전의 연출이면 바로 끝낸다. */
@@ -150,7 +211,7 @@ public final class CutsceneDirector {
 		double[] s = sample(a, age / a.ticksPerSecond(), 0.0);
 		Vec3 desired = new Vec3(s[0], s[1], s[2]);
 		Vec3 lookAt = new Vec3(s[3], s[4], s[5]);
-		Vec3 camera = COLLISION.resolve(a.level(), Minecraft.getInstance().player, a.eye(), desired, age);
+		Vec3 camera = COLLISION.resolve(a.level(), Minecraft.getInstance().player, a.pivot(), desired, age);
 
 		Vec3 dir = lookAt.subtract(camera);
 		double horizontal = Math.sqrt(dir.x * dir.x + dir.z * dir.z);

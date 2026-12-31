@@ -25,6 +25,7 @@ public record ShieldCutPayload(int castId, List<ShieldCut> cuts) implements Cust
 		buf.writeVarInt(castId);
 		buf.writeVarInt(cuts.size());
 		for (ShieldCut cut : cuts) {
+			buf.writeVarInt(cut.shieldId());
 			cut.plane().write(buf);
 			buf.writeDouble(cut.since());
 		}
@@ -35,8 +36,9 @@ public record ShieldCutPayload(int castId, List<ShieldCut> cuts) implements Cust
 		int count = Math.min(buf.readVarInt(), 64);
 		List<ShieldCut> cuts = new ArrayList<>(count);
 		for (int i = 0; i < count; i++) {
+			int shieldId = buf.readVarInt();
 			ShieldPlane plane = ShieldPlane.read(buf);
-			cuts.add(new ShieldCut(plane, buf.readDouble()));
+			cuts.add(new ShieldCut(shieldId, plane, buf.readDouble()));
 		}
 		return new ShieldCutPayload(castId, cuts);
 	}

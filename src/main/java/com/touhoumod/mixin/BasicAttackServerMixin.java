@@ -7,7 +7,9 @@ import com.touhoumod.skill.hoshino.HoshinoModes;
 import net.minecraft.network.protocol.game.ServerboundPunchPacket;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.network.ServerGamePacketListenerImpl;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.item.component.SwingAnimation;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
@@ -57,5 +59,13 @@ public abstract class BasicAttackServerMixin {
 		} else {
 			ci.cancel();
 		}
+	}
+
+	/** 호시노의 방패 타격은 다른 플레이어에게도 왼손을 휘두르는 모습으로 보인다. */
+	@WrapOperation(method = "handlePunch", at = @At(value = "INVOKE",
+			target = "Lnet/minecraft/server/level/ServerPlayer;swing(Lnet/minecraft/world/InteractionHand;Lnet/minecraft/world/item/component/SwingAnimation;Z)Z"))
+	private boolean touhoumod$swingShield(ServerPlayer self, InteractionHand hand, SwingAnimation animation,
+			boolean toSelf, Operation<Boolean> original) {
+		return original.call(self, HoshinoModes.swingHand(self, hand), animation, toSelf);
 	}
 }

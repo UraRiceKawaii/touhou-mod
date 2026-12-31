@@ -1,5 +1,6 @@
 package com.touhoumod.client.mixin;
 
+import com.touhoumod.client.cutscene.CutsceneDirector;
 import com.touhoumod.client.fx.InvisibleClient;
 import net.minecraft.client.renderer.culling.Frustum;
 import net.minecraft.client.renderer.entity.EntityRenderDispatcher;
@@ -20,6 +21,12 @@ public abstract class EntityRenderHideMixin {
 			double camZ, float partialTick, CallbackInfoReturnable<Boolean> cir) {
 		if (InvisibleClient.hiddenFromMe(entity)) {
 			cir.setReturnValue(false);
+			return;
+		}
+		// 컷신에서 떨어지는 모습: 그리는 자리가 실제 위치와 다르므로 화면 밖 검사를 건너뛴다
+		CutsceneDirector.Body body = CutsceneDirector.body(entity, partialTick);
+		if (body != null) {
+			cir.setReturnValue(body.visible());
 		}
 	}
 }

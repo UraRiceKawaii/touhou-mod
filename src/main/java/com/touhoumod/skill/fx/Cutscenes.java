@@ -53,12 +53,18 @@ public final class Cutscenes {
 	 * @param direction   스킬 방향
 	 */
 	public static void play(SkillContext context, Cutscene cutscene, int castId, int chargeTicks, Vec3 direction) {
+		play(context, cutscene, castId, chargeTicks, direction, null);
+	}
+
+	/** @param anchor 로컬 좌표의 원점을 시전자 대신 둘 곳 (도착 지점 등). null이면 시전자의 발 */
+	public static void play(SkillContext context, Cutscene cutscene, int castId, int chargeTicks, Vec3 direction,
+			Vec3 anchor) {
 		ServerPlayer player = context.player();
 		if (cutscene == null || !enabled(player)) {
 			return;
 		}
 		CutscenePayload payload = new CutscenePayload(castId, cutscene.id(),
-				title(context), direction, chargeTicks);
+				title(context), direction, chargeTicks, anchor);
 		if (ServerPlayNetworking.canSend(player, payload.type())) {
 			ServerPlayNetworking.send(player, payload);
 			UltimateTitles.cutsceneShown(player); // 이름은 컷신이 띄우므로 공통 이름 표시는 생략

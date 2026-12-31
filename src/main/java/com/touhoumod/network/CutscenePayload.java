@@ -16,9 +16,10 @@ import net.minecraft.world.phys.Vec3;
  * @param titleKey    화면에 띄울 궁극기 이름의 번역 키
  * @param direction   스킬 방향 (로컬 좌표의 "앞"은 이 방향의 수평 성분)
  * @param chargeTicks 시전 시간 (틱). 이 시간이 지나면(발사 순간) 1인칭으로 돌아온다
+ * @param anchor      로컬 좌표의 원점 (null이면 시전자의 발)
  */
-public record CutscenePayload(int castId, Identifier cutscene, String titleKey, Vec3 direction, int chargeTicks)
-		implements CustomPacketPayload {
+public record CutscenePayload(int castId, Identifier cutscene, String titleKey, Vec3 direction, int chargeTicks,
+		Vec3 anchor) implements CustomPacketPayload {
 	public static final Type<CutscenePayload> TYPE = new Type<>(TouhouMod.id("cutscene"));
 	public static final StreamCodec<RegistryFriendlyByteBuf, CutscenePayload> CODEC =
 			StreamCodec.ofMember(CutscenePayload::write, CutscenePayload::read);
@@ -29,11 +30,16 @@ public record CutscenePayload(int castId, Identifier cutscene, String titleKey, 
 		buf.writeUtf(titleKey);
 		Vec3.STREAM_CODEC.encode(buf, direction);
 		buf.writeVarInt(chargeTicks);
+		buf.writeBoolean(anchor != null);
+		if (anchor != null) {
+			Vec3.STREAM_CODEC.encode(buf, anchor);
+		}
 	}
 
 	private static CutscenePayload read(RegistryFriendlyByteBuf buf) {
 		return new CutscenePayload(buf.readVarInt(), Identifier.STREAM_CODEC.decode(buf), buf.readUtf(),
-				Vec3.STREAM_CODEC.decode(buf), buf.readVarInt());
+				Vec3.STREAM_CODEC.decode(buf), buf.readVarInt(),
+				buf.readBoolean() ? Vec3.STREAM_CODEC.decode(buf) : null);
 	}
 
 	@Override

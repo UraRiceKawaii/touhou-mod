@@ -27,6 +27,11 @@ public abstract class ClientEffect {
 		return cuts;
 	}
 
+	/** 가린 방패가 움직였으면 가려진 자리도 따라 옮긴다. 방패가 사라지면 마지막 자리에 남는다. */
+	protected void followShields(float partialTick) {
+		cuts.replaceAll(cut -> ShieldWallEffect.follow(cut, partialTick));
+	}
+
 	void addCuts(List<ShieldCut> added) {
 		cuts.addAll(added);
 	}

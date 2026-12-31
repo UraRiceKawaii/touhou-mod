@@ -1,9 +1,11 @@
 package com.touhoumod.skill.hoshino;
 
+import com.touhoumod.effect.ItemLocks;
 import com.touhoumod.effect.ModEffects;
 import com.touhoumod.effect.MotionGuard;
 import com.touhoumod.effect.StatusDisplay;
 import com.touhoumod.network.FxCancelPayload;
+import com.touhoumod.match.MatchEvents;
 import com.touhoumod.network.ModNetworking;
 import com.touhoumod.network.ShieldWallPayload;
 import com.touhoumod.respawn.DeathCleanup;
@@ -22,6 +24,7 @@ import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.HashMap;
@@ -34,10 +37,11 @@ import java.util.UUID;
  *
  * <ul>
  *   <li>땅 위에서, CC에 걸려 있지 않을 때만 쓸 수 있다 (속박 중에는 다른 궁극기처럼 쓸 수 있음). 못 쓰면 게이지는 그대로.</li>
- *   <li>방패는 세운 순간의 위치와 방향 그대로 있다 (시야를 돌려도 돌아가지 않음).</li>
- *   <li>세운 동안 이동, 점프, 좌클릭, 태세 변화, 점령 시도 불가 ({@link ModEffects#SHIELD_WALL}). 샷건은 쏠 수 있다.</li>
+ *   <li>몸, 시야, 방패의 방향은 세운 순간의 수평 방향으로 고정된다. 천천히 걸을 수 있고, 방패는 항상 앞에 붙어 함께 움직인다.</li>
+ *   <li>세운 동안 달리기, 점프, 샷건, 좌클릭, 태세 변화, 아이템 바꾸기, 점령 시도 불가 ({@link ModEffects#SHIELD_WALL}).</li>
+ *   <li>본인 화면은 뒤에서 내려다보는 3인칭이 된다 (클라이언트 {@code ShieldWallCamera}).</li>
  *   <li>세운 동안 슈퍼아머 ({@link ModEffects#SUPER_ARMOR}): 데미지는 받지만 CC와 강제 이동에 면역.</li>
- *   <li>시간이 지나거나, 한 번 더 쓰거나, 죽거나, 캐릭터를 바꾸면 사라진다.</li>
+ *   <li>시간이 지나거나, 한 번 더 쓰거나, 죽거나, 캐릭터를 바꾸거나, 게임이 끝나면 사라진다.</li>
  * </ul>
  */
 public final class ShieldWallSkill implements Skill {
@@ -54,11 +58,19 @@ public final class ShieldWallSkill implements Skill {
 	public record Effects(SoundLayers raise, SoundLayers lower) {
 	}
 
-	/** 순간이동 등으로 이만큼(블록) 넘게 자리를 벗어나면 방패를 거둔다. */
-	private static final double MAX_DRIFT = 2.0;
+	/** 순간이동 등으로 한 틱에 이만큼(블록, 수평) 넘게 움직이면 방패를 거둔다. */
+	private static final double MAX_STEP = 2.0;
+	/** 고정한 방향에서 이만큼(도) 넘게 벗어나면 되돌린다. */
+	private static final float ROTATION_TOLERANCE = 0.5f;
+	/** 방패를 세운 동안 아이템 잠금 이유. */
+	private static final String ITEM_LOCK = "shield_wall";
 
-	private record Wall(ShieldWallSkill skill, ServerPlayer owner, ServerLevel level, int life, Vec3 stand, int castId,
-			int endTick, ProjectileShields.Shield shield) {
+	private record Wall(ShieldWallSkill skill, ServerPlayer owner, ServerLevel level, int life, float yaw, float pitch,
+			int castId, int endTick, ProjectileShields.Shield shield) {
+		/** 지금 서 있는 자리에서 방패가 있을 곳. */
+		Vec3 bottom() {
+			return owner.position().add(shield.plane().forward().scale(skill.stats.distance()));
+		}
 	}
 
 	private static final Map<UUID, Wall> ACTIVE = new HashMap<>();
@@ -85,6 +97,11 @@ public final class ShieldWallSkill implements Skill {
 				if (wall.level == player.level() && ServerPlayNetworking.canSend(player, ShieldWallPayload.TYPE)) {
 					ServerPlayNetworking.send(player, payload(wall, wall.endTick - now));
 				}
+			}
+		});
+		MatchEvents.ENDED.register((server, winner, forced) -> {
+			for (Wall wall : List.copyOf(ACTIVE.values())) {
+				cancel(wall.owner);
 			}
 		});
 		ServerLifecycleEvents.SERVER_STOPPING.register(server -> {
@@ -124,10 +141,12 @@ public final class ShieldWallSkill implements Skill {
 		ShieldPlane plane = new ShieldPlane(player.position().add(forward.scale(stats.distance())), forward,
 				stats.width(), stats.height());
 		int ticks = Ticks.fromSecondsAtLeastOne(stats.seconds());
-		Wall wall = new Wall(this, player, player.level(), MotionGuard.life(player), player.position(),
-				ModNetworking.nextCastId(), player.level().getServer().getTickCount() + ticks,
-				ProjectileShields.add(player, plane));
+		int castId = ModNetworking.nextCastId();
+		Wall wall = new Wall(this, player, player.level(), MotionGuard.life(player), player.getYRot(), player.getXRot(),
+				castId, player.level().getServer().getTickCount() + ticks, ProjectileShields.add(castId, player, plane));
 		ACTIVE.put(player.getUUID(), wall);
+		player.setSprinting(false);
+		ItemLocks.set(player, ITEM_LOCK, true);
 		ModEffects.apply(player, ModEffects.SUPER_ARMOR, stats.seconds()); // 버프창에 남은 시간이 보인다
 		ModEffects.applyUntilRemoved(player, ModEffects.SHIELD_WALL);
 		ModNetworking.sendAround(wall.level, plane.bottom(), payload(wall, ticks));
@@ -135,7 +154,8 @@ public final class ShieldWallSkill implements Skill {
 	}
 
 	private static ShieldWallPayload payload(Wall wall, int ticks) {
-		return new ShieldWallPayload(wall.castId, wall.owner.getId(), wall.shield.plane(), Math.max(1, ticks));
+		return new ShieldWallPayload(wall.castId, wall.owner.getId(), wall.shield.plane(),
+				wall.skill.stats.distance(), Math.max(1, ticks));
 	}
 
 	/** 방패를 거두고 행동 제한과 슈퍼아머를 푼다. 세운 방패가 없으면 아무 일도 없다. */
@@ -147,6 +167,7 @@ public final class ShieldWallSkill implements Skill {
 		ProjectileShields.remove(wall.shield);
 		player.removeEffect(ModEffects.SHIELD_WALL);
 		player.removeEffect(ModEffects.SUPER_ARMOR);
+		ItemLocks.set(player, ITEM_LOCK, false);
 		UltimateFx.run(() -> {
 			ModNetworking.sendAround(wall.level, wall.shield.plane().bottom(), new FxCancelPayload(wall.castId));
 			wall.skill.fx.lower().play(wall.level, wall.shield.plane().bottom());
@@ -158,9 +179,16 @@ public final class ShieldWallSkill implements Skill {
 			ServerPlayer owner = wall.owner;
 			if (owner.isRemoved() || !MotionGuard.stillSameLife(owner, wall.life) || owner.level() != wall.level
 					|| !owner.hasEffect(ModEffects.SHIELD_WALL) || server.getTickCount() >= wall.endTick
-					|| owner.position().distanceToSqr(wall.stand) > MAX_DRIFT * MAX_DRIFT) {
+					|| wall.bottom().subtract(wall.shield.plane().bottom()).horizontalDistanceSqr() > MAX_STEP * MAX_STEP) {
 				cancel(owner);
+				continue;
 			}
+			// 방향은 클라이언트가 고정한다. 효과가 도착하기 전에 돌린 만큼만 여기서 되돌린다
+			if (Math.abs(Mth.wrapDegrees(owner.getYRot() - wall.yaw)) > ROTATION_TOLERANCE
+					|| Math.abs(owner.getXRot() - wall.pitch) > ROTATION_TOLERANCE) {
+				owner.forceSetRotation(wall.yaw, false, wall.pitch, false);
+			}
+			wall.shield.moveTo(wall.bottom());
 		}
 	}
 }

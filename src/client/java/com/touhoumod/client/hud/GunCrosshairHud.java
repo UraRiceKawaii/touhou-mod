@@ -1,6 +1,7 @@
 package com.touhoumod.client.hud;
 
 import com.touhoumod.TouhouMod;
+import com.touhoumod.client.SidearmInput;
 import com.touhoumod.client.cutscene.CameraControl;
 import com.touhoumod.client.fx.GunEffects;
 import com.touhoumod.client.fx.StatusMarkersClient;
@@ -54,7 +55,8 @@ public final class GunCrosshairHud {
 	/** 접혀 있을 때 날개 조각 각도 (도, 아래로 모임). */
 	private static final double FOLDED_ANGLE = -70.0;
 
-	private record Entry(String characterId, GunSkill gun, GunCrosshair style, Holder<MobEffect> ultimate) {
+	private record Entry(String characterId, GunSkill gun, GunCrosshair style, Holder<MobEffect> ultimate,
+			GunSkill sidearm) {
 	}
 
 	private static final List<Entry> ENTRIES = new ArrayList<>();
@@ -66,6 +68,9 @@ public final class GunCrosshairHud {
 	private static double kick;
 	private static double shownKick;
 	private static double lastShotAt = -100.0;
+	private static int seenOffhandShots;
+	/** 왼손 권총 조준점이 벌어진 정도 (0~1). */
+	private static double offhandKick;
 	private static double hitAt = -100.0;
 	private static boolean hitKill;
 	/** 궁극기 조준점으로 바뀐 정도 (0 = 평소, 1 = 궁극기). */
@@ -83,6 +88,12 @@ public final class GunCrosshairHud {
 	 * @param ultimate    걸려 있는 동안 궁극기 조준점으로 바꾸는 효과 (없으면 null)
 	 */
 	public static void register(String characterId, GunSkill gun, GunCrosshair style, Holder<MobEffect> ultimate) {
+		register(characterId, gun, style, ultimate, null);
+	}
+
+	/** @param sidearm 왼손 권총 (탄퍼짐을 읽음, 없으면 null) */
+	public static void register(String characterId, GunSkill gun, GunCrosshair style, Holder<MobEffect> ultimate,
+			GunSkill sidearm) {
 		if (ENTRIES.isEmpty()) {
 			HudRender.replaceCrosshairWhen(GunCrosshairHud::custom, GunCrosshairHud::draw);
 			ClientPlayNetworking.registerGlobalReceiver(GunHitPayload.TYPE, (payload, context) -> {
@@ -91,13 +102,15 @@ public final class GunCrosshairHud {
 			});
 			ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> client.execute(GunCrosshairHud::reset));
 		}
-		ENTRIES.add(new Entry(characterId, gun, style, ultimate));
+		ENTRIES.add(new Entry(characterId, gun, style, ultimate, sidearm));
 	}
 
 	private static void reset() {
 		active = null;
 		kick = 0.0;
 		shownKick = 0.0;
+		offhandKick = 0.0;
+		seenOffhandShots = GunEffects.myOffhandShotCount();
 		ult = 0.0;
 		hitAt = -100.0;
 		lastShotAt = -100.0;
@@ -176,7 +189,14 @@ public final class GunCrosshairHud {
 		GunStatePayload state = GunEffects.state();
 		double normalAlpha = 1.0 - smooth(ult);
 		double bottom = 0.0;
-		if (normalAlpha > 0.01) {
+		if (style.ring() != null) {
+			double inner = 0.0;
+			if (style.sidearm() != null && entry.sidearm() != null && SidearmInput.active(player)) {
+				GunSpec pistol = entry.sidearm().spec();
+				inner = drawSidearm(canvas, style, cx, cy, pxPerTan * pistol.spreadWidth() / 2.0 / pistol.range(), dt);
+			}
+			bottom = drawRing(canvas, style, state, cx, cy, spreadX, inner);
+		} else if (normalAlpha > 0.01) {
 			bottom = drawNormal(canvas, style, state, cx, cy, spreadX, spreadY, normalAlpha);
 		}
 		if (ult > 0.0 && u != null) {
@@ -222,6 +242,75 @@ public final class GunCrosshairHud {
 			}
 		}
 		return reloading ? r.radius() + r.width() / 2.0 + o : gapY + len + o;
+	}
+
+	/** 산탄총 조준점 (장전 중이면 고리가 차오름). inner = 안쪽에 비워 둘 반지름. @return 가운데에서 아래로 차지하는 거리 */
+	private static double drawRing(HudCanvas canvas, GunCrosshair style, GunStatePayload state, double cx, double cy,
+			double spreadX, double inner) {
+		GunCrosshair.Ring r = style.ring();
+		double o = style.normal().outline() * 2.0;
+		int outline = style.normal().outlineColor();
+		double radius = Math.max(r.radius(), inner) + shownKick * r.kick();
+		if (state.visible() && state.reloading()) {
+			double progress = Math.max(0.0, Math.min(1.0, state.reloadProgress()));
+			ring(canvas, cx, cy, radius, r.width() + o, 0.0, 1.0, outline, 0.5);
+			ring(canvas, cx, cy, radius, r.width(), progress, 1.0, r.color(), style.reload().trackAlpha());
+			ring(canvas, cx, cy, radius, r.glowWidth(), 0.0, progress, r.glowColor(), 0.35);
+			ring(canvas, cx, cy, radius, r.width(), 0.0, progress, r.color(), 1.0);
+		} else {
+			double half = r.arc() / 8.0;
+			arcs(canvas, cx, cy, radius, r.glowWidth(), half, r.glowColor(), 0.35);
+			arcs(canvas, cx, cy, radius, r.width() + o, half, outline, 0.55);
+			arcs(canvas, cx, cy, radius, r.width(), half, r.color(), 1.0);
+		}
+		// 산탄이 벌어지는 양 끝
+		double reach = Math.max(spreadX, radius + r.glowWidth() * 2.0);
+		double bracket = r.bracketDegrees() / 720.0;
+		for (double at = 0.25; at < 1.0; at += 0.5) {
+			ring(canvas, cx, cy, reach, r.width() + o, at - bracket, at + bracket, outline, r.bracketAlpha() * 0.5);
+			ring(canvas, cx, cy, reach, r.width(), at - bracket, at + bracket, r.color(), r.bracketAlpha());
+		}
+		double dot = r.dotSize();
+		canvas.rect(cx, cy, dot + o, dot + o, Math.PI / 4.0, argb(outline, 0.85));
+		canvas.rect(cx, cy, dot, dot, Math.PI / 4.0, argb(r.color(), 1.0));
+		return radius + r.width() / 2.0 + o;
+	}
+
+	/** 위, 오른쪽, 아래, 왼쪽의 고리 조각 4개. half = 조각 반 길이 (한 바퀴 비율). */
+	private static void arcs(HudCanvas canvas, double cx, double cy, double radius, double width, double half, int rgb,
+			double alpha) {
+		ring(canvas, cx, cy, radius, width, 0.0, half, rgb, alpha);
+		ring(canvas, cx, cy, radius, width, 1.0 - half, 1.0, rgb, alpha);
+		for (double at = 0.25; at < 1.0; at += 0.25) {
+			ring(canvas, cx, cy, radius, width, at - half, at + half, rgb, alpha);
+		}
+	}
+
+	/** 왼손 권총 조준점 (네모 모서리 4개). @return 이 조준점을 감싸는 반지름 */
+	private static double drawSidearm(HudCanvas canvas, GunCrosshair style, double cx, double cy, double spread,
+			double dt) {
+		GunCrosshair.Sidearm s = style.sidearm();
+		int shots = GunEffects.myOffhandShotCount();
+		offhandKick = shots != seenOffhandShots ? 1.0 : Math.max(0.0, offhandKick - dt * 4.0);
+		seenOffhandShots = shots;
+		double rest = Math.max(s.minHalf(), spread);
+		double half = rest + smooth(offhandKick) * s.kick();
+		double o = style.normal().outline() * 2.0;
+		GunStatePayload state = GunEffects.offhandState();
+		int color = state.visible() && state.ammo() <= 0 ? s.emptyColor() : s.color();
+		for (int pass = 0; pass < 2; pass++) {
+			boolean edge = pass == 0;
+			double grow = edge ? o : 0.0;
+			int argb = edge ? argb(style.normal().outlineColor(), 0.7) : argb(color, 1.0);
+			for (int x = -1; x <= 1; x += 2) {
+				for (int y = -1; y <= 1; y += 2) {
+					double in = (s.length() - s.width()) / 2.0;
+					canvas.rect(cx + x * (half - in), cy + y * half, s.length() + grow, s.width() + grow, 0.0, argb);
+					canvas.rect(cx + x * half, cy + y * (half - in), s.width() + grow, s.length() + grow, 0.0, argb);
+				}
+			}
+		}
+		return rest * Math.sqrt(2.0) + 3.0;
 	}
 
 	/** 적중 X자. @return 가운데에서 아래로 차지하는 거리 (안 보이면 0) */

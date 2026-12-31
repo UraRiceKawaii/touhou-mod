@@ -1,5 +1,6 @@
 package com.touhoumod.effect;
 
+import com.touhoumod.character.roster.Hoshino;
 import com.touhoumod.TouhouMod;
 import com.touhoumod.skill.fx.SoundFx;
 import com.touhoumod.util.Ticks;
@@ -275,11 +276,12 @@ public final class ModEffects {
 					.addAttributeModifier(Attributes.KNOCKBACK_RESISTANCE, TouhouMod.id("effect.super_armor.knockback"),
 							1.0, AttributeModifier.Operation.ADD_VALUE));
 
-	/** 방패를 세우는 중 (내부용, 호시노 "방어태세 강화"): 이동, 점프, 평타 불가. 시야 전환과 스킬은 된다. 처리는 {@code ShieldWallSkill}. */
+	/** 방패를 세우는 중 (내부용, 호시노 "방어태세 강화"): 느리게 걷기만 되고 달리기, 점프, 시야 전환, 평타, 다른 스킬 불가. 처리는 {@code ShieldWallSkill}. */
 	public static final Holder<MobEffect> SHIELD_WALL = register("shield_wall", rule -> StatusDisplay.Rule.internal(),
 			new ModMobEffect(MobEffectCategory.NEUTRAL, 0xFFFFFF)
 					.addAttributeModifier(Attributes.MOVEMENT_SPEED, SHIELD_WALL_SPEED_ID,
-							-1.0, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL)
+							Hoshino.SHIELD_WALL_SPEED / Hoshino.DEFENSE_MODE_SPEED - 1.0,
+							AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL)
 					.addAttributeModifier(Attributes.JUMP_STRENGTH, TouhouMod.id("effect.shield_wall.jump"),
 							-1.0, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
 
@@ -322,12 +324,12 @@ public final class ModEffects {
 	public static boolean blocksMovement(LivingEntity entity) {
 		return entity.hasEffect(ROOTED) || entity.hasEffect(ACTION_LOCK) || entity.hasEffect(STUNNED)
 				|| entity.hasEffect(REVIVING) || entity.hasEffect(BOUND) || entity.hasEffect(DAZED)
-				|| entity.hasEffect(SHIELD_WALL) || entity.hasEffect(BREAKTHROUGH);
+				|| entity.hasEffect(BREAKTHROUGH);
 	}
 
-	/** 점프, 달리기만 막는 효과가 걸려 있는지 (유지 중 걷기). 걷기는 된다. 클라이언트가 쓴다. */
+	/** 점프, 달리기만 막는 효과가 걸려 있는지 (유지 중 걷기, 방패를 세우는 중). 걷기는 된다. 클라이언트가 쓴다. */
 	public static boolean blocksJumpAndSprint(LivingEntity entity) {
-		return entity.hasEffect(HELD_WALK);
+		return entity.hasEffect(HELD_WALK) || entity.hasEffect(SHIELD_WALL);
 	}
 
 	/** 평타, 스킬, 궁극기를 막는 효과가 걸려 있는지 (충전 / 유지 중, 행동 불가, 부활 대기, 기절). 스킬 봉인은 스킬만 막는다. */
@@ -341,9 +343,9 @@ public final class ModEffects {
 		return blocksActions(entity) || entity.hasEffect(CAMERA_MODE) || entity.hasEffect(SHIELD_WALL);
 	}
 
-	/** 시야 회전을 막는 효과가 걸려 있는지 (고정됨, 기절). 클라이언트가 쓴다. */
+	/** 시야 회전을 막는 효과가 걸려 있는지 (고정됨, 기절, 방패를 세우는 중). 클라이언트가 쓴다. */
 	public static boolean blocksTurning(LivingEntity entity) {
-		return entity.hasEffect(ROOTED) || entity.hasEffect(DAZED);
+		return entity.hasEffect(ROOTED) || entity.hasEffect(DAZED) || entity.hasEffect(SHIELD_WALL);
 	}
 
 	/**

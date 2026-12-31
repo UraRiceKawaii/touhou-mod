@@ -4,6 +4,7 @@ import com.touhoumod.TouhouMod;
 import com.touhoumod.character.CharacterDefinition;
 import com.touhoumod.skill.SkillStats;
 import com.touhoumod.skill.SkillTiming;
+import com.touhoumod.skill.fx.Cutscene;
 import com.touhoumod.skill.fx.SoundFx;
 import com.touhoumod.skill.fx.SoundLayers;
 import com.touhoumod.skill.gun.GunCrosshair;
@@ -17,6 +18,8 @@ import com.touhoumod.skill.hoshino.ShieldWallSkill;
 import com.touhoumod.skill.hoshino.StanceChangeSkill;
 import com.touhoumod.skill.hoshino.StanceUltimateSkill;
 import net.minecraft.sounds.SoundEvents;
+
+import java.util.List;
 
 /**
  * 타카나시 호시노. 방패를 든 방어모드와 권총을 든 공격모드를 오가며({@link HoshinoModes}) 샷건으로 싸운다.
@@ -34,6 +37,8 @@ public final class Hoshino {
 	/** 이동속도 배율. */
 	public static final double DEFENSE_MODE_SPEED = 0.8;
 	public static final double ATTACK_MODE_SPEED = 1.2;
+	/** 방어태세 강화 중 이동속도 배율 (방어모드 배율 대신). */
+	public static final double SHIELD_WALL_SPEED = 0.4;
 	/** 방어모드에서 정면 180도의 공격자에게 받는 데미지 감소 (0.4 = 40%). */
 	public static final double DEFENSE_MODE_REDUCTION = 0.4;
 	/** 방패 타격(방어모드에서 스킬 1을 들고 평타)의 기절 시간 (초)과 소리. */
@@ -54,8 +59,16 @@ public final class Hoshino {
 			0xFFE9C0, 0.04, 2.0, 0xFFC080, 0.35,
 			SoundFx.of(SoundEvents.FIREWORK_ROCKET_BLAST, 0.5f, 1.5f), 1, SoundFx.NONE, SoundFx.NONE);
 
-	/** 조준점: 엑시아의 평소 조준점과 같은 모습. 간격은 산탄이 사거리 끝에서 벌어지는 폭으로 계산된다. */
-	public static final GunCrosshair CROSSHAIR = Exia.CROSSHAIR;
+	/**
+	 * 조준점. 분홍 고리와 점이 샷건, 양옆 괄호가 산탄이 벌어지는 각도, 공격모드에만 나오는 하늘색 네모 모서리가
+	 * 보조권총 (크기 = 권총의 실제 탄퍼짐). 크기는 GUI 픽셀.
+	 */
+	public static final GunCrosshair CROSSHAIR = Exia.CROSSHAIR
+			// Ring(색, 둘레 빛 색, 반지름, 굵기, 둘레 빛 굵기, 고리 조각 길이 비율, 점 크기, 쏠 때 커지는 거리,
+			//      양옆 괄호 각도 길이(도), 괄호 불투명도)
+			.ring(new GunCrosshair.Ring(0xFFC4DC, 0xFF6FA8, 9.0, 1.2, 3.5, 0.62, 1.6, 3.0, 12.0, 0.6f))
+			// Sidearm(색, 탄이 없을 때 색, 모서리 선 길이, 굵기, 반폭 최솟값, 쏠 때 벌어지는 거리)
+			.sidearm(new GunCrosshair.Sidearm(0x7FE0FF, 0xFF5050, 2.6, 1.0, 4.0, 2.5));
 
 	static final SoundLayers STANCE_SOUND = SoundLayers.of(SoundFx.of(SoundEvents.ARMOR_EQUIP_IRON, 1.0f, 1.1f));
 
@@ -84,13 +97,13 @@ public final class Hoshino {
 	public static final GunSkill EYE_OF_HORUS = new GunSkill(
 			new GunSpec(0.8, SHOTGUN_RANGE, 60.0, 2.0 * SHOTGUN_RANGE * Math.tan(Math.toRadians(22.5)), 0.0, 0.5, 4, 1.5,
 					5.0), SHOTGUN_FX)
-			.hold(new GunHold(29.5f, 3.0f, false))
+			.hold(new GunHold(30.0f, 1.5f, false))
 			.pellets(PELLET_ANGLES);
 
 	/** 보조권총: 공격모드에서 왼손에 든다. 장전하지 않고, 공격모드로 바꿀 때 가득 찬다. */
 	public static final GunSkill SIDEARM = new GunSkill(
 			new GunSpec(0.6, 30.0, 50.0, 2.0, 2.0, 0.2, 17, 0.0, 0.0), SIDEARM_FX)
-			.hold(new GunHold(29.0f, 2.5f, false))
+			.hold(new GunHold(30.5f, 18.5f, false))
 			.offhand(HoshinoModes::isAttacking);
 	public static final SkillStats SIDEARM_STATS = new SkillStats(0.0, 0.2, 0.0);
 
@@ -98,14 +111,31 @@ public final class Hoshino {
 
 	/** 방어태세 강화: Stats(최대 시간(초), 앞 거리, 가로, 세로) */
 	public static final ShieldWallSkill SHIELD_WALL = new ShieldWallSkill(
-			new ShieldWallSkill.Stats(10.0, 1.0, 6.0, 3.0), SHIELD_FX);
+			new ShieldWallSkill.Stats(10.0, 1.0, 10.0, 4.0), SHIELD_FX);
+
+	/**
+	 * 집중 돌파 컷신 (준비 1초 + 도약 0.5초). 좌표 원점은 도착 지점: 도착 지점만 비추다가 호시노가 하늘에서 떨어져 내려온다.
+	 * 카메라가 벽에 막히는 자리면 도착 지점을 중심으로 90도씩 돌려 트인 쪽에서 찍는다.
+	 */
+	static final Cutscene BREAKTHROUGH_CUTSCENE = new Cutscene(TouhouMod.id("hoshino_breakthrough"),
+			List.of(
+					// 도착 지점을 위에서 내려다봄
+					Cutscene.Shot.at(0.0, 2.5, 5.5, 6.5, 0.0, 0.2, 0.0, 60.0),
+					// 바닥 가까이 내려가 하늘을 올려다봄 (도착 지점은 화면 아래에 계속 보임)
+					Cutscene.Shot.at(0.7, 3.0, 1.4, 6.5, 0.0, 4.5, 0.0, 80.0),
+					Cutscene.Shot.at(1.2, 3.0, 1.2, 6.2, 0.0, 4.0, 0.0, 80.0),
+					// 떨어지는 호시노를 따라 내려온다
+					Cutscene.Shot.at(1.5, 2.8, 1.3, 5.5, 0.0, 1.2, 0.0, 70.0)),
+			List.of(new Cutscene.Shake(1.5, 0.6, 4.0)),  // 착륙 순간 강한 흔들림
+			new Cutscene.Dive(0.75, 14.0, 3.0));         // 떨어지기 시작하는 시간(초), 높이, 뒤쪽 거리
 
 	/**
 	 * 집중 돌파: Stats(조준 시간(초), 사거리, 반지름, 판정 높이, 준비(초), 도약(초), 뛰어오르는 높이).
-	 * 준비 1초 동안 재생할 컷신은 {@code .cutscene(...)}으로 붙인다 (마리사 마스터 스파크와 같은 방식).
+	 * 준비부터 착륙까지 {@link #BREAKTHROUGH_CUTSCENE}이 재생된다.
 	 */
 	public static final BreakthroughSkill BREAKTHROUGH = new BreakthroughSkill(
-			new BreakthroughSkill.Stats(5.0, 30.0, 3.0, 3.0, 1.0, 0.5, 4.0), BREAKTHROUGH_FX);
+			new BreakthroughSkill.Stats(5.0, 30.0, 4.0, 3.0, 1.0, 0.5, 4.0), BREAKTHROUGH_FX)
+			.cutscene(BREAKTHROUGH_CUTSCENE);
 
 	// ===================== 캐릭터 정의 =====================
 

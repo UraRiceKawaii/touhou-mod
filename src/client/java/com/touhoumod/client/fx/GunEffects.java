@@ -38,6 +38,8 @@ public final class GunEffects {
 	private static final Map<Integer, Boolean> NEXT_SECOND = new HashMap<>();
 	/** 내가 지금까지 쏜 총알 수 (조준점이 쏠 때마다 벌어지는 연출). */
 	private static int myShots;
+	/** 내가 지금까지 왼손 권총으로 쏜 총알 수. */
+	private static int myOffhandShots;
 
 	private GunEffects() {
 	}
@@ -82,6 +84,11 @@ public final class GunEffects {
 		return myShots;
 	}
 
+	/** 내가 지금까지 왼손 권총으로 쏜 총알 수. */
+	public static int myOffhandShotCount() {
+		return myOffhandShots;
+	}
+
 	/** 지금 내가 장전 중인지 (1인칭 장전 모션). */
 	public static boolean reloading() {
 		return state.visible() && state.reloading();
@@ -102,7 +109,9 @@ public final class GunEffects {
 		}
 		Entity shooter = level.getEntity(payload.shooterId());
 		boolean mine = mc.player != null && mc.player.getId() == payload.shooterId();
-		if (mine && !payload.offhand()) {
+		if (mine && payload.offhand()) {
+			myOffhandShots += payload.shots().size();
+		} else if (mine) {
 			myShots += payload.shots().size();
 		}
 		for (GunShotPayload.Shot shot : payload.shots()) {

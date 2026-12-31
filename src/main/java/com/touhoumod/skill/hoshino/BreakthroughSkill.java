@@ -50,7 +50,7 @@ import java.util.UUID;
  *   <li>조준 (첫 우클릭): 본인 화면에만 도착 지점이 보인다 ({@link LedgeAim}). 이동과 점프는 자유. 시간이 지나거나, 다른 칸으로
  *       바꾸거나, CC에 걸리거나(속박 제외), 죽으면 취소되고 게이지는 그대로.</li>
  *   <li>준비 (두 번째 우클릭): 게이지를 쓰고 위치와 시야가 고정된다. 이때부터 도착 지점이 모두에게 보인다.
- *       컷신을 붙이면 이 시간 동안 재생된다 ({@link #cutscene}).</li>
+ *       컷신을 붙이면 이때부터 착륙까지 재생된다 ({@link #cutscene}).</li>
  *   <li>도약: 포물선으로 날아간다. 서버가 매 틱 위치를 정하므로 블록에 걸리지 않는다.</li>
  *   <li>착륙: 범위 안의 적에게 한 번 데미지, 태세 변화를 쓴 것처럼 방어모드가 된다 (내부 쿨타임 포함).</li>
  * </ol>
@@ -86,7 +86,7 @@ public final class BreakthroughSkill implements Skill {
 
 	private final Stats stats;
 	private final Effects fx;
-	/** 준비 시간 동안 시전자 화면에서 재생할 연출 (없으면 null). */
+	/** 준비부터 착륙까지 시전자 화면에서 재생할 연출 (없으면 null). */
 	private Cutscene cutscene;
 
 	public BreakthroughSkill(Stats stats, Effects fx) {
@@ -94,7 +94,7 @@ public final class BreakthroughSkill implements Skill {
 		this.fx = fx;
 	}
 
-	/** 준비 시간 동안 시전자 화면에서만 보이는 카메라 연출을 붙인다. */
+	/** 준비부터 착륙까지 시전자 화면에서만 보이는 카메라 연출을 붙인다. 로컬 좌표의 원점은 도착 지점이다. */
 	public BreakthroughSkill cutscene(Cutscene cutscene) {
 		FxVisual.register(cutscene);
 		this.cutscene = cutscene;
@@ -256,8 +256,8 @@ public final class BreakthroughSkill implements Skill {
 				fx.windup().play(level, player.position());
 			});
 			Vec3 toward = landing.subtract(player.position());
-			Cutscenes.play(context, cutscene, castId, windupTicks,
-					toward.lengthSqr() < 1.0E-6 ? player.getLookAngle() : toward.normalize());
+			Cutscenes.play(context, cutscene, castId, windupTicks + leapTicks,
+					toward.lengthSqr() < 1.0E-6 ? player.getLookAngle() : toward.normalize(), landing);
 		}
 
 		void skipToLeap() {

@@ -28,6 +28,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
@@ -235,6 +236,11 @@ public final class HoshinoModes {
 	/** 좌클릭이 평타 대신 보조권총인지 (공격모드에서 스킬 1을 듦). 클라이언트에서는 본인에게만 쓸 수 있다. */
 	public static boolean usesSidearm(Player player) {
 		return holdsEye(player) && player.hasEffect(ModEffects.ATTACK_MODE);
+	}
+
+	/** 평타를 휘두르는 손: 방어모드에서 스킬 1을 들었으면 방패를 든 왼손. 클라이언트에서는 본인에게만 쓸 수 있다. */
+	public static InteractionHand swingHand(Player player, InteractionHand hand) {
+		return holdsEye(player) && !usesSidearm(player) ? InteractionHand.OFF_HAND : hand;
 	}
 
 	/** 평타 하나를 실행한다. 방어모드의 스킬 1이면 방패 타격: 데미지가 들어갔을 때 짧게 기절시킨다. */

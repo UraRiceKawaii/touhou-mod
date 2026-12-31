@@ -180,6 +180,9 @@ public class SkillItem extends Item {
 				|| ModEffects.blocksActions(player)) { // 침묵: 스킬, 궁극기 모두 불가
 			return false;
 		}
+		if (player.hasEffect(ModEffects.SHIELD_WALL) && !ultimate()) {
+			return false; // 방어태세 강화 중에는 해제(궁극기)만
+		}
 		if (player.hasEffect(ModEffects.CAMERA_MODE) && !ultimate()) {
 			return false; // 카메라 모드 중에는 궁극기(촬영)만
 		}

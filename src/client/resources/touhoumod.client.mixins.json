@@ -12,6 +12,8 @@
 		"MultiPlayerGameModeMixin",
 		"EntityInvisibilityMixin",
 		"EntityRenderHideMixin",
+		"CutsceneBodyMixin",
+		"LocalPlayerSprintMixin",
 		"InventoryLockMixin",
 		"FirstPersonReloadMixin",
 		"FirstPersonGunMuzzleMixin",

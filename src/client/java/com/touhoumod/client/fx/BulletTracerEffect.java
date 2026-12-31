@@ -34,6 +34,14 @@ final class BulletTracerEffect extends ClientEffect {
 	private final Vec3 muzzle;
 	private final Vec3 aimEnd;
 	private final double endDistance;
+	private final ClientLevel level;
+	private final Entity shooter;
+	private final Vec3 origin;
+	private final Vec3 direction;
+	private final double half;
+	/** 방패에 막힌 거리 (아직 안 막혔으면 음수)와, 지난 프레임까지 날아간 거리. */
+	private double shieldedAt = -1.0;
+	private double lastTraveled;
 	private final double speed;
 	private final double startAge;
 	private final int duration;
@@ -41,6 +49,8 @@ final class BulletTracerEffect extends ClientEffect {
 	private final double flashTicks;
 	/** 쏘는 사람 1인칭 화면에서 총구 화염(빛줄기, 고리, 불꽃 포함) 크기 배율. */
 	private static final double FIRST_PERSON_FLASH_SCALE = 0.4;
+	/** 한 프레임 사이에 방패가 앞으로 나올 수 있는 거리 (블록). */
+	private static final double SHIELD_SLACK = 0.3;
 	/** 쏠 때마다 다른 빛줄기·불티 모양을 위한 수. */
 	private final long seed;
 
@@ -60,6 +70,11 @@ final class BulletTracerEffect extends ClientEffect {
 		this.tracerColor = lost > 0f ? ARGB.linearLerp(lost, visual.tracerColor(), visual.lowHealth().color()) : visual.tracerColor();
 		this.tracerWidth = visual.tracerWidth() * (lost > 0f ? Mth.lerp(lost, 1.0, visual.lowHealth().widthScale()) : 1.0);
 		this.muzzle = muzzle;
+		this.level = level;
+		this.shooter = shooter;
+		this.origin = origin;
+		this.direction = direction;
+		this.half = size / 2.0;
 		this.speed = Math.max(0.01, speed);
 		this.startAge = startAge;
 		this.endDistance = stopDistance(level, shooter, origin, direction, range, size);
@@ -78,7 +93,7 @@ final class BulletTracerEffect extends ClientEffect {
 				ClipContext.Fluid.NONE, shooter));
 		double best = block.getType() == HitResult.Type.BLOCK ? origin.distanceTo(block.getLocation()) : range;
 		double half = size / 2.0;
-		best = ShieldWallEffect.stopDistance(level, shooter, origin, direction, best, half); // 상대가 세운 방패
+
 		Vec3 end = origin.add(direction.scale(best));
 		for (Entity e : level.getEntities(shooter, new AABB(origin, end).inflate(half),
 				e -> e instanceof LivingEntity && e.isAlive() && !e.isSpectator())) {
@@ -92,6 +107,18 @@ final class BulletTracerEffect extends ClientEffect {
 			}
 		}
 		return best;
+	}
+
+	/** 움직이는 방패에 닿았는지 이번 프레임에 날아간 구간만 본다. @return 궤적이 지금 멈춰야 하는 거리 */
+	private double limit(double traveled, float partialTick) {
+		if (shieldedAt < 0.0) {
+			double stop = ShieldWallEffect.stopDistance(level, shooter, origin, direction, endDistance, half, partialTick);
+			if (stop < endDistance && stop <= traveled && stop >= lastTraveled - SHIELD_SLACK) {
+				shieldedAt = stop;
+			}
+			lastTraveled = Math.min(traveled, endDistance);
+		}
+		return shieldedAt < 0.0 ? endDistance : shieldedAt;
 	}
 
 	@Override
@@ -108,8 +135,9 @@ final class BulletTracerEffect extends ClientEffect {
 		Vec3 camera = frame.camera();
 		double traveled = (age + startAge) * speed;
 		double total = Math.max(1.0E-3, endDistance);
-		double headT = Math.min(1.0, traveled / total);
-		double tailT = Math.max(0.0, Math.min(1.0, (traveled - visual.tracerLength()) / total));
+		double limit = limit(traveled, frame.partialTick()) / total;
+		double headT = Math.min(limit, traveled / total);
+		double tailT = Math.max(0.0, Math.min(limit, (traveled - visual.tracerLength()) / total));
 		Vec3 head = muzzle.lerp(aimEnd, headT).subtract(camera);
 		Vec3 tail = muzzle.lerp(aimEnd, tailT).subtract(camera);
 		Vec3 flashAt = muzzle.subtract(camera);

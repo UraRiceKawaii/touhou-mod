@@ -42,10 +42,14 @@ public final class ProjectileShields {
 	public static final class Shield {
 		private final ServerPlayer owner;
 		private final ServerLevel level;
-		private final ShieldPlane plane;
+		private final int id;
+		private ShieldPlane plane;
+		/** 마지막 {@link #moveTo}에서 움직인 거리. */
+		private Vec3 moved = Vec3.ZERO;
 		private int lastSound = Integer.MIN_VALUE / 2;
 
-		private Shield(ServerPlayer owner, ServerLevel level, ShieldPlane plane) {
+		private Shield(int id, ServerPlayer owner, ServerLevel level, ShieldPlane plane) {
+			this.id = id;
 			this.owner = owner;
 			this.level = level;
 			this.plane = plane;
@@ -53,6 +57,12 @@ public final class ProjectileShields {
 
 		public ShieldPlane plane() {
 			return plane;
+		}
+
+		/** 방패를 옮긴다. 움직이는 방패는 매 틱 한 번 불러야 한다 (멈춰 있어도): 옮긴 만큼 투사체 판정에 반영된다. */
+		public void moveTo(Vec3 bottom) {
+			moved = bottom.subtract(plane.bottom());
+			plane = plane.at(bottom);
 		}
 
 		private boolean blocks(Entity shooter) {
@@ -65,8 +75,9 @@ public final class ProjectileShields {
 	private ProjectileShields() {
 	}
 
-	public static Shield add(ServerPlayer owner, ShieldPlane plane) {
-		Shield shield = new Shield(owner, owner.level(), plane);
+	/** @param id 방패를 그리는 이펙트 번호 */
+	public static Shield add(int id, ServerPlayer owner, ShieldPlane plane) {
+		Shield shield = new Shield(id, owner, owner.level(), plane);
 		SHIELDS.add(shield);
 		return shield;
 	}
@@ -96,7 +107,8 @@ public final class ProjectileShields {
 			if (shield.level != level || !shield.blocks(shooter)) {
 				continue;
 			}
-			double t = shield.plane.cross(from, to, half);
+			// 방패가 앞으로 나온 만큼 투사체 바로 앞을 건너뛰지 않게, 방패에서 본 움직임으로 검사한다
+			double t = shield.plane.cross(from.add(shield.moved), to, half);
 			if (t >= 0.0 && t < best) {
 				best = t;
 				nearest = shield;
@@ -105,7 +117,7 @@ public final class ProjectileShields {
 		if (nearest == null) {
 			return null;
 		}
-		Vec3 at = from.lerp(to, best);
+		Vec3 at = from.add(nearest.moved).lerp(to, best);
 		spark(nearest, at);
 		return at;
 	}
@@ -139,7 +151,7 @@ public final class ProjectileShields {
 		List<ShieldCut> cuts = new ArrayList<>();
 		for (Shield shield : SHIELDS) {
 			if (stops(shield, level, shooter, direction, area)) {
-				cuts.add(new ShieldCut(shield.plane, 0.0));
+				cuts.add(new ShieldCut(shield.id, shield.plane, 0.0));
 				spark(shield, shield.plane.bottom().add(0.0, shield.plane.height() / 2.0, 0.0));
 			}
 		}
@@ -152,8 +164,8 @@ public final class ProjectileShields {
 		List<ShieldCut> added = new ArrayList<>();
 		for (Shield shield : SHIELDS) {
 			if (stops(shield, level, shooter, direction, area)
-					&& cuts.stream().noneMatch(cut -> cut.plane() == shield.plane)) {
-				added.add(new ShieldCut(shield.plane, traveled));
+					&& cuts.stream().noneMatch(cut -> cut.shieldId() == shield.id)) {
+				added.add(new ShieldCut(shield.id, shield.plane, traveled));
 				spark(shield, shield.plane.bottom().add(0.0, shield.plane.height() / 2.0, 0.0));
 			}
 		}

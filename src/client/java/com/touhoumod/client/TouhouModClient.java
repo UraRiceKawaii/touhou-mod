@@ -76,7 +76,7 @@ public class TouhouModClient implements ClientModInitializer {
 		// 엑시아 조준점 (엑시아를 고른 본인 화면만, 발포 중독증 중에는 화려한 조준점)
 		GunCrosshairHud.register(Exia.ID, Exia.SKY_SWEEP, Exia.CROSSHAIR, ModEffects.FIRING_FRENZY);
 		GunCrosshairHud.register(Junko.ID, Junko.TABLE_OUTLAW, Junko.CROSSHAIR, null);
-		GunCrosshairHud.register(Hoshino.ID, Hoshino.EYE_OF_HORUS, Hoshino.CROSSHAIR, null);
+		GunCrosshairHud.register(Hoshino.ID, Hoshino.EYE_OF_HORUS, Hoshino.CROSSHAIR, null, Hoshino.SIDEARM);
 		LevelClientState.register();
 		LevelHud.register();
 		PlayerListHud.register();

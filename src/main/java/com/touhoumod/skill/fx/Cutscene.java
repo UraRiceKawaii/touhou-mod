@@ -27,8 +27,9 @@ import java.util.List;
  * @param id     설정 이름 (서버와 클라이언트가 같은 설정을 찾는 데 쓴다)
  * @param shots  키프레임 목록 (시간 순서대로)
  * @param shakes 화면 흔들림 목록
+ * @param dive   시전자가 원점으로 떨어지는 모습 (없으면 null = 실제 위치 그대로 보임)
  */
-public record Cutscene(Identifier id, List<Shot> shots, List<Shake> shakes) implements FxVisual {
+public record Cutscene(Identifier id, List<Shot> shots, List<Shake> shakes, Dive dive) implements FxVisual {
 	/** 시야각 칸에 이 값을 쓰면 플레이어의 원래 시야각. */
 	public static final double PLAYER_FOV = 0.0;
 
@@ -38,6 +39,21 @@ public record Cutscene(Identifier id, List<Shot> shots, List<Shake> shakes) impl
 		}
 		shots = shots.stream().sorted(Comparator.comparingDouble(Shot::time)).toList();
 		shakes = List.copyOf(shakes);
+	}
+
+	public Cutscene(Identifier id, List<Shot> shots, List<Shake> shakes) {
+		this(id, shots, shakes, null);
+	}
+
+	/**
+	 * 연출 화면에서만 시전자가 하늘에서 원점으로 떨어지게 보인다 (실제 위치와 다른 플레이어 화면은 그대로).
+	 * 떨어지기 전에는 시전자가 보이지 않고, 연출이 끝나는 순간 원점에 닿는다.
+	 *
+	 * @param time   떨어지기 시작하는 시간 (초)
+	 * @param height 시작 높이 (블록)
+	 * @param back   시작할 때 원점에서 뒤로 떨어진 거리 (블록)
+	 */
+	public record Dive(double time, double height, double back) {
 	}
 
 	/** 로컬 좌표 (오른쪽, 위, 앞). */

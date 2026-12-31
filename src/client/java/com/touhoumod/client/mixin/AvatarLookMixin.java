@@ -2,6 +2,7 @@ package com.touhoumod.client.mixin;
 
 import com.touhoumod.client.fx.BodyTints;
 import com.touhoumod.client.fx.GunMuzzles;
+import com.touhoumod.client.fx.ShieldWallEffect;
 import com.touhoumod.client.fx.GunReloadPose;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.entity.player.AvatarRenderer;
@@ -25,6 +26,11 @@ public abstract class AvatarLookMixin {
 			at = @At("TAIL"))
 	private void touhoumod$look(Avatar avatar, AvatarRenderState state, float partialTick, CallbackInfo ci) {
 		BodyTints.modify(state);
+		Float facing = ShieldWallEffect.facing(avatar.getId()); // 방패를 세운 동안 옆으로 걸어도 몸은 방패 쪽
+		if (facing != null) {
+			state.bodyRot = facing;
+			state.yRot = 0f;
+		}
 		ItemStack main = avatar.getMainHandItem();
 		if (!GunMuzzles.showsSecondGun(main, avatar.getOffhandItem())) {
 			GunReloadPose.clear(state.id);
