@@ -4,7 +4,7 @@
 
 - 이동이나 행동을 막는 상태 효과(CC)나 강제 이동을 새로 만들 때는, 반드시 공통 상태 효과 구조를 써서 죽을 때 자동으로 해제되게 할 것.
   - 상태 효과는 `ModEffects`에 등록하고 `ModEffects.apply` / `applyUntilRemoved`로 건다. 모드 효과(`touhoumod:*`)는 공통 사망 정리(`respawn/DeathCleanup`)에서 모두 지워지고, 죽었거나 방금 부활한 대상에게는 걸리지 않는다(`mixin/StatusEffectHooksMixin`).
-  - CC를 거는 함수(`Stuns`, `Binds`, `Dazes`처럼)는 시작할 때 `MotionGuard.canAffect(target)`를 확인한다.
+  - CC를 거는 함수(`Stuns`, `Binds`, `Dazes`처럼)는 시작할 때 `MotionGuard.canCrowdControl(target)`을 확인한다(죽음, 방금 부활, CC 면역 검사).
   - 위치를 고정하거나 강제로 옮기는 코드는 시작할 때 `MotionGuard.life(entity)`를 기억해 두고, 옮기기 전마다 `MotionGuard.stillSameLife(entity, life)`가 false면 옮기지 말고 버린다. 들고 있는 목록은 `DeathCleanup.EVENT`에 정리 동작을 등록해 죽을 때(부활 텔레포트 전에) 바로 비운다.
   - 자세한 규칙: `effect/MotionGuard.java`.
 - 새 CC를 만들면, 그 CC에 걸린 채 죽었을 때 부활 포인트로 정상 이동하는지 꼭 확인할 것.
