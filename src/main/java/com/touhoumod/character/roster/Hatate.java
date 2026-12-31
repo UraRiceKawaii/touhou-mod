@@ -85,7 +85,7 @@ public final class Hatate {
 	// ===================== 캐릭터 정의 =====================
 
 	/** 궁극기 게이지 최대치. 이만큼 차야 풀 파노라마 샷을 쓸 수 있다. */
-	static final int ULTIMATE_GAUGE = 80;
+	static final int ULTIMATE_GAUGE = 100;
 
 	// 수치 순서: SkillStats(평타 배율, 스킬 배율, 고정 데미지)
 	// 사용 방식: SkillTiming.normal() = 우클릭하면 바로 발동. .internalCooldown(초) = 내부 쿨타임 (1초 이상이면 핫바에 표시)
@@ -112,7 +112,7 @@ public final class Hatate {
 						new PhotoShotSkill(new PhotoShotSkill.Shape(30.0, 0.2, 2.0, 30.0, false,
 								PhotoShotSkill.Mode.BIND, 0.8), CAPTURE_SHOT_FX))
 
-				// 풀 파노라마 샷 (궁극기, 게이지 80): 첫 우클릭 = 카메라 모드 (최대 5초, 이동속도 50%, 평타, 다른 스킬 불가).
+				// 풀 파노라마 샷 (궁극기, 게이지 100): 첫 우클릭 = 카메라 모드 (최대 5초, 이동속도 50%, 평타, 다른 스킬 불가).
 				// 두 번째 우클릭 = 촬영: 뷰파인더(가로 ±33도, 세로 ±21.2도: 처음 크기 ±18도, ±11도의 화면상 2배.
 				// 화면 밖으로 넘어가면 화면에 맞게 줄어들고 판정도 같이 줄어듦) 안에 보이고 100블록 안이며 가려지지 않은 모든 상대에게
 				// 데미지 0 + 공격력 × 1.5, 3초 기절. 5초가 지나거나 다른 칸으로 바꾸면 취소 (게이지 그대로)

@@ -15,6 +15,7 @@ import com.touhoumod.team.Relations;
 import java.util.List;
 import java.util.Set;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
@@ -24,6 +25,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.PositionMoveRotation;
 import net.minecraft.world.entity.Relative;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
@@ -60,10 +62,13 @@ public final class KeystoneSkill implements Skill {
 
 	private final Stats stats;
 	private final SoundLayers sound;
+	private final SoundLayers crumble;
 
-	public KeystoneSkill(Stats stats, SoundLayers sound) {
+	/** @param sound 솟을 때, crumble 부서질 때의 소리 */
+	public KeystoneSkill(Stats stats, SoundLayers sound, SoundLayers crumble) {
 		this.stats = stats;
 		this.sound = sound;
+		this.crumble = crumble;
 	}
 
 	// ===================== 자리 =====================
@@ -124,10 +129,15 @@ public final class KeystoneSkill implements Skill {
 		List<LivingEntity> enemies = SkillTargets.inCylinder(level, player, base.add(0.0, FLOOR_GAP, 0.0), UP,
 				stats.diameter() / 2.0, stats.height() - FLOOR_GAP);
 		KeystonePillars.Pillar pillar = KeystonePillars.add(player, base, stats.diameter(), stats.height(),
-				stats.standSeconds());
+				stats.standSeconds(), crumble);
 		sound.play(level, base);
-		level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, Blocks.STONE.defaultBlockState()),
-				base.x, base.y + 0.2, base.z, 40, stats.diameter() * 0.4, 0.2, stats.diameter() * 0.4, 0.15);
+		// 밟고 있던 땅의 조각과 흙먼지. 갈라지는 땅과 튀는 돌은 클라이언트가 그린다
+		BlockState ground = level.getBlockState(BlockPos.containing(base.x, base.y - 0.1, base.z));
+		level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK,
+						ground.isAir() ? Blocks.STONE.defaultBlockState() : ground),
+				base.x, base.y + 0.2, base.z, 60, stats.diameter() * 0.45, 0.2, stats.diameter() * 0.45, 0.15);
+		level.sendParticles(KeystonePillars.DUST, base.x, base.y + 0.15, base.z, 24, stats.diameter() * 0.5, 0.1,
+				stats.diameter() * 0.5, 0.0);
 
 		for (LivingEntity ally : level.getEntitiesOfClass(LivingEntity.class, pillar.box(),
 				e -> e.isAlive() && !e.isSpectator() && (e == player || Relations.isAlly(e, player)))) {

@@ -64,7 +64,7 @@ public final class DustBlindView {
 		double seconds = (now % 24000) / Ticks.PER_SECOND;
 		Vec3 eye = player.getEyePosition(frame.partialTick());
 		Vec3 center = eye.subtract(frame.camera());
-		frame.draw(blind ? FxLayer.BACKDROP : FxLayer.GLOW,
+		frame.draw(blind ? FxLayer.OPAQUE : FxLayer.GLOW,
 				canvas -> DustStormShape.shell(canvas, center, Tenshi.DUST_SIGHT, seconds, alpha));
 		frame.draw(FxLayer.GLOW, canvas -> {
 			for (double[] haze : HAZE) {

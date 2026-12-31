@@ -100,7 +100,7 @@ public final class Junko {
 	// ===================== 캐릭터 정의 =====================
 
 	/** 궁극기 게이지 최대치. */
-	static final int ULTIMATE_GAUGE = 100;
+	static final int ULTIMATE_GAUGE = 80;
 
 	// 수치 순서: SkillStats(평타 배율, 스킬 배율, 고정 데미지). 모든 아이템의 좌클릭은 공통 평타 (공격력 × 1.0)
 	public static CharacterDefinition create() {
@@ -118,9 +118,9 @@ public final class Junko {
 
 				// 배고플 땐 말 걸지 마 (패시브). Stats(회피 확률, 분노 최대 증가 비율, 불사 발동 체력 비율, 불사 시간(초), 불사 쿨타임(초))
 				.skill("junko_hungry_passive", new SkillStats(1.0, 0.0, 0.0), SkillTiming.normal().internalCooldown(0.0),
-						new HungerPassiveSkill(new HungerPassiveSkill.Stats(0.2, 1.0, 0.2, 3.0, 30.0), PASSIVE_FX))
+						new HungerPassiveSkill(new HungerPassiveSkill.Stats(0.2, 1.0, 0.2, 3.0, 60.0), PASSIVE_FX))
 
-				// 공복의 분노 (궁극기, 게이지 100, 컷신 없음): 체력 절반, 0.2초 뒤 길이 50, 폭 2 레이저 (공격력 × 2.0)
+				// 공복의 분노 (궁극기, 게이지 80, 컷신 없음): 체력 절반, 0.2초 뒤 길이 50, 폭 2 레이저 (공격력 × 2.0)
 				// Stats(발사까지(초), 길이, 폭, 남는 체력 비율, 빔 모습 시작 거리, 빔이 보이는 시간(초))
 				.ultimate("junko_hunger_fury", new SkillStats(1.0, 2.0, 0.0),
 						new HungerBeamSkill(new HungerBeamSkill.Stats(0.2, 50.0, 2.0, 0.5, 1.2, 1.4), HUNGER_FURY_FX))

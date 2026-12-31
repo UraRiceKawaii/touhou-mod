@@ -36,7 +36,7 @@ import java.util.function.Consumer;
  *   <li>렌더 타입: 바닐라 디버그 사각형 파이프라인을 그대로 쓰고(셰이더 추가 없음), 정렬만 끈 타입을 만든다.
  *       정렬을 끄면 이펙트가 제출한 순서대로 그려지므로 반투명 빔의 층을 가까운 것부터 그릴 수 있다.
  *     <ul>
- *       <li>BACKDROP: 반투명 섞기 + 깊이 기록 + 양면 (직접 만든 파이프라인)</li>
+ *       <li>OPAQUE: 반투명 섞기 + 깊이 기록 + 양면 (직접 만든 파이프라인)</li>
  *       <li>SOLID: 반투명 섞기 + 깊이 검사만 + 양면 ({@code DEBUG_FILLED_BOX}, 26.3부터 깊이를 기록하지 않는다)</li>
  *       <li>GLOW: 반투명 섞기 + 깊이 검사만 (기록 안 함) + 양면 ({@code DEBUG_QUADS})</li>
  *     </ul>
@@ -52,9 +52,9 @@ public final class FxRender {
 	private static final RenderType GLOW = RenderType.create("touhoumod_fx_glow",
 			RenderSetup.builder(RenderPipelines.DEBUG_QUADS).createRenderSetup());
 	/** SOLID와 같고 깊이를 기록한다. */
-	private static final RenderType BACKDROP = RenderType.create("touhoumod_fx_backdrop",
+	private static final RenderType OPAQUE = RenderType.create("touhoumod_fx_opaque",
 			RenderSetup.builder(RenderPipeline.builder(RenderPipelines.DEBUG_FILLED_SNIPPET)
-					.withLocation(TouhouMod.id("pipeline/fx_backdrop"))
+					.withLocation(TouhouMod.id("pipeline/fx_opaque"))
 					.withDepthStencilState(DepthStencilState.DEFAULT).build()).createRenderSetup());
 	/** 항상 가장 밝게 (블록, 하늘 빛 15). */
 	private static final int FULL_BRIGHT = 0xF000F0;
@@ -82,7 +82,7 @@ public final class FxRender {
 		@Override
 		public void draw(FxLayer layer, Consumer<FxCanvas> painter) {
 			RenderType type = switch (layer) {
-				case BACKDROP -> BACKDROP;
+				case OPAQUE -> OPAQUE;
 				default -> SOLID;
 				case GLOW -> GLOW;
 			};

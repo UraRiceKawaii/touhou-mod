@@ -5,6 +5,7 @@ import com.touhoumod.network.FxCancelPayload;
 import com.touhoumod.network.ModNetworking;
 import com.touhoumod.network.PillarPayload;
 import com.touhoumod.util.Ticks;
+import com.touhoumod.skill.fx.SoundLayers;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -15,6 +16,10 @@ import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.particles.BlockParticleOption;
+import net.minecraft.core.particles.DustParticleOptions;
+import net.minecraft.core.particles.ParticleOptions;
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -22,6 +27,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
@@ -49,8 +55,12 @@ public final class KeystonePillars {
 		}
 	}
 
-	private record Standing(int castId, UUID owner, ServerLevel level, Vec3 base, Pillar pillar, int endTick) {
+	private record Standing(int castId, UUID owner, ServerLevel level, Vec3 base, Pillar pillar, int endTick,
+			SoundLayers crumble) {
 	}
+
+	/** 솟을 때와 무너질 때 이는 흙먼지. */
+	static final ParticleOptions DUST = new DustParticleOptions(0xA39682, 1.7f);
 
 	private static final List<Standing> STANDING = new ArrayList<>();
 	/** 클라이언트 쪽 기둥 목록 (클라이언트가 이펙트에서 만들어 준다). */
@@ -60,11 +70,24 @@ public final class KeystonePillars {
 	}
 
 	public static void register() {
-		ServerTickEvents.END_SERVER_TICK.register(server -> STANDING
-				.removeIf(standing -> server.getTickCount() >= standing.endTick)); // 클라이언트도 같은 시간 뒤에 스스로 지운다
+		ServerTickEvents.END_SERVER_TICK.register(server -> STANDING.removeIf(standing -> {
+			if (server.getTickCount() < standing.endTick) {
+				return false;
+			}
+			crumble(standing); // 부서지는 모습은 클라이언트가 같은 시간 뒤에 스스로 그린다
+			return true;
+		}));
 		MatchEvents.STARTED.register(server -> removeIf(standing -> true));
 		MatchEvents.ENDED.register((server, winner, forced) -> removeIf(standing -> true));
 		ServerLifecycleEvents.SERVER_STOPPED.register(KeystonePillars::clear);
+	}
+
+	private static void crumble(Standing standing) {
+		Vec3 middle = standing.pillar.box.getCenter();
+		standing.crumble.play(standing.level, middle);
+		standing.level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, Blocks.STONE.defaultBlockState()),
+				middle.x, middle.y - 0.3, middle.z, 50, 0.35, 0.5, 0.35, 0.05);
+		standing.level.sendParticles(DUST, middle.x, standing.base.y + 0.4, middle.z, 36, 0.55, 0.3, 0.55, 0.0);
 	}
 
 	private static void clear(MinecraftServer server) {
@@ -75,14 +98,15 @@ public final class KeystonePillars {
 		clientPillars = source;
 	}
 
-	/** 기둥을 세우고 모두에게 알린다. */
-	static Pillar add(ServerPlayer owner, Vec3 base, double diameter, double height, double seconds) {
+	/** 기둥을 세우고 모두에게 알린다. crumble = 시간이 다 되어 부서질 때의 소리 */
+	static Pillar add(ServerPlayer owner, Vec3 base, double diameter, double height, double seconds,
+			SoundLayers crumble) {
 		ServerLevel level = owner.level();
 		int ticks = Ticks.fromSecondsAtLeastOne(seconds);
 		Pillar pillar = Pillar.at(base, diameter, height);
 		int castId = ModNetworking.nextCastId();
 		STANDING.add(new Standing(castId, owner.getUUID(), level, base, pillar,
-				level.getServer().getTickCount() + ticks));
+				level.getServer().getTickCount() + ticks, crumble));
 		ModNetworking.sendAround(level, base, new PillarPayload(castId, base, diameter, height, ticks));
 		return pillar;
 	}

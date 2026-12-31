@@ -43,9 +43,11 @@ public final class Tenshi {
 
 	/** 요석: Stats(최소 거리, 최대 거리, 지름, 높이, 띄우는 높이, 서 있는 시간(초)) */
 	public static final KeystoneSkill KEYSTONE = new KeystoneSkill(
-			new KeystoneSkill.Stats(3.0, 20.0, 1.5, 2.0, 10.0, 1.0),
+			new KeystoneSkill.Stats(3.0, 15.0, 1.5, 2.0, 10.0, 1.0),
 			SoundLayers.of(SoundFx.of(SoundEvents.ANVIL_LAND, 0.6f, 0.6f),
-					SoundFx.of(SoundEvents.GENERIC_EXPLODE, 0.5f, 1.4f)));
+					SoundFx.of(SoundEvents.GENERIC_EXPLODE, 0.5f, 1.4f)),
+			SoundLayers.of(SoundFx.of(SoundEvents.STONE_BREAK, 1.2f, 0.6f),
+					SoundFx.of(SoundEvents.DEEPSLATE_BREAK, 1.2f, 0.7f)));
 
 	/**
 	 * 비상천 컷신 (발사까지 1초 + 빔 1초). 검을 휘두르는 텐시 → 머리 위에서 벌어지는 균열 → 옆에서 본 빔.
@@ -96,7 +98,7 @@ public final class Tenshi {
 				.skill("tenshi_hisou_sword", new SkillStats(1.0, 0.0, 0.0), SkillTiming.normal().internalCooldown(0.0),
 						new WeatherSwordSkill())
 
-				// 요석 (충전, 최대 1초): 거리 3 → 20에 돌기둥 (공격력 × 1.0, 띄워짐). 내부 쿨타임 1초
+				// 요석 (충전, 최대 1초): 거리 3 → 15에 돌기둥 (공격력 × 1.0, 띄워짐). 내부 쿨타임 1초
 				.skill("tenshi_keystone", new SkillStats(1.0, 1.0, 0.0),
 						SkillTiming.charge(1.0).fx(CastFx.DEFAULT.silent()).internalCooldown(1.0), KEYSTONE)
 
