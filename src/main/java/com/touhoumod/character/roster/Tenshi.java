@@ -65,10 +65,10 @@ public final class Tenshi {
 
 	/**
 	 * 전 인류의 비상천. Stats(발사까지(초), 빔이 보이는 시간(초), 균열 높이, 모양).
-	 * 모양: 아래로 20도, 사거리 50, 균열 세로 4 × 가로 1, 5블록마다 세로 2, 가로 0.5씩 넓어짐.
+	 * 모양: 아래로 20도, 사거리 50, 균열 세로 4 × 가로 3, 5블록마다 세로 2, 가로 0.5씩 넓어짐.
 	 */
 	public static final RiftBeamSkill HISOUTEN = new RiftBeamSkill(
-			new RiftBeamSkill.Stats(1.0, 1.0, 6.0, new RiftBeam(Vec3.ZERO, new Vec3(0.0, 0.0, 1.0), 20.0, 50.0, 4.0, 1.0,
+			new RiftBeamSkill.Stats(1.0, 1.0, 6.0, new RiftBeam(Vec3.ZERO, new Vec3(0.0, 0.0, 1.0), 20.0, 50.0, 4.0, 3.0,
 					2.0 / 5.0, 0.5 / 5.0, Double.POSITIVE_INFINITY)),
 			new RiftBeamSkill.Effects(
 					SoundLayers.of(SoundFx.of(SoundEvents.PLAYER_ATTACK_SWEEP, 1.2f, 0.6f),
