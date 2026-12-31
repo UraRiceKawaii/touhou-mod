@@ -63,6 +63,12 @@ public final class HungerBeamSkill implements Skill {
 	}
 
 	@Override
+	public void describe(SkillDescription description) {
+		description.text(stats.healthRatio() * 100.0);
+		description.damage();
+	}
+
+	@Override
 	public boolean use(SkillContext context) {
 		ServerPlayer player = context.player();
 		float health = player.getHealth();

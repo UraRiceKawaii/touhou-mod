@@ -221,6 +221,12 @@ public class GuardSkill implements Skill {
 	}
 
 	@Override
+	public void describe(SkillDescription description) {
+		description.text(durationSeconds, ModEffects.GUARD_DAMAGE_CAP, description.cooldownSeconds());
+		description.damage();
+	}
+
+	@Override
 	public boolean use(SkillContext context) {
 		ServerPlayer player = context.player();
 		DashManager.stop(player);

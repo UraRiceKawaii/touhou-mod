@@ -84,6 +84,11 @@ public final class DefenseStanceSkill implements Skill {
 	}
 
 	@Override
+	public void describe(SkillDescription description) {
+		description.text((1.0 - damageTaken) * 100.0);
+	}
+
+	@Override
 	public boolean use(SkillContext context) {
 		ServerPlayer player = context.player();
 		ACTIVE.put(player.getUUID(), this);

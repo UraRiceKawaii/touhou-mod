@@ -11,6 +11,7 @@ import com.touhoumod.network.ShieldWallPayload;
 import com.touhoumod.respawn.DeathCleanup;
 import com.touhoumod.skill.Skill;
 import com.touhoumod.skill.SkillContext;
+import com.touhoumod.skill.SkillDescription;
 import com.touhoumod.skill.fx.SoundLayers;
 import com.touhoumod.skill.fx.UltimateFx;
 import com.touhoumod.skill.shield.ProjectileShields;
@@ -117,6 +118,11 @@ public final class ShieldWallSkill implements Skill {
 	@Override
 	public boolean isFollowUpUse(ServerPlayer player) {
 		return isActive(player);
+	}
+
+	@Override
+	public void describe(SkillDescription description) {
+		description.text(stats.seconds());
 	}
 
 	@Override

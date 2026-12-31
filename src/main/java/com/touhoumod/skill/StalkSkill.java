@@ -90,6 +90,12 @@ public final class StalkSkill implements Skill {
 	}
 
 	@Override
+	public void describe(SkillDescription description) {
+		description.text(invisibleSeconds, dazeSeconds);
+		description.damage();
+	}
+
+	@Override
 	public boolean use(SkillContext context) {
 		ServerPlayer player = context.player();
 		ACTIVE.put(player.getUUID(), context);

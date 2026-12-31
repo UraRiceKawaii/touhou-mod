@@ -3,6 +3,9 @@ package com.touhoumod.skill.hoshino;
 import com.touhoumod.effect.ModEffects;
 import com.touhoumod.skill.Skill;
 import com.touhoumod.skill.SkillContext;
+import com.touhoumod.skill.SkillDescription;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
 
@@ -25,6 +28,16 @@ public final class StanceUltimateSkill implements Skill {
 
 	private Skill current(ServerPlayer player) {
 		return HoshinoModes.mode(player) == HoshinoModes.Mode.ATTACK ? attack : defense;
+	}
+
+	/** 아이템의 이름과 같은 모드의 궁극기만 설명한다. */
+	@Override
+	public void describe(SkillDescription description) {
+		if (Component.translatable(HoshinoModes.ultimateTitle(true)).equals(description.stack().get(DataComponents.ITEM_NAME))) {
+			attack.describe(description.as("hoshino_breakthrough"));
+		} else {
+			defense.describe(description);
+		}
 	}
 
 	@Override

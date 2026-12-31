@@ -81,6 +81,12 @@ public final class PhotoShotSkill implements Skill {
 	}
 
 	@Override
+	public void describe(SkillDescription description) {
+		description.text(shape.bindSeconds());
+		description.damage();
+	}
+
+	@Override
 	public boolean use(SkillContext context) {
 		ServerPlayer player = context.player();
 		Vec3 hit = FloorAim.aim(player, shape.range());

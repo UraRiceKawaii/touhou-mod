@@ -15,7 +15,6 @@ import com.touhoumod.ultimate.UltCharge;
 import com.touhoumod.ultimate.UltimateConfig;
 import com.touhoumod.ultimate.UltimateGauge;
 import com.touhoumod.zone.ZoneCapture;
-import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -25,19 +24,16 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.ItemUseAnimation;
 import net.minecraft.world.item.component.ItemAttributeModifiers;
-import net.minecraft.world.item.component.TooltipDisplay;
 import net.minecraft.world.level.Level;
-
-import java.util.function.Consumer;
 
 /**
  * 캐릭터 스킬 아이템. 좌클릭 평타 + 우클릭 스킬.
  * 평타 데미지는 등록 시 아이템 공격력 속성으로 들어가 바닐라 공격 판정을 그대로 쓴다 ({@link ModItems}).
  * 일반 스킬은 우클릭하면 바로 발동하거나 충전하고, 내부 쿨타임으로 다시 쓸 수 있는 간격을 정한다 ({@link SkillTiming}, 진행은 {@link SkillCasts}).
  * 궁극기 아이템({@link #isUltimate()})은 궁극기 게이지({@link UltimateGauge})가 다 차야 쓸 수 있다.
+ * 마우스를 올리면 나오는 설명은 {@link com.touhoumod.skill.SkillDescription}.
  */
 public class SkillItem extends Item {
 	/** 아이템 내구도 바의 최대 너비 (바닐라 13픽셀). */
@@ -89,11 +85,6 @@ public class SkillItem extends Item {
 	/** 궁극기인지 (게이지 사용). */
 	public boolean isUltimate() {
 		return ultimate();
-	}
-
-	/** 평타 데미지 = 캐릭터 공격력 × 평타 배율 */
-	public double basicAttackDamage() {
-		return character.attack() * stats.attackMultiplier();
 	}
 
 	@Override
@@ -235,33 +226,6 @@ public class SkillItem extends Item {
 	@Override
 	public boolean canFitInsideContainerItems() {
 		return false;
-	}
-
-	@Override
-	@SuppressWarnings("deprecation") // 바닐라도 아직 쓰는 메서드라 정상 동작함
-	public void appendHoverText(ItemStack stack, TooltipContext context, TooltipDisplay display,
-			Consumer<Component> tooltip, TooltipFlag flag) {
-		if (stats.canBasicAttack()) {
-			tooltip.accept(Component.translatable("tooltip.touhoumod.basic_attack", format(basicAttackDamage()))
-					.withStyle(ChatFormatting.GRAY));
-		} else {
-			tooltip.accept(Component.translatable("tooltip.touhoumod.basic_attack_none").withStyle(ChatFormatting.DARK_GRAY));
-		}
-		double skillDamage = stats.flatDamage() + character.attack() * stats.skillMultiplier();
-		if (skillDamage > 0) {
-			tooltip.accept(Component.translatable("tooltip.touhoumod.skill_damage", format(skillDamage))
-					.withStyle(ChatFormatting.GRAY));
-		}
-		if (skill.isPassive()) {
-			tooltip.accept(Component.translatable("tooltip.touhoumod.passive").withStyle(ChatFormatting.GREEN));
-		}
-		if (ultimate()) {
-			UltCharge charge = stack.get(ModComponents.ULT_CHARGE);
-			int max = charge == null ? character.ultimateGauge() : charge.max();
-			int value = charge == null ? 0 : charge.value();
-			tooltip.accept(Component.translatable("tooltip.touhoumod.ultimate_gauge", value, max)
-					.withStyle(charge != null && charge.full() ? ChatFormatting.GOLD : ChatFormatting.AQUA));
-		}
 	}
 
 	static String format(double value) {

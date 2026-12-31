@@ -159,6 +159,16 @@ public class DashSkill implements Skill {
 	}
 
 	@Override
+	public void describe(SkillDescription description) {
+		description.text();
+		if (minRange < maxRange) {
+			description.chargedDamage();
+		} else {
+			description.damage();
+		}
+	}
+
+	@Override
 	public boolean use(SkillContext context) {
 		ServerPlayer player = context.player();
 		if (followTerrain && !player.onGround()) {

@@ -136,6 +136,12 @@ public final class HungerPassiveSkill implements Skill {
 	}
 
 	@Override
+	public void describe(SkillDescription description) {
+		description.text(stats.dodgeChance() * 100.0, 1.0 + stats.rageBonus(), stats.undyingThreshold() * 100.0,
+				stats.undyingSeconds(), stats.undyingCooldownSeconds());
+	}
+
+	@Override
 	public boolean use(SkillContext context) {
 		return false;
 	}
@@ -159,12 +165,17 @@ public final class HungerPassiveSkill implements Skill {
 		if (!(source.getEntity() instanceof ServerPlayer attacker)) {
 			return amount;
 		}
-		HungerPassiveSkill passive = of(attacker);
+		return (float) (amount * rageMultiplier(attacker));
+	}
+
+	/** 지금 체력에 따라 이 플레이어가 주는 데미지에 곱해지는 배율 (패시브가 없으면 1). 클라이언트에서는 본인에게만 쓸 수 있다. */
+	public static double rageMultiplier(Player player) {
+		HungerPassiveSkill passive = of(player);
 		if (passive == null) {
-			return amount;
+			return 1.0;
 		}
-		double lost = 1.0 - Math.max(0.0, Math.min(1.0, attacker.getHealth() / attacker.getMaxHealth()));
-		return (float) (amount * (1.0 + passive.stats.rageBonus() * lost));
+		double lost = 1.0 - Math.max(0.0, Math.min(1.0, player.getHealth() / player.getMaxHealth()));
+		return 1.0 + passive.stats.rageBonus() * lost;
 	}
 
 	// ---------- 불사 ----------

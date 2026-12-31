@@ -7,6 +7,7 @@ import com.touhoumod.network.FxCancelPayload;
 import com.touhoumod.network.ModNetworking;
 import com.touhoumod.network.WingCastPayload;
 import com.touhoumod.respawn.Respawns;
+import com.touhoumod.respawn.ReviveGuards;
 import com.touhoumod.skill.fx.BurstVisual;
 import com.touhoumod.skill.fx.Cutscene;
 import com.touhoumod.skill.fx.Cutscenes;
@@ -69,6 +70,11 @@ public final class ReviveGuardSkill implements Skill {
 		if (fx.cutscene() != null) {
 			FxVisual.register(fx.cutscene());
 		}
+	}
+
+	@Override
+	public void describe(SkillDescription description) {
+		description.text(ReviveGuards.WAIT_SECONDS);
 	}
 
 	@Override

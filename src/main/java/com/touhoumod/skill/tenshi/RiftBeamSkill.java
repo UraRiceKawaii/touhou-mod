@@ -13,6 +13,7 @@ import com.touhoumod.respawn.DeathCleanup;
 import com.touhoumod.skill.DashManager;
 import com.touhoumod.skill.Skill;
 import com.touhoumod.skill.SkillContext;
+import com.touhoumod.skill.SkillDescription;
 import com.touhoumod.skill.SkillTargets;
 import com.touhoumod.skill.SkillTasks;
 import com.touhoumod.util.Ticks;
@@ -113,6 +114,12 @@ public final class RiftBeamSkill implements Skill {
 		for (Cast cast : List.copyOf(CASTING.values())) {
 			cast.abort();
 		}
+	}
+
+	@Override
+	public void describe(SkillDescription description) {
+		description.text(stats.windupSeconds());
+		description.damage();
 	}
 
 	@Override

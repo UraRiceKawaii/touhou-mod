@@ -52,6 +52,11 @@ public final class BerserkSkill implements Skill {
 	}
 
 	@Override
+	public void describe(SkillDescription description) {
+		description.text(durationSeconds, ModEffects.BERSERK_ATTACK_BONUS * 100.0);
+	}
+
+	@Override
 	public boolean use(SkillContext context) {
 		ServerPlayer player = context.player();
 		ServerLevel level = context.level();

@@ -79,6 +79,11 @@ public final class GazeCurseSkill implements Skill {
 	}
 
 	@Override
+	public void describe(SkillDescription description) {
+		description.text(durationSeconds);
+	}
+
+	@Override
 	public boolean use(SkillContext context) {
 		ServerPlayer player = context.player();
 		ServerLevel level = context.level();

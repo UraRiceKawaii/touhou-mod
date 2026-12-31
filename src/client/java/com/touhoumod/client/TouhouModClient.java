@@ -44,6 +44,7 @@ import com.touhoumod.client.result.MatchResultClientState;
 import com.touhoumod.client.status.BuffBarHud;
 import com.touhoumod.client.status.GazeScreenHud;
 import com.touhoumod.client.status.TeamEffectsClientState;
+import com.touhoumod.client.tooltip.SkillTooltips;
 import com.touhoumod.client.zone.SpawnAreaClientSync;
 import com.touhoumod.client.zone.ZoneClientState;
 import com.touhoumod.client.zone.ZoneWaypointHud;
@@ -54,6 +55,7 @@ public class TouhouModClient implements ClientModInitializer {
 	@Override
 	public void onInitializeClient() {
 		ClientFx.register();
+		SkillTooltips.register();
 		StatusMarkersClient.register();
 		ReviveGuardIcons.register();
 		DazedStars.register();

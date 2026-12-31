@@ -1,7 +1,9 @@
 package com.touhoumod.skill.hoshino;
 
+import com.touhoumod.character.roster.Hoshino;
 import com.touhoumod.skill.Skill;
 import com.touhoumod.skill.SkillContext;
+import com.touhoumod.skill.SkillDescription;
 import com.touhoumod.skill.fx.SoundLayers;
 import net.minecraft.server.level.ServerPlayer;
 
@@ -16,6 +18,11 @@ public final class StanceChangeSkill implements Skill {
 	@Override
 	public boolean canStart(ServerPlayer player) {
 		return !ShieldWallSkill.isActive(player);
+	}
+
+	@Override
+	public void describe(SkillDescription description) {
+		description.text(Hoshino.DEFENSE_MODE_REDUCTION * 100.0);
 	}
 
 	@Override

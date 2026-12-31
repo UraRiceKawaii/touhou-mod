@@ -187,7 +187,7 @@ public final class Exia {
 
 				// 차슈 애플 파이 (일반): 3초 동안 이동 속도, 공격 속도, 장전 속도, 발사 속도 1.2배. 내부 쿨타임 10초
 				.skill("exia_chashu_apple_pie", new SkillStats(1.0, 0.0, 0.0), SkillTiming.normal().internalCooldown(10.0),
-						new BuffSkill(ModEffects.CHASHU_APPLE_PIE, 3.0, APPLE_PIE_FX))
+						new BuffSkill(ModEffects.CHASHU_APPLE_PIE, 3.0, ModEffects.APPLE_PIE_MULTIPLIER, APPLE_PIE_FX))
 
 				// 발포 중독증 (궁극기, 게이지 100, 컷신 없음): 총으로 바꾸고 100발, 최대 10초, 발사 속도 1.5 + 적 × 0.05, 맞힐 때마다 회복
 				.ultimate("exia_firing_frenzy", new SkillStats(1.0, 0.0, 0.0), FIRING_FRENZY)

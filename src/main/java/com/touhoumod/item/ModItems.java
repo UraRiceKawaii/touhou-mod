@@ -17,6 +17,7 @@ import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.component.ItemAttributeModifiers;
+import net.minecraft.world.item.component.TooltipDisplay;
 import net.minecraft.world.item.component.UseEffects;
 
 import java.util.ArrayList;
@@ -90,7 +91,9 @@ public final class ModItems {
 
 			List<SkillItem> skillItems = new ArrayList<>();
 			for (CharacterDefinition.SkillSpec spec : character.skillSpecs()) {
-				Item.Properties props = new Item.Properties().stacksTo(1);
+				// 바닐라의 공격력, 공격 속도 설명은 숨긴다 (설명은 SkillDescription)
+				Item.Properties props = new Item.Properties().stacksTo(1).component(DataComponents.TOOLTIP_DISPLAY,
+						TooltipDisplay.DEFAULT.withHidden(DataComponents.ATTRIBUTE_MODIFIERS, true));
 				if (spec.stats().canBasicAttack()) {
 					double damage = character.attack() * spec.stats().attackMultiplier();
 					props.attributes(ItemAttributeModifiers.builder()

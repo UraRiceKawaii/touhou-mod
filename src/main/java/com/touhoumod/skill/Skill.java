@@ -17,6 +17,15 @@ public interface Skill {
 	 */
 	boolean use(SkillContext context);
 
+	/**
+	 * 아이템에 마우스를 올렸을 때의 설명. 문구({@code tooltip.touhoumod.skill.<아이템 id>})에 들어갈 숫자를 실제 수치에서 넘긴다.
+	 * 클라이언트에서 불린다. 기본은 숫자 없는 문구와 데미지 줄.
+	 */
+	default void describe(SkillDescription description) {
+		description.text();
+		description.damage();
+	}
+
 	/** 지금 시작할 수 있는지 (발동, 충전을 시작하기 전에 확인). 예: 공중 돌진은 땅에 닿기 전까지 한 번. */
 	default boolean canStart(ServerPlayer player) {
 		return true;

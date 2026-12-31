@@ -108,6 +108,12 @@ public final class PanoramaShotSkill implements Skill {
 	}
 
 	@Override
+	public void describe(SkillDescription description) {
+		description.text(dazeSeconds);
+		description.damage();
+	}
+
+	@Override
 	public boolean use(SkillContext context) {
 		ServerPlayer player = context.player();
 		if (isFollowUpUse(player)) {

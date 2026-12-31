@@ -110,6 +110,16 @@ public final class ZoneWarpSkill implements Skill {
 		}
 	}
 
+	/** 시전 시간이 있으면 "N초 뒤", 없으면 "바로" 이동한다는 문구. */
+	@Override
+	public void describe(SkillDescription description) {
+		if (castSeconds > 0.0) {
+			description.variant(".cast", castSeconds);
+		} else {
+			description.text();
+		}
+	}
+
 	@Override
 	public boolean use(SkillContext context) {
 		ServerPlayer player = context.player();

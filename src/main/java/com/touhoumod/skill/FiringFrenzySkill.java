@@ -124,6 +124,11 @@ public final class FiringFrenzySkill implements Skill {
 	}
 
 	@Override
+	public void describe(SkillDescription description) {
+		description.text(stats.durationSeconds(), stats.capacity());
+	}
+
+	@Override
 	public boolean use(SkillContext context) {
 		ServerPlayer player = context.player();
 		int slot = gun.hotbarSlot(player);

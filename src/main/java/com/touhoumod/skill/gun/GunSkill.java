@@ -10,6 +10,7 @@ import com.touhoumod.respawn.DeathCleanup;
 import com.touhoumod.skill.Projectiles;
 import com.touhoumod.skill.Skill;
 import com.touhoumod.skill.SkillContext;
+import com.touhoumod.skill.SkillDescription;
 import com.touhoumod.skill.SkillTargets;
 import com.touhoumod.skill.SkillTasks;
 import com.touhoumod.skill.fx.FxVisual;
@@ -246,6 +247,12 @@ public final class GunSkill implements Skill {
 	}
 
 	// ---------- 유지형 스킬 ----------
+
+	@Override
+	public void describe(SkillDescription description) {
+		description.text(spec.magazine());
+		description.bulletDamage(pelletAngles == null ? 1 : pelletAngles.length);
+	}
 
 	@Override
 	public boolean use(SkillContext context) {

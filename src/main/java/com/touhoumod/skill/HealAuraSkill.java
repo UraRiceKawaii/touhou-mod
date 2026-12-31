@@ -68,6 +68,11 @@ public final class HealAuraSkill implements Skill {
 	}
 
 	@Override
+	public void describe(SkillDescription description) {
+		description.text((double) healIntervalTicks / Ticks.PER_SECOND, healAmount);
+	}
+
+	@Override
 	public boolean use(SkillContext context) {
 		fx.startSound().play(context.level(), context.player().position());
 		return true;

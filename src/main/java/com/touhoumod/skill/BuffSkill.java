@@ -27,12 +27,20 @@ public final class BuffSkill implements Skill {
 
 	private final Holder<MobEffect> effect;
 	private final double seconds;
+	private final double multiplier;
 	private final Effects fx;
 
-	public BuffSkill(Holder<MobEffect> effect, double seconds, Effects fx) {
+	/** @param multiplier 효과의 배율. 설명에 보여 줄 때만 쓴다 (실제 배율은 효과가 정하므로 같은 상수를 넘긴다) */
+	public BuffSkill(Holder<MobEffect> effect, double seconds, double multiplier, Effects fx) {
 		this.effect = effect;
 		this.seconds = seconds;
+		this.multiplier = multiplier;
 		this.fx = fx;
+	}
+
+	@Override
+	public void describe(SkillDescription description) {
+		description.text(seconds, multiplier);
 	}
 
 	@Override

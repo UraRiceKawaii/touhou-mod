@@ -93,6 +93,12 @@ public class BeamSkill implements Skill {
 	}
 
 	@Override
+	public void describe(SkillDescription description) {
+		description.text(shape.chargeSeconds());
+		description.damage();
+	}
+
+	@Override
 	public boolean use(SkillContext context) {
 		ServerPlayer player = context.player();
 		DashManager.stop(player);
