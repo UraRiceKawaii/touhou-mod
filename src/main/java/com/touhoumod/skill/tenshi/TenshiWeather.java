@@ -27,6 +27,7 @@ import net.minecraft.world.phys.Vec3;
  *
  * <ul>
  *   <li>텐시마다 지금 날씨의 표시 효과(버프창)를 매 틱 맞추고, 텐시가 아니게 되면 지운다.</li>
+ *   <li>참가한 텐시가 있으면 게임 필드에도 그 날씨가 모두에게 보인다 ({@link FieldWeather}).</li>
  *   <li>어떤 아이템을 들고 있든 텐시의 <b>평타</b>에만 적용된다 ({@link #basicAttack}). 스킬과 궁극기에는 적용되지 않는다.</li>
  * </ul>
  */
@@ -64,7 +65,11 @@ public final class TenshiWeather {
 			tick(server); // 표시 효과도 바로 지운다
 		});
 		ServerTickEvents.END_SERVER_TICK.register(TenshiWeather::tick);
-		ServerLifecycleEvents.SERVER_STOPPED.register(server -> set(null));
+		ServerLifecycleEvents.SERVER_STOPPED.register(server -> {
+			set(null);
+			FieldWeather.reset();
+		});
+		ServerPlayerEvents.JOIN.register(FieldWeather::syncTo);
 		ServerPlayerEvents.LEAVE.register(TenshiWeather::forget);
 		ServerPlayerEvents.JOIN.register(TenshiWeather::removeEffects); // 효과는 저장되므로 접속하면 지금 날씨로 다시 맞춘다
 		ServerLivingEntityEvents.AFTER_DAMAGE.register((entity, source, base, taken, blocked) -> {
@@ -89,6 +94,7 @@ public final class TenshiWeather {
 	}
 
 	private static void tick(MinecraftServer server) {
+		FieldWeather.tick(server, current);
 		for (ServerPlayer player : server.getPlayerList().getPlayers()) {
 			boolean active = current != null && player.isAlive() && !player.isSpectator() && isTenshi(player);
 			for (Weather weather : Weather.values()) {

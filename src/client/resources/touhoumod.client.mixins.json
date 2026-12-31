@@ -23,7 +23,9 @@
 		"PlayerModelMixin",
 		"ItemStackRenderStateAccessor",
 		"ItemLayerAccessor",
-		"BasicAttackInputMixin"
+		"BasicAttackInputMixin",
+		"FieldRainMixin",
+		"FieldPrecipitationMixin"
 	],
 	"injectors": {
 		"defaultRequire": 1

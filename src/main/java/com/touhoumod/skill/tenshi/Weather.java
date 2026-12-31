@@ -12,7 +12,7 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.world.effect.MobEffect;
 
 /**
- * 히나나위 텐시의 날씨 (비상의 검). 실제 월드 날씨와는 상관없다. 효과는 {@link TenshiWeather}가 처리한다.
+ * 히나나위 텐시의 날씨 (비상의 검). 실제 월드 날씨와는 상관없다 (게임 필드에는 화면으로만 보인다, {@link FieldWeather}). 효과는 {@link TenshiWeather}가 처리한다.
  * 버프창 아이콘과 이름은 각 날씨의 상태 효과({@code weather_*})를 따른다.
  */
 public enum Weather {

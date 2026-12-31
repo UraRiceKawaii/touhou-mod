@@ -104,6 +104,32 @@ public final class GameMaps {
 				new Placement(mapId, site.dimension(), site.originX(), site.floorY(), site.originZ()));
 	}
 
+	/** 지어 둔 맵이 차지하는 공간. */
+	public record BuiltArea(ResourceKey<Level> dimension, AABB area) {
+	}
+
+	/** 지어 둔 맵이 차지하는 공간 (맵이 바꾼 블록 전체). 지은 기록이 없으면 빈 값. */
+	public static Optional<BuiltArea> builtArea(MinecraftServer server) {
+		PlacedMapData.PlacedMap placed = data(server).placed;
+		return placed == null || placed.size() == 0 ? Optional.empty()
+				: Optional.of(new BuiltArea(placed.dimension(), area(placed)));
+	}
+
+	private static AABB area(PlacedMapData.PlacedMap placed) {
+		int minX = Integer.MAX_VALUE, minY = Integer.MAX_VALUE, minZ = Integer.MAX_VALUE;
+		int maxX = Integer.MIN_VALUE, maxY = Integer.MIN_VALUE, maxZ = Integer.MIN_VALUE;
+		for (int i = 0; i < placed.size(); i++) {
+			BlockPos pos = placed.pos(i);
+			minX = Math.min(minX, pos.getX());
+			minY = Math.min(minY, pos.getY());
+			minZ = Math.min(minZ, pos.getZ());
+			maxX = Math.max(maxX, pos.getX());
+			maxY = Math.max(maxY, pos.getY());
+			maxZ = Math.max(maxZ, pos.getZ());
+		}
+		return new AABB(minX, minY, minZ, maxX + 1, maxY + 1, maxZ + 1);
+	}
+
 	/**
 	 * 지은 결과.
 	 *
@@ -193,22 +219,14 @@ public final class GameMaps {
 		if (level == null) {
 			return Optional.of(placed.mapId());
 		}
-		int minX = Integer.MAX_VALUE, minY = Integer.MAX_VALUE, minZ = Integer.MAX_VALUE;
-		int maxX = Integer.MIN_VALUE, maxY = Integer.MIN_VALUE, maxZ = Integer.MIN_VALUE;
 		for (int i = 0; i < placed.size(); i++) {
 			BlockPos pos = placed.pos(i);
 			if (level.getBlockState(pos) != placed.state(i)) {
 				level.setBlock(pos, placed.state(i), MapBuilder.PLACE_FLAGS);
 			}
-			minX = Math.min(minX, pos.getX());
-			minY = Math.min(minY, pos.getY());
-			minZ = Math.min(minZ, pos.getZ());
-			maxX = Math.max(maxX, pos.getX());
-			maxY = Math.max(maxY, pos.getY());
-			maxZ = Math.max(maxZ, pos.getZ());
 		}
 		if (placed.size() > 0) {
-			AABB area = new AABB(minX, minY, minZ, maxX + 1, maxY + 1, maxZ + 1);
+			AABB area = area(placed);
 			MapBuilder.clearFreshDrops(level, area);
 			SafeSpots.unstickPlayers(level, area);
 		}

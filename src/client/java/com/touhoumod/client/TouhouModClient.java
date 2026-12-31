@@ -13,6 +13,7 @@ import com.touhoumod.client.cutscene.CaptureViewHud;
 import com.touhoumod.client.cutscene.CutsceneHud;
 import com.touhoumod.client.cutscene.UltimateTitleHud;
 import com.touhoumod.client.fx.ClientFx;
+import com.touhoumod.client.fx.FieldWeatherView;
 import com.touhoumod.client.fx.FrenzyWings;
 import com.touhoumod.client.fx.GunEffects;
 import com.touhoumod.client.fx.GunReloadPose;
@@ -54,6 +55,7 @@ import net.fabricmc.api.ClientModInitializer;
 public class TouhouModClient implements ClientModInitializer {
 	@Override
 	public void onInitializeClient() {
+		FieldWeatherView.register(); // 하늘을 물들이므로 다른 이펙트보다 먼저 그려지도록 맨 앞에
 		ClientFx.register();
 		SkillTooltips.register();
 		StatusMarkersClient.register();
