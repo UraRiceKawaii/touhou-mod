@@ -3,15 +3,14 @@
 	"id": "touhoumod",
 	"version": "${version}",
 	"name": "TouhouMod",
-	"description": "This is an example description! Tell everyone what your mod is about!",
+	"description": "동방프로젝트 캐릭터를 중심으로 한 PvP 대전 모드 (팀 점령전, 개인전). 비상업 팬 모드.",
 	"authors": [
-		"Me!"
+		"UraRiceKawaii"
 	],
 	"contact": {
-		"homepage": "https://fabricmc.net/",
-		"sources": "https://github.com/FabricMC/fabric-example-mod"
+		"sources": "https://github.com/UraRiceKawaii/touhou-mod"
 	},
-	"license": "CC0-1.0",
+	"license": "All-Rights-Reserved",
 	"icon": "assets/touhoumod/icon.png",
 	"environment": "*",
 	"entrypoints": {
