@@ -572,7 +572,7 @@
 | 호시노 | eye_of_horus | stance_change | defense_wall (방어), breakthrough (공격) |
 | 대요정 | area_heal | mist_step | fairy_blessing |
 
-- 르무엔 조준경: `textures/gui/sprites/hud/scope_reticle.png` (256x256). 휠체어 모델은 `wheelchair/`.
+- 르무엔 조준경: `textures/gui/scope_reticle.png` (2048x2048, 화면에 꽉 차게 그려서 큼). 궁극기 바닥의 조준경은 같은 모양을 `ReticleShape`로 그린다. 휠체어 모델은 `wheelchair/`.
 - `sky_cleaning`과 준코, 르무엔, 텐시, 호시노 그림은 32x32, 나머지는 16x16.
 - 호시노 왼손: `iron_horus`(방패), `sidearm`(보조권총).
 - 버프창 아이콘은 `textures/gui/sprites/buff/<효과 이름>.png`에 있고 16x16이다. 텐시 것만 18x18: `weather_clear`, `weather_dust`, `weather_snow`, `weather_rain`, `weather_aurora`, `launched`, `dust_blind`, `snow_slow`.

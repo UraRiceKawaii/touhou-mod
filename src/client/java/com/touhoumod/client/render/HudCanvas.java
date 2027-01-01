@@ -53,8 +53,11 @@ public interface HudCanvas {
 	 */
 	void sprite(Identifier sprite, int x, int y, int width, int height);
 
-	/** GUI 그림을 (cx, cy)에 가운데를 정확히 맞춰 한 변 size의 정사각형으로 그린다 (소수 좌표 가능). */
-	void sprite(Identifier sprite, double cx, double cy, double size);
+	/**
+	 * 그림 파일 하나를 (cx, cy)에 가운데를 정확히 맞춰 한 변 size의 정사각형으로 그린다 (소수 좌표 가능). 그림 모음에 넣기에는 큰 그림용.
+	 * texture = {@code assets/<네임스페이스>/<경로>}의 &lt;네임스페이스&gt;:&lt;경로&gt; (.png 포함).
+	 */
+	void image(Identifier texture, double cx, double cy, double size);
 
 	/** 마우스 위치 (GUI 좌표). 커서가 보이지 않을 때(채팅, 인벤토리 등 창이 없을 때)는 null. */
 	Cursor cursor();

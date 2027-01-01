@@ -113,12 +113,12 @@ public final class HudRender {
 		}
 
 		@Override
-		public void sprite(Identifier sprite, double cx, double cy, double size) {
+		public void image(Identifier texture, double cx, double cy, double size) {
 			int unit = 256; // 정수 크기로 그린 뒤 원하는 크기로 줄인다
 			graphics.pose().pushMatrix();
 			graphics.pose().translate((float) cx, (float) cy);
 			graphics.pose().scale((float) (size / unit), (float) (size / unit));
-			graphics.blitSprite(RenderPipelines.GUI_TEXTURED, sprite, -unit / 2, -unit / 2, unit, unit);
+			graphics.blit(texture, -unit / 2, -unit / 2, unit / 2, unit / 2, 0f, 1f, 0f, 1f);
 			graphics.pose().popMatrix();
 		}
 
