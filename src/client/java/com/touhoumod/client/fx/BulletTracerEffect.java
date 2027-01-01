@@ -85,11 +85,11 @@ final class BulletTracerEffect extends ClientEffect {
 		this.startAge = startAge;
 		this.endDistance = stopDistance(level, shooter, origin, direction, range, size);
 		this.aimEnd = origin.add(direction.scale(endDistance));
-		this.energyEnd = visual.extras().energy() == null ? aimEnd : levelEnd();
 		this.duration = (int) Math.ceil((endDistance + visual.tracerLength()) / this.speed - startAge) + 1;
 		this.flashTicks = Math.max(0.5, visual.extras().flashTicks());
 		this.seed = Double.doubleToLongBits(muzzle.x * 31.0 + muzzle.y * 7.0 + muzzle.z * 17.0 + startAge)
 				^ Double.doubleToLongBits(direction.x + direction.z * 3.0);
+		this.energyEnd = visual.extras().energy() == null ? aimEnd : levelEnd();
 	}
 
 	/** 궤적이 멈출 거리: 블록, 처음 닿는 생명체(쏜 사람 제외), 사거리 끝 중 가까운 것. */
