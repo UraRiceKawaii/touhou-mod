@@ -470,6 +470,7 @@
 	"hud.touhoumod.race.out": "나감",
 	"hud.touhoumod.race.goal": "완주",
 	"hud.touhoumod.race.ready": "준비",
+	"hud.touhoumod.race.launch": "출발 부스트!",
 	"hud.touhoumod.race.wrong_way": "반대 방향입니다!",
 	"hud.touhoumod.race.final_lap": "마지막 바퀴!",
 	"hud.touhoumod.race.lap_done": "랩 %s",

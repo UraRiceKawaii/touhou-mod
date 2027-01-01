@@ -30,6 +30,11 @@ public final class RaceConfig {
 	public static final double BUMP_SPEED_KEPT = 0.9;
 	public static final double BUMP_INTERVAL_SECONDS = 1.0;
 
+	/** 출발 부스트: GO 앞뒤로 이 시간(초) 안에 앞 키를 새로 누르면 나간다. */
+	public static final double LAUNCH_WINDOW_SECONDS = 0.3;
+	/** 이 시간(초) 안에 앞 키를 또 누른 것은 치지 않는다 (연타로는 나가지 않게). */
+	public static final double LAUNCH_SINGLE_PRESS_SECONDS = 1.0;
+
 	/** 벽에 새로 부딪히면 남는 속도 비율: 스치면 WALL_KEPT_GRAZE, 깊게 박을수록 WALL_KEPT_HARD에 가까워진다. */
 	public static final double WALL_KEPT_GRAZE = 0.85;
 	public static final double WALL_KEPT_HARD = 0.5;

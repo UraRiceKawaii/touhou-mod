@@ -65,6 +65,8 @@ public final class DrivePhysics {
 	private int boostLeft;
 	private double beforeBoost;
 	private boolean boostStarted;
+	/** 다음 틱에 출발 부스트를 쓴다. */
+	private boolean launch;
 
 	/**
 	 * @param maxSpeed         최고 속도 (틱당 블록)
@@ -163,9 +165,14 @@ public final class DrivePhysics {
 			beforeBoost = speed;
 			boostLeft = boostTicks;
 			boostStarted = true;
+		} else if (launch) { // 멈춘 채 순간부스트: 끝나면 최고 속도로 이어진다
+			beforeBoost = maxSpeed;
+			boostLeft = boostTicks;
+			boostStarted = true;
 		} else if (boostWindow > 0) {
 			boostWindow--;
 		}
+		launch = false;
 		updateSpeed(c, t);
 		if (Math.abs(speed) < STOPPED && !c.forward() && !c.back()) {
 			speed = 0.0;
@@ -327,6 +334,11 @@ public final class DrivePhysics {
 		speed = reversing ? -after : after;
 		course = Mth.atan2(-dx, dz) * Mth.RAD_TO_DEG + (reversing ? 180.0 : 0.0);
 		heading += Mth.wrapDegrees(course - heading) * WALL_ALIGN; // 차체도 벽을 따라 서서히 돌아간다
+	}
+
+	/** 출발 부스트 (레이싱): 다음 틱에 멈춘 상태에서 바로 순간부스트 속도로 튀어 나간다. */
+	public void launch() {
+		launch = true;
 	}
 
 	/** 다른 휠체어나 벽과 부딪혀 속도가 kept 비율만 남는다 (레이싱). 순간부스트는 끝난다. */

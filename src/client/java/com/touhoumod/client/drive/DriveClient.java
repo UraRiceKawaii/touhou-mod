@@ -214,6 +214,9 @@ public final class DriveClient {
 		player.setSprinting(false);
 		boolean grounded = player.onGround();
 		boolean racing = RaceClient.active();
+		if (racing && RaceClient.launches(controls.freshForward(), controls.forward())) {
+			physics.launch();
+		}
 		physics.step(racing && RaceClient.holding() ? DrivePhysics.Controls.NONE : controls, grounded, DriveTuning.current());
 
 		Vec3 velocity = physics.velocity();

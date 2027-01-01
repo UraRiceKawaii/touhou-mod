@@ -126,6 +126,9 @@ public final class RaceHud {
 		}
 		if (RaceClient.showGo()) {
 			canvas.scaledCenteredText("GO!", cx, y, 5f, 0xFF7CFF8A);
+			if (RaceClient.showLaunch()) {
+				canvas.scaledCenteredText(tr("hud.touhoumod.race.launch"), cx, y + canvas.lineHeight() * 5 + 3, 1.5f, GOLD);
+			}
 			return;
 		}
 		double ending = RaceClient.endingTicks(canvas.partialTick());

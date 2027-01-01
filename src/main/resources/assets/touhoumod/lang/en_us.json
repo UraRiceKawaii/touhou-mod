@@ -470,6 +470,7 @@
 	"hud.touhoumod.race.out": "Out",
 	"hud.touhoumod.race.goal": "Goal",
 	"hud.touhoumod.race.ready": "Ready",
+	"hud.touhoumod.race.launch": "Start boost!",
 	"hud.touhoumod.race.wrong_way": "Wrong way!",
 	"hud.touhoumod.race.final_lap": "Final lap!",
 	"hud.touhoumod.race.lap_done": "Lap %s",

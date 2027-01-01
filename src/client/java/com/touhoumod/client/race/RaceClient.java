@@ -6,6 +6,7 @@ import com.touhoumod.network.RaceStatePayload;
 import com.touhoumod.network.RaceStatePayload.Phase;
 import com.touhoumod.race.RaceConfig;
 import com.touhoumod.race.RaceTrack;
+import com.touhoumod.util.Ticks;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
@@ -24,6 +25,8 @@ public final class RaceClient {
 	/** 밀려나는 거리를 나누어 움직이는 틱 수. */
 	private static final int BUMP_TICKS = 4;
 
+	private static final int LONG_AGO = 1000;
+
 	private static RaceStatePayload state = RaceStatePayload.NONE;
 	/** 마지막 상태를 받은 뒤 지난 틱. */
 	private static int since;
@@ -35,6 +38,13 @@ public final class RaceClient {
 
 	/** 마지막으로 벽에 닿은 뒤 지난 틱. */
 	private static int sinceWall = RaceConfig.WALL_HIT_GAP_TICKS;
+
+	/** 출발 부스트: 마지막으로 앞 키를 새로 누른 뒤 지난 틱, 그 누름이 연타가 아닌지, GO 뒤 지난 틱, 이미 썼는지. */
+	private static int sincePress = LONG_AGO;
+	private static boolean singlePress;
+	private static int sinceGo;
+	private static boolean launched;
+	private static int launchTicks;
 
 	/** 화면 가운데 위 알림: 마지막 랩 시간과 최고 기록인지, 마지막 바퀴. */
 	private static int lapTime = -1;
@@ -54,6 +64,7 @@ public final class RaceClient {
 			lapTicks = Math.max(0, lapTicks - 1);
 			finalLapTicks = Math.max(0, finalLapTicks - 1);
 			goTicks = Math.max(0, goTicks - 1);
+			launchTicks = Math.max(0, launchTicks - 1);
 		});
 		ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> client.execute(
 				() -> accept(RaceStatePayload.NONE)));
@@ -69,7 +80,9 @@ public final class RaceClient {
 		if (payload.phase() == Phase.NONE) {
 			spot = Double.NaN;
 			push = Vec3.ZERO;
-			pushTicks = lapTicks = finalLapTicks = goTicks = 0;
+			pushTicks = lapTicks = finalLapTicks = goTicks = launchTicks = sinceGo = 0;
+			sincePress = LONG_AGO;
+			launched = false;
 			sinceWall = RaceConfig.WALL_HIT_GAP_TICKS;
 			RaceMusic.stopMusic();
 		}
@@ -108,6 +121,32 @@ public final class RaceClient {
 	/** GO 전이라 움직일 수 없는지. */
 	public static boolean holding() {
 		return state.phase() == Phase.COUNTDOWN;
+	}
+
+	/**
+	 * 출발 부스트를 쓸 때인지. 경기 중 매 틱 한 번 부른다.
+	 *
+	 * @param pressed 이번 틱에 앞 키를 새로 눌렀는지
+	 * @param held    앞 키를 누르고 있는지
+	 */
+	public static boolean launches(boolean pressed, boolean held) {
+		sincePress = Math.min(LONG_AGO, sincePress + 1);
+		if (pressed) {
+			singlePress = sincePress > Ticks.fromSeconds(RaceConfig.LAUNCH_SINGLE_PRESS_SECONDS);
+			sincePress = 0;
+		}
+		if (holding() || launched) {
+			return false;
+		}
+		int window = Ticks.fromSeconds(RaceConfig.LAUNCH_WINDOW_SECONDS);
+		// GO 전에 눌렀으면 GO가 된 틱에, 뒤에 눌렀으면 누른 틱에 나간다
+		boolean go = held && singlePress && (sinceGo == 0 ? sincePress <= window : pressed && sinceGo <= window);
+		sinceGo++;
+		if (go) {
+			launched = true;
+			launchTicks = 30;
+		}
+		return go;
 	}
 
 	/** 이번 틱에 몸싸움으로 밀릴 거리. 부를 때마다 한 틱씩 줄어든다. */
@@ -191,6 +230,10 @@ public final class RaceClient {
 
 	static boolean finalLap() {
 		return finalLapTicks > 0;
+	}
+
+	static boolean showLaunch() {
+		return launchTicks > 0;
 	}
 
 	static boolean showGo() {
