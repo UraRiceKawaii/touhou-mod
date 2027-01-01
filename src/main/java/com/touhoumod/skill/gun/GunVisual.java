@@ -78,9 +78,39 @@ public record GunVisual(Identifier id, float casterAlpha, int tracerColor, doubl
 	 * @param sparkSpeed  불티가 날아가는 속도 (틱당 블록)
 	 * @param sparkSpread 불티가 퍼지는 정도 (0 = 총알 방향으로만, 1 = 넓게)
 	 * @param sparkColor  불티 색 (0xRRGGBB)
+	 * @param energy      총알을 선 대신 에너지체로 그린다 (null이면 궤적 선). 이때 궤적 굵기는 0으로 둔다
 	 */
 	public record Extras(double glowWidth, int glowColor, double flashTicks, int rays, double rayLength,
-			double ringSize, double flameLength, int sparks, double sparkSpeed, double sparkSpread, int sparkColor) {
+			double ringSize, double flameLength, int sparks, double sparkSpeed, double sparkSpread, int sparkColor,
+			Energy energy) {
 		public static final Extras NONE = new Extras(0.0, 0, 1.5, 0, 0.0, 0.0, 0.0, 0, 0.0, 0.0, 0);
+
+		/** 총알을 선으로 그리는 추가 이펙트. */
+		public Extras(double glowWidth, int glowColor, double flashTicks, int rays, double rayLength, double ringSize,
+				double flameLength, int sparks, double sparkSpeed, double sparkSpread, int sparkColor) {
+			this(glowWidth, glowColor, flashTicks, rays, rayLength, ringSize, flameLength, sparks, sparkSpeed, sparkSpread,
+					sparkColor, null);
+		}
+
+		/** 총알을 에너지체로 그리게 한다. */
+		public Extras energy(Energy energy) {
+			return new Extras(glowWidth, glowColor, flashTicks, rays, rayLength, ringSize, flameLength, sparks, sparkSpeed,
+					sparkSpread, sparkColor, energy);
+		}
+	}
+
+	/**
+	 * 에너지체로 날아가는 총알: 빛 덩어리가 꼬리와 고리를 남기며 날아가, 닿은 곳에서 터진다.
+	 *
+	 * @param coreColor   가운데 색 (0xRRGGBB)
+	 * @param color       몸체 색
+	 * @param accentColor 감고 도는 빛줄기와 불티 색
+	 * @param size        덩어리 반지름 (블록)
+	 * @param tail        꼬리 길이 (블록)
+	 * @param trailTicks  지나간 자리에 빛이 남는 시간 (틱)
+	 * @param burstTicks  닿은 곳에서 터지는 시간 (틱)
+	 */
+	public record Energy(int coreColor, int color, int accentColor, double size, double tail, double trailTicks,
+			double burstTicks) {
 	}
 }
