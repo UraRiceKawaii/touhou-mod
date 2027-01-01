@@ -4,6 +4,7 @@ import com.touhoumod.ffa.FfaConfig;
 import com.touhoumod.ffa.FfaGame;
 import com.touhoumod.ffa.FfaScores;
 import com.touhoumod.network.MatchSyncPayload;
+import com.touhoumod.race.Race;
 import com.touhoumod.respawn.Respawns;
 import com.touhoumod.team.ZoneTeam;
 import com.touhoumod.zone.CaptureZone;
@@ -86,6 +87,9 @@ public final class Match {
 	public static List<Component> start(MinecraftServer server) {
 		if (running) {
 			return List.of(Component.translatable("message.touhoumod.match.already_running"));
+		}
+		if (Race.isRunning()) {
+			return List.of(Component.translatable("message.touhoumod.race.blocks_match"));
 		}
 		boolean ffa = MatchModes.isFfa();
 		List<Component> problems = new ArrayList<>();

@@ -25,6 +25,8 @@
 		"LevelRendererMixin",
 		"MouseHandlerMixin",
 		"PlayerDriveMixin",
+		"RaceDuskMixin",
+		"RaceSkyMixin",
 		"BodyTintMixin",
 		"PlayerModelMixin",
 		"ItemStackRenderStateAccessor",

@@ -62,6 +62,16 @@ public final class UltimateGauge {
 		refreshItems(player, false);
 	}
 
+	/** 게이지를 value로 되돌린다 (레이싱이 끝난 뒤, {@code race.RaceSnapshot}). */
+	public static void set(ServerPlayer player, double value) {
+		if (value > 0.0) {
+			player.setAttached(GAUGE, value);
+		} else {
+			player.removeAttached(GAUGE);
+		}
+		refreshItems(player, false);
+	}
+
 	/** 궁극기를 썼을 때. 쿨타임 0 모드면 줄지 않는다. */
 	public static void consume(ServerPlayer player) {
 		if (TouhouSettings.noCooldown()) {

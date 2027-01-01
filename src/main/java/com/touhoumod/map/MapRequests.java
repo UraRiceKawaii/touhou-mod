@@ -82,6 +82,11 @@ public final class MapRequests {
 					.withStyle(ChatFormatting.RED));
 			return false;
 		}
+		if (RaceMaps.overlaps(level, GameMaps.possibleArea(level, mapId, originX, originZ))) {
+			player.sendSystemMessage(Component.translatable("message.touhoumod.race.map_overlap_battle")
+					.withStyle(ChatFormatting.RED));
+			return false;
+		}
 		long now = level.getGameTime();
 		Pending pending = PENDING.get(player.getUUID());
 		boolean confirmed = retryHint == null || (pending != null && now <= pending.expires()

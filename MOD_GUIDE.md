@@ -68,7 +68,8 @@
 | `match`, `team` | 게임 진행, 모드, 관전, 팀 | `Match`, `MatchConfig`, `MatchModes`, `Teams`, `Relations`(적, 아군 판정) |
 | `ffa` | 개인전 | `FfaConfig`, `FfaZones`, `FfaGenerator`, `FfaReview`, `FfaRespawns` |
 | `level`, `ultimate`, `contribution` | 경험치, 게이지, 기여도 | `LevelConfig`, `UltimateConfig`, `ContributionConfig` |
-| `map` | 맵 짓기 | `GameMaps`(목록), `MapOne`, `MapTwo`, `MapThree` |
+| `race` | 르무엔 레이싱 | `Race`(진행), `RaceConfig`(수치), `RaceTrack`(길 모양과 높이), `RaceSnapshot`(참가 전 상태), `RaceRecords`(기록) |
+| `map` | 맵 짓기 | `GameMaps`(목록), `MapOne`, `MapTwo`, `MapThree`, `RaceMaps`와 `RaceMap`(레이싱 맵) |
 | `command`, `settings` | 명령어, 서버 설정 | `TouhouCommand`, `CcTestCommand`, `TouhouSettings` |
 | `network` | 서버와 클라이언트 사이 패킷 | `ModNetworking`(등록), `...Payload` |
 | `mixin` | 바닐라 동작 바꾸기 | 목록은 `touhoumod.mixins.json` |
@@ -82,6 +83,7 @@
 | `cutscene` | 컷신, 점령 시점, 방패 시점, 궁극기 이름 |
 | `hud`, `status`, `level`, `result`, `ffa`, `zone` | 화면 표시 (게이지, 탄약, 조준점, 버프창, 탭 목록, 결과, 거점) |
 | `hatate`, `tooltip` | 하타테 화면, 스킬 툴팁 |
+| `drive`, `race` | 르무엔 주행, 레이싱 (벽, 몸싸움, 화면 표시, 결과, 하늘색) |
 | `mixin` | 입력, 카메라, 모델 바꾸기. 목록은 `src/client/resources/touhoumod.client.mixins.json` |
 
 그림, 모델, 번역은 `src/main/resources/assets/touhoumod/`에 있다. 수치는 이름이 `Config`로 끝나는 클래스와 `character/roster`에 모여 있다.
@@ -530,6 +532,23 @@
 
 개인전은 `match start`로 시작할 수 없고 승인으로만 시작한다. 끝나면 자동 생성한 위치는 지워지고 직접 설치한 것은 남는다.
 
+### 르무엔 레이싱
+
+팀 점령전, 개인전과 따로 도는 모드다. 셋 중 하나만 진행할 수 있고, `/touhou mode`와는 상관없다.
+
+1. 관리자가 `/touhou race map create`로 전용 맵을 짓는다. 선 곳이 출발선 가운데가 되고 동쪽으로 달린다. 약 108×100, 위로 34블록을 쓴다. 대전 맵과 함께 둘 수 있지만 겹치면 짓지 않는다. 바뀐 지형은 `map remove`로 되돌린다.
+2. 참가자는 `/touhou race join`. 인원 제한이 없고 1명이어도 된다. 경기 중에는 참가할 수 없다.
+3. 관리자가 `/touhou race start`. 이때 참가자만 르무엔으로 바뀌어 출발 자리(한 줄에 3명)에 놓이고, 3, 2, 1, GO 뒤에 출발한다.
+4. 3바퀴를 먼저 돌면 1등. 1등이 들어오면 20초 뒤(모두 들어오면 바로) 끝나고, 못 들어온 사람은 미완주다. 먼저 들어온 사람은 관전한다.
+
+- **되돌리기**: 시작할 때 캐릭터, 아이템, 위치, 체력, 게임 모드, 궁극기 게이지, 경험치를 `RaceSnapshot`으로 저장하고, 끝나거나 나가거나 `stop`하면 되돌린다. 접속이 끊기면 그 경기는 미완주이고, 다시 들어올 때 되돌린다. 끝난 뒤 참가 목록은 비워진다.
+- **주행**: 르무엔 휠체어와 수치가 같다(`DriveSkill.startRace`). 10초 제한, 우클릭 해제, 적과 부딪혀 밀치기만 없다. 스킬 아이템은 없고 데미지도 받지 않는다.
+- **벽**: 참가자의 클라이언트가 `RaceTrack`의 곡선으로 막는다. 블록으로 만든 곡선 벽은 계단 모양이라 걸리기 때문이다. 길의 모양이나 너비를 바꾸면 맵도 다시 지어야 한다(`race map reset`).
+- **몸싸움**: 닿으면 둘 다 1m 밀리고 속도가 10% 준다. 슈퍼아머여도 밀린다. 같은 상대와는 1초에 한 번, 벽은 넘지 않는다.
+- **체크포인트**: 12개를 순서대로 지나야 한다. 진행 거리는 지난 위치 근처에서만 찾으므로 다리 위와 아래가 섞이지 않는다. 길을 벗어나면 마지막 체크포인트로 돌아간다.
+- **시간과 기록**: GO부터 잰다. 기록(가장 빠른 랩, 3바퀴)은 월드에 저장되고, 미완주나 `stop`이어도 이미 돈 바퀴는 랩 기록에 남는다.
+- 해 질 녘 하늘은 참가자 화면에서만 보인다(`RaceSky`).
+
 ## 7. 명령어
 
 모든 명령어는 `/touhou` 아래에 둔다. 새 명령어도 마찬가지다. 전체 목록은 `/touhou help`로 확인한다. 새 명령어는 `TouhouCommand`에 붙이고 `HELP` 목록과 언어 파일에 도움말 한 줄을 넣는다.
@@ -546,6 +565,8 @@
 | 모드 | `mode team`, `mode ffa` |
 | 개인전 (누구나) | `ffa join`, `ffa leave`, `ffa players` |
 | 개인전 (관리자) | `ffa setup`, `pos1`, `pos2`, `generate`, `list`, `tp <번호>`, `next`, `reroll <번호>/all`, `move <번호>`, `approve`, `cancel`, `save <이름>`, `load <이름>` |
+| 레이싱 (누구나) | `race join`, `race leave`, `race record`(내 기록과 상위 10명) |
+| 레이싱 (관리자) | `race start`, `race stop`, `race map create`, `race map reset`, `race map remove` |
 | 주행 (관리자) | `drive reload`(르무엔 휠체어 주행 수치 다시 읽기) |
 | 기타 | `clearmobs`(몹 없애기), `lock on/off`(캐릭터 변경 금지) |
 | 테스트 | `weather clear/dust/snow/rain/aurora/off`(텐시 날씨), `cctest <CC>/all` |

@@ -38,6 +38,9 @@ public final class ModNetworking {
 		PayloadTypeRegistry.clientboundPlay().register(DriveViewPayload.TYPE, DriveViewPayload.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(DriveTuningPayload.TYPE, DriveTuningPayload.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(MemorialPayload.TYPE, MemorialPayload.CODEC);
+		PayloadTypeRegistry.clientboundPlay().register(RaceStatePayload.TYPE, RaceStatePayload.CODEC);
+		PayloadTypeRegistry.clientboundPlay().register(RaceEventPayload.TYPE, RaceEventPayload.CODEC);
+		PayloadTypeRegistry.clientboundPlay().register(RaceResultPayload.TYPE, RaceResultPayload.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(ShieldWallPayload.TYPE, ShieldWallPayload.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(ShieldCutPayload.TYPE, ShieldCutPayload.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(LeapMarkPayload.TYPE, LeapMarkPayload.CODEC);

@@ -5,6 +5,9 @@ import com.touhoumod.client.wheelchair.WheelchairPreviewLayer;
 import com.touhoumod.client.wheelchair.Wheelchairs;
 import com.touhoumod.client.drive.DriveViews;
 import com.touhoumod.client.drive.SpeedLinesHud;
+import com.touhoumod.client.race.RaceClient;
+import com.touhoumod.client.race.RaceHud;
+import com.touhoumod.client.race.RaceResultScreen;
 import com.touhoumod.client.fx.MemorialHalo;
 import com.touhoumod.client.drive.DriveClient;
 import com.touhoumod.client.scope.ScopeHud;
@@ -120,6 +123,9 @@ public class TouhouModClient implements ClientModInitializer {
 		FfaCrowns.register();
 		FfaHud.register();
 		FfaResultClientState.register();
+		RaceClient.register();
+		RaceHud.register();
+		RaceResultScreen.register();
 		CameraControl.register();
 		CaptureViewHud.register();
 		UltimateTitleHud.register(); // 궁극기 이름 (컷신이 없을 때)

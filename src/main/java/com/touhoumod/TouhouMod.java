@@ -16,6 +16,7 @@ import com.touhoumod.command.TouhouCommand;
 import com.touhoumod.match.Match;
 import com.touhoumod.match.Spectators;
 import com.touhoumod.settings.WorldRules;
+import com.touhoumod.race.Race;
 import com.touhoumod.respawn.Respawns;
 import com.touhoumod.ultimate.ModComponents;
 import com.touhoumod.ultimate.UltimateGauge;
@@ -95,6 +96,7 @@ public class TouhouMod implements ModInitializer {
 		Spectators.register();
 		WorldRules.register();
 		UltimateGauge.register();
+		Race.register(); // 경기 중에는 팀이 있어도 즉시 부활하지 않도록 부활보다 먼저
 		Respawns.register();
 		PlayerLevels.register();
 		Contributions.register();

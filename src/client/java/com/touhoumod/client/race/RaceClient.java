@@ -1,0 +1,168 @@
+package com.touhoumod.client.race;
+
+import com.touhoumod.client.drive.DriveClient;
+import com.touhoumod.network.RaceEventPayload;
+import com.touhoumod.network.RaceStatePayload;
+import com.touhoumod.network.RaceStatePayload.Phase;
+import com.touhoumod.race.RaceConfig;
+import com.touhoumod.race.RaceTrack;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
+import net.minecraft.world.phys.Vec3;
+
+/**
+ * 내가 나간 레이싱의 상황 ({@link RaceStatePayload})과, 내 휠체어에 주는 영향: 출발 전 멈춤, 매끄러운 벽, 몸싸움.
+ *
+ * <p>벽은 블록이 아니라 {@link RaceTrack}의 곡선으로 막는다: 블록으로 만든 곡선 벽은 계단 모양이라 걸리기 때문이다.
+ * 휠체어는 벽 블록 바로 앞에서 곡선을 따라 미끄러진다.
+ */
+public final class RaceClient {
+	/** 직전 위치에서 앞뒤로 이만큼만 길을 찾는다 (블록). */
+	private static final double SEARCH = 8.0;
+	/** 밀려나는 거리를 나누어 움직이는 틱 수. */
+	private static final int BUMP_TICKS = 4;
+
+	private static RaceStatePayload state = RaceStatePayload.NONE;
+	/** 마지막 상태를 받은 뒤 지난 틱. */
+	private static int since;
+	/** 마지막으로 찾은 내 위치 (길을 따라 나아간 거리), 모르면 NaN. */
+	private static double spot = Double.NaN;
+
+	private static Vec3 push = Vec3.ZERO;
+	private static int pushTicks;
+
+	/** 화면 가운데 위 알림: 마지막 랩 시간과 최고 기록인지, 마지막 바퀴. */
+	private static int lapTime = -1;
+	private static boolean lapBest;
+	private static int lapTicks;
+	private static int finalLapTicks;
+	private static int goTicks;
+
+	private RaceClient() {
+	}
+
+	public static void register() {
+		ClientPlayNetworking.registerGlobalReceiver(RaceStatePayload.TYPE, (payload, context) -> accept(payload));
+		ClientPlayNetworking.registerGlobalReceiver(RaceEventPayload.TYPE, (payload, context) -> accept(payload));
+		ClientTickEvents.END_CLIENT_TICK.register(client -> {
+			since++;
+			lapTicks = Math.max(0, lapTicks - 1);
+			finalLapTicks = Math.max(0, finalLapTicks - 1);
+			goTicks = Math.max(0, goTicks - 1);
+		});
+		ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> client.execute(
+				() -> accept(RaceStatePayload.NONE)));
+	}
+
+	private static void accept(RaceStatePayload payload) {
+		if (state.phase() == Phase.COUNTDOWN && payload.phase() == Phase.RUNNING) {
+			goTicks = 20;
+		}
+		state = payload;
+		since = 0;
+		if (payload.phase() == Phase.NONE) {
+			spot = Double.NaN;
+			push = Vec3.ZERO;
+			pushTicks = lapTicks = finalLapTicks = goTicks = 0;
+		}
+	}
+
+	private static void accept(RaceEventPayload event) {
+		switch (event.kind()) {
+			case PLACE -> {
+				spot = Double.NaN;
+				pushTicks = 0;
+				DriveClient.place(event.a());
+			}
+			case BUMP -> {
+				if (DriveClient.driving()) {
+					push = new Vec3(event.a() / BUMP_TICKS, 0.0, event.b() / BUMP_TICKS);
+					pushTicks = BUMP_TICKS;
+					DriveClient.bumped(RaceConfig.BUMP_SPEED_KEPT);
+				}
+			}
+			case LAP -> {
+				lapTime = Math.round(event.a());
+				lapBest = event.b() > 0f;
+				lapTicks = 70;
+			}
+			case FINAL_LAP -> finalLapTicks = 60;
+		}
+	}
+
+	// ===================== 주행 =====================
+
+	/** 내가 경기에 나가 있는지 (완주하고 관전하는 동안 포함). */
+	public static boolean active() {
+		return state.phase() != Phase.NONE;
+	}
+
+	/** GO 전이라 움직일 수 없는지. */
+	public static boolean holding() {
+		return state.phase() == Phase.COUNTDOWN;
+	}
+
+	/** 이번 틱에 몸싸움으로 밀릴 거리. 부를 때마다 한 틱씩 줄어든다. */
+	public static Vec3 takePush() {
+		if (pushTicks <= 0) {
+			return Vec3.ZERO;
+		}
+		pushTicks--;
+		return push;
+	}
+
+	/** pos에서 move만큼 갈 때 벽을 넘지 않게 줄인 이동. 벽에 닿지 않으면 move 그대로. */
+	public static Vec3 limit(Vec3 pos, Vec3 move) {
+		RaceTrack track = RaceTrack.get();
+		double x = pos.x - state.originX() - 0.5;
+		double z = pos.z - state.originZ() - 0.5;
+		if (Double.isNaN(spot)) {
+			spot = track.locate(x, pos.y - state.originY(), z).s();
+		}
+		RaceTrack.Spot next = track.project(x + move.x, z + move.z, spot, SEARCH);
+		spot = next.s();
+		if (Math.abs(next.side()) <= RaceTrack.DRIVE_LIMIT) {
+			return move;
+		}
+		double side = Math.copySign(RaceTrack.DRIVE_LIMIT, next.side());
+		return new Vec3(track.x(spot, side) - x, move.y, track.z(spot, side) - z);
+	}
+
+	// ===================== 화면 표시 =====================
+
+	static RaceStatePayload state() {
+		return state;
+	}
+
+	/** GO까지 남은 틱 (카운트다운 중). */
+	static double countdownTicks(float partialTick) {
+		return Math.max(0.0, state.ticks() - since - partialTick);
+	}
+
+	/** GO부터 지난 시간 (밀리초). */
+	static int elapsed(float partialTick) {
+		return state.phase() == Phase.RUNNING ? (int) ((state.ticks() + since + partialTick) * 50.0) : 0;
+	}
+
+	/** 끝날 때까지 남은 틱, 아직 1등이 들어오지 않았으면 -1. */
+	static double endingTicks(float partialTick) {
+		return state.endingTicks() < 0 ? -1.0 : Math.max(0.0, state.endingTicks() - since - partialTick);
+	}
+
+	static int lapTime() {
+		return lapTicks > 0 ? lapTime : -1;
+	}
+
+	static boolean lapBest() {
+		return lapBest;
+	}
+
+	static boolean finalLap() {
+		return finalLapTicks > 0;
+	}
+
+	static boolean showGo() {
+		return goTicks > 0;
+	}
+}
