@@ -1,10 +1,12 @@
 package com.touhoumod.client.fx;
 
+import com.touhoumod.client.fx.shape.EnergyPelletShape;
 import com.touhoumod.client.render.FxCanvas;
 import com.touhoumod.client.render.FxFrame;
 import com.touhoumod.client.render.FxLayer;
 import com.touhoumod.skill.tenshi.KeystonePillars;
 import com.touhoumod.skill.gun.GunVisual;
+import com.touhoumod.util.Ticks;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.util.ARGB;
 import net.minecraft.util.Mth;
@@ -23,6 +25,7 @@ import java.util.Random;
  * 총알 하나의 모습 ({@link GunVisual}): 총구에서 번쩍이는 화염과, 날아가는 궤적.
  * 추가 이펙트({@link GunVisual.Extras})가 있으면 궤적 둘레 빛, 별처럼 뻗는 빛줄기, 퍼지는 빛 고리, 앞으로 뿜어지는 불꽃,
  * 튀는 불티도 그린다 (쏠 때마다 빛줄기 각도와 불티 방향이 다르다).
+ * 에너지체 총알({@link GunVisual.Energy})은 궤적 선 대신 {@link EnergyPelletShape}로 그린다.
  *
  * <p>판정은 서버가 하고, 여기서는 궤적이 어디서 멈출지만 클라이언트가 직접 찾는다 (블록, 처음 닿는 생명체, 사거리 끝).
  * 궤적은 실제 판정 경로를 따라 날아가되 모습은 눈이 아니라 총구 위치에서 출발한다.
@@ -124,7 +127,37 @@ final class BulletTracerEffect extends ClientEffect {
 
 	@Override
 	public int durationTicks() {
-		return Math.max(1, Math.max(duration, (int) Math.ceil(flashTicks) + 1));
+		GunVisual.Energy energy = visual.extras().energy();
+		double glowing = energy == null ? 0.0
+				: endDistance / speed - startAge + Math.max(energy.trailTicks(), energy.burstTicks());
+		return Math.max(1, Math.max(Math.max(duration, (int) Math.ceil(glowing)), (int) Math.ceil(flashTicks) + 1));
+	}
+
+	/** 에너지체 총알: 날아가는 덩어리, 지나간 자리의 빛, 멈춘 곳에서 터지는 모습. stop = 멈추는 거리. */
+	private void energy(FxCanvas canvas, GunVisual.Energy energy, Vec3 camera, double traveled, double stop, double age,
+			float alpha) {
+		Vec3 start = muzzle.subtract(camera);
+		Vec3 end = muzzle.lerp(aimEnd, stop / Math.max(1.0E-3, endDistance)).subtract(camera);
+		Vec3 path = end.subtract(start);
+		double length = path.length();
+		Vec3 way = length < 1.0E-4 ? direction : path.scale(1.0 / length);
+		// 총구와 눈의 위치가 달라 모습이 지나는 길이는 판정과 조금 다르다: 닿는 순간은 같게 맞춘다
+		double ratio = stop < 1.0E-4 ? 1.0 : length / stop;
+		EnergyPelletShape.Colors colors = new EnergyPelletShape.Colors(energy.coreColor(), energy.color(), energy.accentColor());
+		double flown = Math.min(length, traveled * ratio);
+		EnergyPelletShape.wake(canvas, start, way, flown, traveled * ratio, energy.trailTicks() * speed * ratio,
+				energy.size(), colors, alpha);
+		if (traveled < stop) {
+			double grown = energy.size() * Math.min(1.0, 0.45 + flown); // 총구에서 작게 나와 커진다
+			EnergyPelletShape.bolt(canvas, start.add(way.scale(flown)), way, Math.min(energy.tail(), flown), grown, colors,
+					age / Ticks.PER_SECOND, alpha);
+			return;
+		}
+		double k = (traveled - stop) / speed / energy.burstTicks();
+		float clear = (float) Mth.clamp((end.length() - 0.5) / 0.7, 0.0, 1.0); // 눈앞에서 터지면 시야를 가리지 않게
+		if (k < 1.0 && clear > 0f) {
+			EnergyPelletShape.burst(canvas, end, way, k, energy.size(), colors, seed, alpha * clear);
+		}
 	}
 
 	@Override
@@ -145,6 +178,9 @@ final class BulletTracerEffect extends ClientEffect {
 		Vec3 shotDir = aimEnd.subtract(muzzle);
 		shotDir = shotDir.lengthSqr() < 1.0E-8 ? new Vec3(0.0, 0.0, 1.0) : shotDir.normalize();
 		Vec3 dir = shotDir;
+		if (ex.energy() != null) {
+			frame.draw(FxLayer.GLOW, canvas -> energy(canvas, ex.energy(), camera, traveled, limit * total, age, alpha));
+		}
 
 		frame.draw(FxLayer.GLOW, canvas -> {
 			if (headT > tailT) {

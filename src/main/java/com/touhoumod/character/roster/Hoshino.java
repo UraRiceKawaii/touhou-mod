@@ -47,12 +47,16 @@ public final class Hoshino {
 
 	// ===================== 이펙트 (모습, 효과음은 여기서 바꾼다) =====================
 
-	/** 샷건 (항목 설명은 {@link GunVisual}): 굵고 짧은 궤적, 큰 총구 화염, 묵직한 총성. */
-	static final GunVisual SHOTGUN_FX = new GunVisual(TouhouMod.id("hoshino_shotgun"), 0.6f,
-			0xFFD9A0, 0.06, 1.6, 0xFFB060, 0.7,
+	/** 샷건 (항목 설명은 {@link GunVisual}): 산탄마다 분홍 에너지체가 날아가 터지고, 분홍 총구 화염, 묵직한 총성. */
+	static final GunVisual SHOTGUN_FX = new GunVisual(TouhouMod.id("hoshino_shotgun"), 0.8f,
+			0xFF5FA8, 0.0, 0.0, 0xFF6FB0, 1.0,
 			SoundFx.of(SoundEvents.GENERIC_EXPLODE, 0.45f, 1.7f), 1,
 			SoundFx.of(SoundEvents.CROSSBOW_LOADING_START, 0.9f, 0.7f),
-			SoundFx.of(SoundEvents.CROSSBOW_LOADING_END, 0.9f, 0.8f));
+			SoundFx.of(SoundEvents.CROSSBOW_LOADING_END, 0.9f, 0.8f),
+			// Extras(둘레 빛 굵기, 색, 화염 시간(틱), 빛줄기 수, 길이, 고리 지름, 불꽃 길이, 불티 수, 속도, 퍼짐, 색)
+			new GunVisual.Extras(0.0, 0, 3.0, 4, 1.6, 1.3, 0.8, 3, 0.5, 0.5, 0xFFB0D8)
+					// Energy(가운데 색, 몸체 색, 빛줄기 색, 반지름, 꼬리 길이, 지나간 빛 시간(틱), 터지는 시간(틱))
+					.energy(new GunVisual.Energy(0xFFFFFF, 0xFF4F9E, 0xFFA8D6, 0.16, 1.9, 4.0, 5.0)));
 
 	/** 보조권총. */
 	static final GunVisual SIDEARM_FX = new GunVisual(TouhouMod.id("hoshino_sidearm"), 0.6f,
@@ -92,10 +96,10 @@ public final class Hoshino {
 
 	/**
 	 * 호루스의 눈 (샷건). GunSpec 설명은 준코 참고. 산탄은 각도가 정해져 있어 퍼짐 폭은 조준점 간격에만, 속도는 궤적 그림에만 쓰인다
-	 * (판정은 쏘는 순간).
+	 * (판정은 쏘는 순간). 너무 빠르면 날아가는 모습이 보이지 않는다.
 	 */
 	public static final GunSkill EYE_OF_HORUS = new GunSkill(
-			new GunSpec(0.8, SHOTGUN_RANGE, 60.0, 2.0 * SHOTGUN_RANGE * Math.tan(Math.toRadians(22.5)), 0.0, 0.5, 4, 1.5,
+			new GunSpec(0.8, SHOTGUN_RANGE, 24.0, 2.0 * SHOTGUN_RANGE * Math.tan(Math.toRadians(22.5)), 0.0, 0.5, 4, 1.5,
 					5.0), SHOTGUN_FX)
 			.hold(new GunHold(30.0f, 1.5f, false))
 			.pellets(PELLET_ANGLES);
