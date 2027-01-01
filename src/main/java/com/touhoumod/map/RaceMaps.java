@@ -2,6 +2,7 @@ package com.touhoumod.map;
 
 import com.touhoumod.race.Race;
 import com.touhoumod.util.SafeSpots;
+import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.MinecraftServer;
@@ -51,8 +52,12 @@ public final class RaceMaps {
 
 	/** player가 선 곳이 출발선 가운데가 되게 짓는다. 전에 지은 레이싱 맵은 원래 블록으로 되돌린다. */
 	public static Result create(ServerPlayer player) {
-		return build(player.level(), player.getBlockX() - RaceMap.START_X, player.getOnPos().getY(),
-				player.getBlockZ() - RaceMap.START_Z);
+		return create(player.level(), new BlockPos(player.getBlockX(), player.getOnPos().getY(), player.getBlockZ()));
+	}
+
+	/** 바닥 블록 start가 출발선 가운데 길바닥이 되게 짓는다 (맵 설치 아이템). */
+	public static Result create(ServerLevel level, BlockPos start) {
+		return build(level, start.getX() - RaceMap.START_X, start.getY(), start.getZ() - RaceMap.START_Z);
 	}
 
 	/** 지어 둔 자리에 다시 짓는다. */

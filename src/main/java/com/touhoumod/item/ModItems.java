@@ -36,7 +36,7 @@ public final class ModItems {
 	private static final List<Item> ZONE_ITEMS = new ArrayList<>();
 	/** 개인전 아이템 (개인전 참가). */
 	private static final List<Item> FFA_ITEMS = new ArrayList<>();
-	/** 르무엔 레이싱 아이템 (레이싱 참가, 레이싱 시작). */
+	/** 르무엔 레이싱 아이템 (레이싱 맵 설치, 레이싱 참가, 레이싱 시작). */
 	private static final List<Item> RACE_ITEMS = new ArrayList<>();
 
 	/** 호시노가 왼손에 드는 것: 방어모드 방패, 공격모드 보조권총. */
@@ -67,6 +67,7 @@ public final class ModItems {
 		ZONE_ITEMS.add(register("map_2", props -> new MapPlaceItem(props, 2), new Item.Properties().stacksTo(1)));
 		ZONE_ITEMS.add(register("map_3", props -> new MapPlaceItem(props, 3), new Item.Properties().stacksTo(1)));
 		ZONE_ITEMS.add(register("match_start", MatchStartItem::new, new Item.Properties().stacksTo(1)));
+		RACE_ITEMS.add(register("race_map", RaceMapItem::new, new Item.Properties().stacksTo(1)));
 		RACE_ITEMS.add(register("race_join", RaceJoinItem::new, new Item.Properties().stacksTo(1)));
 		RACE_ITEMS.add(register("race_start", RaceStartItem::new, new Item.Properties().stacksTo(1)));
 		FFA_ITEMS.add(register("ffa_join", FfaJoinItem::new, new Item.Properties().stacksTo(1)));
