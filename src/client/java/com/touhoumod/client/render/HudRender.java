@@ -37,6 +37,12 @@ public final class HudRender {
 				(graphics, delta) -> painter.accept(new Canvas(graphics, delta.getGameTimeDeltaPartialTick(false))));
 	}
 
+	/** 매 프레임 painter로 그리되, 조준점, 핫바, 체력 같은 모든 표시보다 아래에 그린다 (조준경). */
+	public static void registerBehind(Identifier id, Consumer<HudCanvas> painter) {
+		HudElementRegistry.attachElementBefore(VanillaHudElements.MISC_OVERLAYS, id,
+				(graphics, delta) -> painter.accept(new Canvas(graphics, delta.getGameTimeDeltaPartialTick(false))));
+	}
+
 	/**
 	 * 바닐라 탭 플레이어 목록을 painter로 바꾼다. 바닐라 목록은 더 이상 그리지 않는다.
 	 * painter가 탭 키 확인까지 직접 한다. 다른 HUD보다 위에 그려지도록 바닐라 목록 자리에 그대로 들어간다.
@@ -94,6 +100,26 @@ public final class HudRender {
 		@Override
 		public void sprite(Identifier sprite, int x, int y, int width, int height) {
 			graphics.blitSprite(RenderPipelines.GUI_TEXTURED, sprite, x, y, width, height);
+		}
+
+		@Override
+		public double exactWidth() {
+			return Minecraft.getInstance().getWindow().getWidth() / (double) Minecraft.getInstance().getWindow().getGuiScale();
+		}
+
+		@Override
+		public double exactHeight() {
+			return Minecraft.getInstance().getWindow().getHeight() / (double) Minecraft.getInstance().getWindow().getGuiScale();
+		}
+
+		@Override
+		public void image(Identifier texture, double cx, double cy, double size) {
+			int unit = 256; // 정수 크기로 그린 뒤 원하는 크기로 줄인다
+			graphics.pose().pushMatrix();
+			graphics.pose().translate((float) cx, (float) cy);
+			graphics.pose().scale((float) (size / unit), (float) (size / unit));
+			graphics.blit(texture, -unit / 2, -unit / 2, unit / 2, unit / 2, 0f, 1f, 0f, 1f);
+			graphics.pose().popMatrix();
 		}
 
 		@Override

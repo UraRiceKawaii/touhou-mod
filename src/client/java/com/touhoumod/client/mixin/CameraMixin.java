@@ -1,5 +1,6 @@
 package com.touhoumod.client.mixin;
 
+import com.touhoumod.client.drive.DriveClient;
 import com.touhoumod.client.cutscene.CameraControl;
 import com.touhoumod.client.cutscene.CutsceneDirector;
 import net.minecraft.client.Camera;
@@ -37,6 +38,11 @@ public abstract class CameraMixin {
 
 	@Inject(method = "alignWithEntity", at = @At("TAIL"))
 	private void touhoumod$cutsceneCamera(float partialTick, CallbackInfo ci) {
+		DriveClient.frame();
+		double step = DriveClient.stepOffset(partialTick); // 턱과 계단을 부드럽게 타고 넘게
+		if (step != 0.0) {
+			setPosition(position().add(0.0, step, 0.0));
+		}
 		CutsceneDirector.CameraPose pose = CameraControl.cameraPose(partialTick, position(), yRot(), xRot());
 		if (pose == null) {
 			return;

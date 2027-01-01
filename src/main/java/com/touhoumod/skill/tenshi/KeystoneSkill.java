@@ -2,6 +2,7 @@ package com.touhoumod.skill.tenshi;
 
 import com.touhoumod.effect.Launches;
 import com.touhoumod.effect.MotionGuard;
+import com.touhoumod.effect.ForcedMoves;
 import com.touhoumod.effect.ModEffects;
 import com.touhoumod.network.LandingPreviewPayload;
 import com.touhoumod.respawn.SpawnZones;
@@ -155,10 +156,11 @@ public final class KeystoneSkill implements Skill {
 	/** 아군을 기둥 위로 올린다. 천장이 낮아 설 수 없거나 스스로 고정된 상태면 그대로 둔다 (기둥은 빠져나올 때까지 통과한다). */
 	private static void lift(LivingEntity ally, AABB box) {
 		Vec3 top = new Vec3(ally.getX(), box.maxY, ally.getZ());
-		if (!MotionGuard.canAffect(ally) || ally.hasEffect(ModEffects.ROOTED) || ally.hasEffect(ModEffects.BREAKTHROUGH)
+		if (!MotionGuard.canCrowdControl(ally) || ally.hasEffect(ModEffects.ROOTED)
 				|| ally.isPassenger() || !DashManager.fitsAt(ally, top)) {
 			return;
 		}
+		ForcedMoves.interrupt(ally); // 위치를 바꾸는 효과: 하던 일이 끊긴다
 		if (ally instanceof ServerPlayer player) {
 			player.connection.teleport(new PositionMoveRotation(top, Vec3.ZERO, 0.0f, 0.0f), Relative.ROTATION);
 		} else {

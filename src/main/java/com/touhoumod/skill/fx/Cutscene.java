@@ -28,8 +28,10 @@ import java.util.List;
  * @param shots  키프레임 목록 (시간 순서대로)
  * @param shakes 화면 흔들림 목록
  * @param dive   시전자 대신 에너지가 원점으로 떨어지는 모습 (없으면 null = 시전자가 실제 위치에 보임)
+ * @param scene  도중에 다른 곳을 비추는 장면으로 바뀜 (없으면 null)
  */
-public record Cutscene(Identifier id, List<Shot> shots, List<Shake> shakes, Dive dive) implements FxVisual {
+public record Cutscene(Identifier id, List<Shot> shots, List<Shake> shakes, Dive dive, Scene scene)
+		implements FxVisual {
 	/** 시야각 칸에 이 값을 쓰면 플레이어의 원래 시야각. */
 	public static final double PLAYER_FOV = 0.0;
 
@@ -41,8 +43,22 @@ public record Cutscene(Identifier id, List<Shot> shots, List<Shake> shakes, Dive
 		shakes = List.copyOf(shakes);
 	}
 
+	public Cutscene(Identifier id, List<Shot> shots, List<Shake> shakes, Dive dive) {
+		this(id, shots, shakes, dive, null);
+	}
+
 	public Cutscene(Identifier id, List<Shot> shots, List<Shake> shakes) {
-		this(id, shots, shakes, null);
+		this(id, shots, shakes, null, null);
+	}
+
+	/**
+	 * time초부터 바로 바뀌는 둘째 장면. 좌표의 원점은 시전자가 아니라 서버가 정한 여러 지점({@code Cutscenes.playScene})의 가운데이고,
+	 * 지점들이 흩어진 만큼 좌표가 함께 커져 모두 화면에 들어온다. 카메라는 벽에 당겨지지 않고, 가려지지 않는 쪽에서 비춘다.
+	 *
+	 * @param time  바뀌는 시간 (초)
+	 * @param shots 키프레임 (시간은 연출 시작부터)
+	 */
+	public record Scene(double time, List<Shot> shots) {
 	}
 
 	/**

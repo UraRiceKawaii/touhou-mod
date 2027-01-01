@@ -1,0 +1,53 @@
+{
+  "unit": "1.0 = 1 block",
+  "axes": "y up, +z = forward, origin = on the ground under the player's feet",
+  "wheels": [
+    {
+      "model": "wheel_pos_x",
+      "position": [
+        0.7,
+        0.4999,
+        -0.08
+      ],
+      "tilt_z_degrees": 16,
+      "radius": 0.52
+    },
+    {
+      "model": "wheel_neg_x",
+      "position": [
+        -0.7,
+        0.4999,
+        -0.08
+      ],
+      "tilt_z_degrees": -16,
+      "radius": 0.52
+    }
+  ],
+  "caster": {
+    "model": "caster",
+    "position": [
+      0,
+      0.056,
+      0.7
+    ],
+    "radius": 0.056
+  },
+  "wheel_transform_order": "translate(position) * rotateZ(tilt) * rotateX(spin); positive spin = rolling forward, spin = distance / radius (radians)",
+  "sitting_player": {
+    "hip_center": [
+      0,
+      0.82,
+      -0.12
+    ],
+    "body_center": [
+      0,
+      1.06,
+      -0.12
+    ],
+    "head_center": [
+      0,
+      1.65,
+      -0.12
+    ]
+  }
+}

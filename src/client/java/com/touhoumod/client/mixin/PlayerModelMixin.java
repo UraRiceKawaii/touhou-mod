@@ -2,6 +2,7 @@ package com.touhoumod.client.mixin;
 
 import com.touhoumod.client.fx.GunReloadPose;
 import com.touhoumod.client.fx.HeldShieldPose;
+import com.touhoumod.client.wheelchair.SeatedPose;
 import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.model.player.PlayerModel;
 import net.minecraft.client.renderer.entity.state.AvatarRenderState;
@@ -15,6 +16,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public abstract class PlayerModelMixin {
 	@Inject(method = "setupAnim(Lnet/minecraft/client/renderer/entity/state/AvatarRenderState;)V", at = @At("TAIL"))
 	private void touhoumod$reloadPose(AvatarRenderState state, CallbackInfo ci) {
+		SeatedPose.apply((HumanoidModel<?>) (Object) this, state);
 		HeldShieldPose.apply((HumanoidModel<?>) (Object) this, state);
 		float angle = GunReloadPose.angle(state.id);
 		if (angle > 0f) {

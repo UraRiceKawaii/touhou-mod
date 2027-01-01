@@ -5,6 +5,7 @@ import com.touhoumod.client.render.FxFrame;
 import com.touhoumod.client.render.FxLayer;
 import com.touhoumod.skill.tenshi.KeystonePillars;
 import com.touhoumod.skill.gun.GunVisual;
+import com.touhoumod.util.Ticks;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.util.ARGB;
 import net.minecraft.util.Mth;
@@ -46,6 +47,8 @@ final class BulletTracerEffect extends ClientEffect {
 	private final double speed;
 	private final double startAge;
 	private final int duration;
+	/** 지나간 길이 남아 있는 시간 (틱, 0이면 궤적 길이만큼만 보인다). */
+	private final double trail;
 	/** 총구 화염이 보이는 시간 (틱). */
 	private final double flashTicks;
 	/** 쏘는 사람 1인칭 화면에서 총구 화염(빛줄기, 고리, 불꽃 포함) 크기 배율. */
@@ -80,7 +83,9 @@ final class BulletTracerEffect extends ClientEffect {
 		this.startAge = startAge;
 		this.endDistance = stopDistance(level, shooter, origin, direction, range, size);
 		this.aimEnd = origin.add(direction.scale(endDistance));
-		this.duration = (int) Math.ceil((endDistance + visual.tracerLength()) / this.speed - startAge) + 1;
+		this.trail = visual.trailSeconds() * Ticks.PER_SECOND;
+		this.duration = (int) Math.ceil((endDistance + (trail > 0.0 ? 0.0 : visual.tracerLength())) / this.speed
+				+ trail - startAge) + 1;
 		this.flashTicks = Math.max(0.5, visual.extras().flashTicks());
 		this.seed = Double.doubleToLongBits(muzzle.x * 31.0 + muzzle.y * 7.0 + muzzle.z * 17.0 + startAge)
 				^ Double.doubleToLongBits(direction.x + direction.z * 3.0);
@@ -138,7 +143,11 @@ final class BulletTracerEffect extends ClientEffect {
 		double total = Math.max(1.0E-3, endDistance);
 		double limit = limit(traveled, frame.partialTick()) / total;
 		double headT = Math.min(limit, traveled / total);
-		double tailT = Math.max(0.0, Math.min(limit, (traveled - visual.tracerLength()) / total));
+		double length = trail > 0.0 ? trail * speed : visual.tracerLength();
+		double tailT = Math.max(0.0, Math.min(limit, (traveled - length) / total));
+		// 레이저 궤적: 점마다 총알이 지나간 뒤 지난 시간만큼 옅어진다. 아니면 머리가 가장 진하다
+		float headAlpha = trail > 0.0 ? (float) Mth.clamp(1.0 - (traveled - headT * total) / length, 0.0, 1.0) : 1f;
+		float tailAlpha = trail > 0.0 ? (float) Mth.clamp(1.0 - (traveled - tailT * total) / length, 0.0, 1.0) : 0f;
 		Vec3 head = muzzle.lerp(aimEnd, headT).subtract(camera);
 		Vec3 tail = muzzle.lerp(aimEnd, tailT).subtract(camera);
 		Vec3 flashAt = muzzle.subtract(camera);
@@ -149,10 +158,10 @@ final class BulletTracerEffect extends ClientEffect {
 		frame.draw(FxLayer.GLOW, canvas -> {
 			if (headT > tailT) {
 				if (ex.glowWidth() > 0.0) { // 궤적 둘레로 번지는 빛
-					line(canvas, tail, head, tracerWidth * ex.glowWidth(), ex.glowColor(), alpha * 0.35f,
-							false);
+					line(canvas, tail, head, tracerWidth * ex.glowWidth(), ex.glowColor(), alpha * 0.35f * tailAlpha,
+							alpha * 0.35f * headAlpha, false);
 				}
-				line(canvas, tail, head, tracerWidth, tracerColor, alpha, true);
+				line(canvas, tail, head, tracerWidth, tracerColor, alpha * tailAlpha, alpha * headAlpha, true);
 			}
 			if (age < flashTicks) {
 				float k = (float) (1.0 - age / flashTicks);
@@ -180,21 +189,27 @@ final class BulletTracerEffect extends ClientEffect {
 	/** 카메라를 향한 얇은 띠 (꼬리 투명 → 머리 진함). 좌표는 카메라 기준. */
 	private static void line(FxCanvas canvas, Vec3 tail, Vec3 head, double width, int rgb, float alpha,
 			boolean core) {
+		line(canvas, tail, head, width, rgb, 0f, alpha, core);
+	}
+
+	private static void line(FxCanvas canvas, Vec3 tail, Vec3 head, double width, int rgb, float tailAlpha, float alpha,
+			boolean core) {
 		Vec3 axis = head.subtract(tail);
 		Vec3 side = axis.cross(tail.add(head).scale(0.5));
 		if (side.lengthSqr() < 1.0E-10 || width <= 0.0) {
 			return;
 		}
 		side = side.normalize().scale(width / 2.0);
-		int tailColor = FxCanvas.argb(rgb, 0f);
+		int tailColor = FxCanvas.argb(rgb, tailAlpha);
 		int headColor = FxCanvas.argb(rgb, alpha);
 		canvas.quad(tail.add(side), head.add(side), head.subtract(side), tail.subtract(side),
 				tailColor, headColor, headColor, tailColor);
 		if (core) { // 가운데 밝은 심
 			Vec3 c = side.scale(0.35);
 			int coreHead = FxCanvas.argb(0xFFFFFF, alpha * 0.8f);
+			int coreTail = tailAlpha > 0f ? FxCanvas.argb(0xFFFFFF, tailAlpha * 0.8f) : tailColor;
 			canvas.quad(tail.add(c), head.add(c), head.subtract(c), tail.subtract(c),
-					tailColor, coreHead, coreHead, tailColor);
+					coreTail, coreHead, coreHead, coreTail);
 		}
 	}
 

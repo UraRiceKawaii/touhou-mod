@@ -9,9 +9,12 @@ import com.touhoumod.effect.ModEffects;
 import com.touhoumod.skill.FiringFrenzySkill;
 import com.touhoumod.skill.fx.ShardWingVisual;
 import com.touhoumod.util.Ticks;
+import com.touhoumod.skill.lemuen.MemorialSkill;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.core.Holder;
 import net.minecraft.util.Mth;
+import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec3;
@@ -25,9 +28,11 @@ import java.util.List;
 import java.util.Map;
 import java.util.Random;
 import java.util.Set;
+import java.util.function.Supplier;
 
 /**
  * 발포 중독증({@link ModEffects#FIRING_FRENZY}) 중인 플레이어 등 뒤의 파편 폭발 날개 ({@link ShardWingVisual}, 엑시아 궁극기).
+ * 르무엔 궁극기의 하얀 날개({@link ModEffects#MEMORIAL_WINGS})도 색과 모양 설정만 다른 같은 날개다 ({@link #WINGS}).
  *
  * <ul>
  *   <li>등 뒤 금빛 광원에서 붉은 결정 파편이 양옆으로 터져 나온 날개. 분홍 잔상, 가시 돋은 붉은 호, 일렁이는 금빛 번개가
@@ -235,27 +240,36 @@ public final class FrenzyWings {
 		}
 	}
 
-	private static final Map<Integer, Anim> ANIMS = new HashMap<>();
-	private static ShardWingVisual designFor;
-	private static Design[] designs;
+	/** 날개가 달리는 상태 효과 하나와 그 모습, 진행 중인 날개들. */
+	private record Wings(Holder<MobEffect> effect, Supplier<ShardWingVisual> visual, Map<Integer, Anim> anims) {
+		Wings(Holder<MobEffect> effect, Supplier<ShardWingVisual> visual) {
+			this(effect, visual, new HashMap<>());
+		}
+	}
+
+	private static final List<Wings> WINGS = List.of(
+			new Wings(ModEffects.FIRING_FRENZY, FiringFrenzySkill::wingVisual),
+			new Wings(ModEffects.MEMORIAL_WINGS, MemorialSkill::wingVisual));
+	private static final Map<ShardWingVisual, Design[]> DESIGNS = new HashMap<>();
 
 	private FrenzyWings() {
 	}
 
 	public static void register() {
-		FxRender.register(FrenzyWings::render);
+		WINGS.forEach(wings -> FxRender.register(frame -> render(frame, wings)));
 	}
 
-	private static void render(FxFrame frame) {
-		ShardWingVisual visual = FiringFrenzySkill.wingVisual();
+	private static void render(FxFrame frame, Wings kind) {
+		Map<Integer, Anim> anims = kind.anims();
+		ShardWingVisual visual = kind.visual().get();
 		Minecraft mc = Minecraft.getInstance();
 		ClientLevel level = mc.level;
 		if (visual == null || level == null) {
-			ANIMS.clear();
+			anims.clear();
 			return;
 		}
-		List<Integer> holders = StatusMarkersClient.holders(ModEffects.FIRING_FRENZY);
-		if (holders.isEmpty() && ANIMS.isEmpty()) {
+		List<Integer> holders = StatusMarkersClient.holders(kind.effect());
+		if (holders.isEmpty() && anims.isEmpty()) {
 			return;
 		}
 		float pt = frame.partialTick();
@@ -264,14 +278,14 @@ public final class FrenzyWings {
 
 		Set<Integer> wanted = new HashSet<>(holders);
 		for (int id : wanted) {
-			Anim anim = ANIMS.get(id);
+			Anim anim = anims.get(id);
 			if (anim == null || anim.shattering()) {
-				ANIMS.put(id, new Anim(time)); // 새로 걸림 (부서지는 중에 다시 걸리면 처음부터 펼친다)
+				anims.put(id, new Anim(time)); // 새로 걸림 (부서지는 중에 다시 걸리면 처음부터 펼친다)
 			}
 		}
 
 		List<List<Quad>> wings = new ArrayList<>();
-		Iterator<Map.Entry<Integer, Anim>> it = ANIMS.entrySet().iterator();
+		Iterator<Map.Entry<Integer, Anim>> it = anims.entrySet().iterator();
 		while (it.hasNext()) {
 			Map.Entry<Integer, Anim> entry = it.next();
 			int id = entry.getKey();
@@ -408,13 +422,11 @@ public final class FrenzyWings {
 
 	/** 한쪽 날개씩 고정된 모양 ([0] = 왼쪽, [1] = 오른쪽). 설정이 바뀌면 다시 만든다. */
 	private static Design[] designs(ShardWingVisual v) {
-		if (designFor != v || designs == null) {
-			Design rightSide = design(v, v.layout().seed());
-			Design leftSide = v.layout().mirrored() ? rightSide : design(v, v.layout().seed() * 31L + 17L);
-			designs = new Design[] {leftSide, rightSide};
-			designFor = v;
-		}
-		return designs;
+		return DESIGNS.computeIfAbsent(v, visual -> {
+			Design rightSide = design(visual, visual.layout().seed());
+			Design leftSide = visual.layout().mirrored() ? rightSide : design(visual, visual.layout().seed() * 31L + 17L);
+			return new Design[] {leftSide, rightSide};
+		});
 	}
 
 	private static Design design(ShardWingVisual v, long seed) {

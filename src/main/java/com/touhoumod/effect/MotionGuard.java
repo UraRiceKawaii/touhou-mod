@@ -38,7 +38,10 @@ public final class MotionGuard {
 		return canAffect(target) && !isImmune(target);
 	}
 
-	/** CC와 강제 이동에 면역인지 (호시노: 방어태세 강화의 슈퍼아머, 집중 돌파의 준비와 도약, 텐시: 비상천 시전). */
+	/**
+	 * CC, 슬로우(텐시의 눈), 강제 이동에 면역인지 (호시노: 방어태세 강화의 슈퍼아머, 집중 돌파의 준비와 도약, 텐시: 비상천 시전,
+	 * 르무엔: 휠체어 주행의 슈퍼아머, 강제적인 추모 시전).
+	 */
 	public static boolean isImmune(LivingEntity target) {
 		return target.hasEffect(ModEffects.SUPER_ARMOR) || target.hasEffect(ModEffects.BREAKTHROUGH);
 	}
