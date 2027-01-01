@@ -10,6 +10,7 @@ import com.touhoumod.skill.fx.Cutscene;
 import com.touhoumod.skill.fx.ShardWingVisual;
 import com.touhoumod.skill.fx.SoundFx;
 import com.touhoumod.skill.fx.SoundLayers;
+import com.touhoumod.skill.gun.GunCrosshair;
 import com.touhoumod.skill.gun.GunHold;
 import com.touhoumod.skill.gun.GunSkill;
 import com.touhoumod.skill.gun.GunSpec;
@@ -95,6 +96,14 @@ public final class Lemuen {
 					Cutscene.Shot.at(0.48, 7.0, 4.5, -14.0, 0.0, 5.0, 0.0, 80.0),
 					Cutscene.Shot.at(1.0, 6.5, 4.0, -13.0, 0.0, 3.5, 0.0, 78.0))));
 
+	/** 조준경을 쓰지 않을 때의 조준점: 조준경 그림과 같은 하얀 수정 조각과 분홍 고리. 안쪽 간격 = 실제 탄퍼짐. */
+	public static final GunCrosshair CROSSHAIR = new GunCrosshair(
+			new GunCrosshair.Normal(0xFFFFFF, 0x3A1030, 1.0f, 0.5, 1.0, 3.5, 1.0, 4.0, 3.0, 1.0, 2.0),
+			new GunCrosshair.Hit(0xFFD0EA, 0xFF2A5E, 5.0, 3.5, 1.0, 0.25, 0.5),
+			new GunCrosshair.Reload(0xFFFFFF, 0xFFC0E4, 0.3f, 6.0, 1.0), null)
+			// Crystal(색, 둘레 빛 색, 가운데 점, 조각 길이, 조각 굵기, 고리 굵기, 고리 조각 길이(도), 고리 불투명도, 쏠 때 벌어지는 거리)
+			.crystal(new GunCrosshair.Crystal(0xFFFFFF, 0xFF7CC0, 1.2, 8.0, 1.7, 0.7, 44.0, 0.85f, 4.0));
+
 	// ===================== 스킬 =====================
 
 	/**
@@ -114,7 +123,7 @@ public final class Lemuen {
 	 *       부딪힌 적이 밀려나는 거리, 떠오르는 속도(틱당 블록), 같은 적을 다시 미는 간격(초))
 	 */
 	public static final DriveSkill DRIVE = new DriveSkill(
-			new DriveSkill.Stats(10.0, 1.95, 1.2, 0.7, 1.0, 1.0, 0.25, 1.0), DRIVE_FX);
+			new DriveSkill.Stats(10.0, 2.5, 1.2, 0.7, 1.0, 1.0, 0.25, 1.0), DRIVE_FX);
 
 	/** 강제적인 추모. Stats(탄이 떨어질 때까지(초), 원 반지름, 맞는 높이), Effects(날개, 시전, 조준점, 떨어지는 소리). */
 	public static final MemorialSkill FORCED_MEMORIAL = new MemorialSkill(

@@ -76,7 +76,13 @@ public final class DriveViews {
 		if (mc.isPaused()) {
 			return;
 		}
-		SHOWN.keySet().removeIf(id -> !isDriving(id) || mc.level == null || mc.level.getEntity(id) == null);
+		SHOWN.keySet().removeIf(id -> {
+			boolean gone = !isDriving(id) || mc.level == null || mc.level.getEntity(id) == null;
+			if (gone) {
+				DriveFx.forget(id);
+			}
+			return gone;
+		});
 		for (Map.Entry<Integer, Shown> entry : SHOWN.entrySet()) {
 			Shown shown = entry.getValue();
 			if (!shown.local) {
@@ -100,6 +106,6 @@ public final class DriveViews {
 
 	private static DriveView lerp(float k, DriveView a, DriveView b) {
 		return new DriveView(Mth.rotLerp(k, a.heading(), b.heading()), Mth.rotLerp(k, a.course(), b.course()),
-				Mth.lerp(k, a.tilt(), b.tilt()), b.drifting(), b.boosting());
+				Mth.lerp(k, a.tilt(), b.tilt()), b.drifting(), b.boosting(), b.braking());
 	}
 }

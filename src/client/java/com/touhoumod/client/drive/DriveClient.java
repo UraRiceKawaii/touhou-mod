@@ -11,6 +11,7 @@ import com.touhoumod.util.Ticks;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
+import net.minecraft.client.CameraType;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.util.Mth;
@@ -43,6 +44,8 @@ public final class DriveClient {
 	/** 지금 몰고 있는 플레이어 (부활, 월드 이동으로 바뀌면 끝난다). */
 	private static LocalPlayer driver;
 	private static DrivePhysics.Controls controls = DrivePhysics.Controls.NONE;
+	/** 주행을 시작하며 1인칭에서 3인칭으로 바꿨는지. */
+	private static boolean switchedCamera;
 	private static boolean endSent;
 	/** 주행이 끝난 뒤 쉬프트를 한 번 뗄 때까지 무시한다. */
 	private static boolean ignoreShift;
@@ -66,7 +69,25 @@ public final class DriveClient {
 			physics = null;
 			driver = null;
 			ignoreShift = false;
+			restoreCamera(client);
 		}));
+	}
+
+	/** 주행을 시작하며 바꾼 시점을 1인칭으로 되돌린다. 주행 중에 직접 시점을 바꿨으면 그대로 둔다. */
+	private static void restoreCamera(Minecraft mc) {
+		if (switchedCamera && mc.options.getCameraType() == CameraType.THIRD_PERSON_BACK) {
+			mc.options.setCameraType(CameraType.FIRST_PERSON);
+		}
+		switchedCamera = false;
+	}
+
+	/** 내 지금 속도 (최고 속도 비율, 순간부스트 중에는 1을 넘는다). 주행 중이 아니면 0. */
+	static double pace() {
+		return physics == null ? 0.0 : Math.abs(physics.speed()) / DriveSkill.stats().maxSpeed();
+	}
+
+	static boolean boosting() {
+		return physics != null && physics.boosting();
 	}
 
 	/** 지금 내가 휠체어를 몰고 있는지. */
@@ -86,6 +107,7 @@ public final class DriveClient {
 				player.setDeltaMovement(0.0, player.getDeltaMovement().y, 0.0); // 관성을 남기지 않는다
 			}
 			driver = null;
+			restoreCamera(mc);
 		}
 		if (wanted && physics == null) {
 			DriveSkill.Stats stats = DriveSkill.stats();
@@ -97,6 +119,10 @@ public final class DriveClient {
 					Ticks.fromSecondsAtLeastOne(stats.boostSeconds()),
 					Ticks.fromSecondsAtLeastOne(stats.boostWindowSeconds()), heading, speed);
 			driver = player;
+			if (mc.options.getCameraType().isFirstPerson()) { // 주행은 3인칭으로 본다 (원래 3인칭이면 그대로)
+				switchedCamera = true;
+				mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
+			}
 			endSent = false;
 			ignoreShift = false;
 			forwardDown = mc.options.keyUp.isDown();
@@ -202,7 +228,7 @@ public final class DriveClient {
 
 	private static DriveView view() {
 		return new DriveView((float) physics.heading(), (float) physics.course(),
-				(float) physics.tilt(DriveTuning.current()), physics.drifting(), physics.boosting());
+				(float) physics.tilt(DriveTuning.current()), physics.drifting(), physics.boosting(), physics.braking());
 	}
 
 	/** 턱을 넘은 뒤 카메라와 내 모습에 더할 높이 (블록). */

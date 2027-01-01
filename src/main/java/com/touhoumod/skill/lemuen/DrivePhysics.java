@@ -31,6 +31,10 @@ public final class DrivePhysics {
 	/** 벽에 비스듬히 닿아 있는 동안 차체가 벽 방향으로 돌아가는 비율 (틱마다). */
 	private static final double WALL_ALIGN = 0.15;
 
+	/** 이보다 느리면(최고 속도 비율) 브레이크를 밟아도 바퀴가 미끄러지지 않는다. */
+	private static final double BRAKE_MARK_SPEED = 0.08;
+
+	private boolean braking;
 	private final double maxSpeed;
 	private final double boostSpeed;
 	private final int boostTicks;
@@ -102,6 +106,11 @@ public final class DrivePhysics {
 		return boostLeft > 0;
 	}
 
+	/** 앞으로 달리다가 브레이크를 밟는 중인지 (거의 멈췄으면 아니다). */
+	public boolean braking() {
+		return braking && speed > maxSpeed * BRAKE_MARK_SPEED;
+	}
+
 	/** 이번 틱에 순간부스트가 시작됐는지. */
 	public boolean boostStarted() {
 		return boostStarted;
@@ -124,6 +133,7 @@ public final class DrivePhysics {
 	/** 한 틱 진행한다. 공중(grounded = false)에서는 조작이 듣지 않고 관성만 남는다. */
 	public void step(Controls c, boolean grounded, DriveTuning t) {
 		boostStarted = false;
+		braking = false;
 		if (!grounded) {
 			boostWindow = Math.max(0, boostWindow - 1);
 			return;
@@ -226,7 +236,7 @@ public final class DrivePhysics {
 	// ---------- 속도 ----------
 
 	private void updateSpeed(Controls c, DriveTuning t) {
-		boolean braking = drift == 0 && (c.shift() || c.back() && !c.forward() && speed > 0.0
+		braking = drift == 0 && (c.shift() || c.back() && !c.forward() && speed > 0.0
 				|| c.forward() && !c.back() && speed < 0.0);
 		if (boostLeft > 0) {
 			if (braking) {

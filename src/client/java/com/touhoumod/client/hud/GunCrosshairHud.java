@@ -196,6 +196,8 @@ public final class GunCrosshairHud {
 				inner = drawSidearm(canvas, style, cx, cy, pxPerTan * pistol.spreadWidth() / 2.0 / pistol.range(), dt);
 			}
 			bottom = drawRing(canvas, style, state, cx, cy, spreadX, inner);
+		} else if (style.crystal() != null) {
+			bottom = drawCrystal(canvas, style, state, cx, cy, spreadX, spreadY);
 		} else if (normalAlpha > 0.01) {
 			bottom = drawNormal(canvas, style, state, cx, cy, spreadX, spreadY, normalAlpha);
 		}
@@ -242,6 +244,60 @@ public final class GunCrosshairHud {
 			}
 		}
 		return reloading ? r.radius() + r.width() / 2.0 + o : gapY + len + o;
+	}
+
+	/** 저격총 조준점 (장전 중이면 고리가 차오름). @return 가운데에서 아래로 차지하는 거리 */
+	private static double drawCrystal(HudCanvas canvas, GunCrosshair style, GunStatePayload state, double cx,
+			double cy, double spreadX, double spreadY) {
+		GunCrosshair.Crystal c = style.crystal();
+		double minGap = style.normal().minGap();
+		double kick = smooth(shownKick) * c.kick();
+		double gapX = Math.max(minGap, spreadX) + kick;
+		double gapY = Math.max(minGap, spreadY) + kick;
+		double radius = Math.max(gapX, gapY) + c.length() * 0.35;
+		boolean reloading = state.visible() && state.reloading();
+		if (reloading) {
+			double progress = Math.max(0.0, Math.min(1.0, state.reloadProgress()));
+			ring(canvas, cx, cy, radius, c.arcWidth(), progress, 1.0, c.color(), style.reload().trackAlpha());
+			ring(canvas, cx, cy, radius, c.arcWidth() * 3.5, 0.0, progress, c.glowColor(), 0.3);
+			ring(canvas, cx, cy, radius, c.arcWidth() * 1.3, 0.0, progress, c.color(), 1.0);
+		} else {
+			double half = c.arc() / 720.0;
+			for (double at = 0.125; at < 1.0; at += 0.25) {
+				ring(canvas, cx, cy, radius, c.arcWidth() * 3.0, at - half, at + half, c.glowColor(), c.arcAlpha() * 0.35);
+				ring(canvas, cx, cy, radius, c.arcWidth(), at - half, at + half, c.glowColor(), c.arcAlpha());
+			}
+			double down = c.length() * 1.5;
+			for (int pass = 0; pass < 3; pass++) { // 어두운 테두리 → 분홍 빛 → 하얀 조각
+				double grow = pass == 0 ? 1.4 : pass == 1 ? 0.8 : 0.0;
+				int argb = pass == 0 ? argb(style.normal().outlineColor(), 0.45)
+						: pass == 1 ? argb(c.glowColor(), 0.9) : argb(c.color(), 1.0);
+				crystal(canvas, cx, cy, 1, 0, gapX, c.length(), c.width(), grow, argb);
+				crystal(canvas, cx, cy, -1, 0, gapX, c.length(), c.width(), grow, argb);
+				crystal(canvas, cx, cy, 0, -1, gapY, c.length(), c.width(), grow, argb);
+				crystal(canvas, cx, cy, 0, 1, gapY, down, c.width(), grow, argb);
+			}
+		}
+		double dot = c.dotSize();
+		canvas.rect(cx, cy, dot + 1.6, dot + 1.6, Math.PI / 4.0, argb(style.normal().outlineColor(), 0.45));
+		canvas.rect(cx, cy, dot + 0.9, dot + 0.9, Math.PI / 4.0, argb(c.glowColor(), 0.95));
+		canvas.rect(cx, cy, dot, dot, Math.PI / 4.0, argb(c.color(), 1.0));
+		return reloading ? radius + c.arcWidth() : gapY + c.length() * 1.5;
+	}
+
+	/** (dx, dy) 쪽으로 뻗은 뾰족한 조각: 안쪽 1/4에서 가장 굵고 바깥 끝으로 길게 가늘어진다. grow = 둘레로 키우는 두께. */
+	private static void crystal(HudCanvas canvas, double cx, double cy, int dx, int dy, double from, double length,
+			double width, double grow, int argb) {
+		int steps = 12;
+		double start = from - grow / 2.0;
+		double size = length + grow;
+		double angle = dy == 0 ? 0.0 : Math.PI / 2.0;
+		for (int i = 0; i < steps; i++) {
+			double k = (i + 0.5) / steps;
+			double thick = (k < 0.25 ? k / 0.25 : (1.0 - k) / 0.75) * width + grow;
+			double at = start + size * k;
+			canvas.rect(cx + dx * at, cy + dy * at, size / steps, thick, angle, argb);
+		}
 	}
 
 	/** 산탄총 조준점 (장전 중이면 고리가 차오름). inner = 안쪽에 비워 둘 반지름. @return 가운데에서 아래로 차지하는 거리 */
