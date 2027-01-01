@@ -1,6 +1,7 @@
 package com.touhoumod.client.race;
 
 import com.touhoumod.TouhouMod;
+import com.touhoumod.client.drive.DriveClient;
 import com.touhoumod.client.render.HudCanvas;
 import com.touhoumod.client.render.HudRender;
 import com.touhoumod.network.RaceStatePayload;
@@ -13,7 +14,7 @@ import java.util.List;
 
 /**
  * 레이싱 화면 표시. 왼쪽 위: 내 순위, 바퀴, 랩 시간, 전체 시간. 오른쪽 위: 모든 참가자의 순위표.
- * 가운데 위: 카운트다운, 끝날 때까지 남은 시간, 랩 시간, 마지막 바퀴, 거꾸로 달리기 경고. 시야 중앙은 비워 둔다.
+ * 오른쪽 아래: 지금 속도 (시속, 1블록 = 1m). 가운데 위: 카운트다운, 끝날 때까지 남은 시간, 랩 시간, 마지막 바퀴, 거꾸로 달리기 경고. 시야 중앙은 비워 둔다.
  */
 public final class RaceHud {
 	private static final int PANEL = 0x90000000;
@@ -26,6 +27,9 @@ public final class RaceHud {
 	private static final int MARGIN = 6;
 	private static final int PANEL_WIDTH = 104;
 	private static final int ROW = 10;
+	private static final int SPEED_WIDTH = 56;
+	/** 화면 아래에서 속도 칸 위까지 (경험치, 게이지 표시 위). */
+	private static final int SPEED_BOTTOM = 90;
 
 	private RaceHud() {
 	}
@@ -50,6 +54,9 @@ public final class RaceHud {
 			drawMine(canvas, rows.get(mine), mine + 1, rows.size());
 		}
 		drawRanking(canvas, rows, mine);
+		if (DriveClient.driving()) {
+			drawSpeed(canvas);
+		}
 		drawTop(canvas);
 	}
 
@@ -96,6 +103,15 @@ public final class RaceHud {
 			canvas.text(name, x0 + 3, y + 1, color);
 			canvas.text(state, x1 - 3 - canvas.textWidth(state), y + 1, row.time() >= 0 ? GOLD : DIM);
 		}
+	}
+
+	private static void drawSpeed(HudCanvas canvas) {
+		int color = DriveClient.boosting() ? GOLD : TEXT;
+		int cx = canvas.width() - MARGIN - SPEED_WIDTH / 2;
+		int y = canvas.height() - SPEED_BOTTOM;
+		canvas.fill(cx - SPEED_WIDTH / 2, y, cx + SPEED_WIDTH / 2, y + 40, PANEL);
+		canvas.scaledCenteredText(String.valueOf(Math.round(DriveClient.speed() * 3.6)), cx, y + 4, 2.5f, color);
+		canvas.centeredText("km/h", cx, y + 29, DIM);
 	}
 
 	private static void drawTop(HudCanvas canvas) {

@@ -90,7 +90,12 @@ public final class DriveClient {
 		return physics == null ? 0.0 : Math.abs(physics.speed()) / DriveSkill.stats().maxSpeed();
 	}
 
-	static boolean boosting() {
+	/** 내 지금 속도 (초당 블록). 주행 중이 아니면 0. */
+	public static double speed() {
+		return physics == null ? 0.0 : Math.abs(physics.speed()) * Ticks.PER_SECOND;
+	}
+
+	public static boolean boosting() {
 		return physics != null && physics.boosting();
 	}
 
@@ -217,7 +222,10 @@ public final class DriveClient {
 			Vec3 limited = RaceClient.limit(player.position(), velocity);
 			if (limited != velocity) {
 				physics.collided(limited.x, limited.z);
+				physics.bumped(RaceClient.wallKept(velocity, limited, pace()));
 				velocity = limited;
+			} else {
+				RaceClient.clearOfWall();
 			}
 			Vec3 push = RaceClient.takePush();
 			if (push != Vec3.ZERO) {

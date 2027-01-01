@@ -329,7 +329,7 @@ public final class DrivePhysics {
 		heading += Mth.wrapDegrees(course - heading) * WALL_ALIGN; // 차체도 벽을 따라 서서히 돌아간다
 	}
 
-	/** 다른 휠체어와 부딪혀 속도가 kept 비율만 남는다 (레이싱). 순간부스트는 끝난다. */
+	/** 다른 휠체어나 벽과 부딪혀 속도가 kept 비율만 남는다 (레이싱). 순간부스트는 끝난다. */
 	public void bumped(double kept) {
 		boostLeft = 0;
 		speed *= kept;

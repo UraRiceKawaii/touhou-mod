@@ -9,6 +9,7 @@ import com.touhoumod.race.RaceTrack;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
+import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
 
 /**
@@ -31,6 +32,9 @@ public final class RaceClient {
 
 	private static Vec3 push = Vec3.ZERO;
 	private static int pushTicks;
+
+	/** 마지막으로 벽에 닿은 뒤 지난 틱. */
+	private static int sinceWall = RaceConfig.WALL_HIT_GAP_TICKS;
 
 	/** 화면 가운데 위 알림: 마지막 랩 시간과 최고 기록인지, 마지막 바퀴. */
 	private static int lapTime = -1;
@@ -58,6 +62,7 @@ public final class RaceClient {
 	private static void accept(RaceStatePayload payload) {
 		if (state.phase() == Phase.COUNTDOWN && payload.phase() == Phase.RUNNING) {
 			goTicks = 20;
+			RaceMusic.start();
 		}
 		state = payload;
 		since = 0;
@@ -65,6 +70,8 @@ public final class RaceClient {
 			spot = Double.NaN;
 			push = Vec3.ZERO;
 			pushTicks = lapTicks = finalLapTicks = goTicks = 0;
+			sinceWall = RaceConfig.WALL_HIT_GAP_TICKS;
+			RaceMusic.stopMusic();
 		}
 	}
 
@@ -110,6 +117,30 @@ public final class RaceClient {
 		}
 		pushTicks--;
 		return push;
+	}
+
+	/**
+	 * 벽에 닿은 틱에 남을 속도 비율. 새로 부딪히면 벽 쪽으로 향한 만큼 크게, 계속 긁으면 조금씩 줄어든다.
+	 *
+	 * @param wanted 가려던 이동
+	 * @param moved  벽에 막혀 줄어든 이동
+	 * @param pace   지금 속도 (최고 속도 비율)
+	 */
+	public static double wallKept(Vec3 wanted, Vec3 moved, double pace) {
+		boolean hit = sinceWall >= RaceConfig.WALL_HIT_GAP_TICKS;
+		sinceWall = 0;
+		if (hit) {
+			double length = wanted.horizontalDistance();
+			double depth = length < 1.0E-6 ? 0.0 : Math.min(1.0, wanted.subtract(moved).horizontalDistance() / length);
+			return Mth.lerp(depth, RaceConfig.WALL_KEPT_GRAZE, RaceConfig.WALL_KEPT_HARD);
+		}
+		return pace > RaceConfig.WALL_SCRAPE_SPEED
+				? Math.max(RaceConfig.WALL_SCRAPE_KEPT, RaceConfig.WALL_SCRAPE_SPEED / pace) : 1.0;
+	}
+
+	/** 벽에 닿지 않은 틱. */
+	public static void clearOfWall() {
+		sinceWall++;
 	}
 
 	/** pos에서 move만큼 갈 때 벽을 넘지 않게 줄인 이동. 벽에 닿지 않으면 move 그대로. */

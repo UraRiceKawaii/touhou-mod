@@ -1,6 +1,8 @@
 package com.touhoumod.race;
 
 import com.touhoumod.skill.fx.SoundFx;
+import net.minecraft.core.Holder;
+import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 
 /** 르무엔 레이싱 수치와 소리를 모아 둔 곳. 주행 수치는 르무엔 것을 그대로 쓴다 ({@code roster/Lemuen}, {@code DriveTuning}). */
@@ -28,6 +30,15 @@ public final class RaceConfig {
 	public static final double BUMP_SPEED_KEPT = 0.9;
 	public static final double BUMP_INTERVAL_SECONDS = 1.0;
 
+	/** 벽에 새로 부딪히면 남는 속도 비율: 스치면 WALL_KEPT_GRAZE, 깊게 박을수록 WALL_KEPT_HARD에 가까워진다. */
+	public static final double WALL_KEPT_GRAZE = 0.85;
+	public static final double WALL_KEPT_HARD = 0.5;
+	/** 벽을 계속 긁는 동안 이 속도(최고 속도 비율)까지 느려진다 (한 틱에 남는 비율은 WALL_SCRAPE_KEPT 이상). */
+	public static final double WALL_SCRAPE_SPEED = 0.6;
+	public static final double WALL_SCRAPE_KEPT = 0.9;
+	/** 벽에서 이만큼 떨어져 있다가 닿아야 새로 부딪힌 것으로 본다 (틱). */
+	public static final int WALL_HIT_GAP_TICKS = 10;
+
 	/** 길 가운데에서 이보다 멀거나, 길바닥보다 이만큼 낮거나 높으면 트랙 밖 (블록). */
 	public static final double OFF_TRACK_SIDE = 5.0;
 	public static final double OFF_TRACK_BELOW = 1.5;
@@ -39,6 +50,10 @@ public final class RaceConfig {
 	public static final int RECORD_TOP = 10;
 	public static final int RESULT_SCREEN_SECONDS = 15;
 	public static final int SYNC_TICKS = 4;
+
+	/** GO부터 경기가 끝날 때까지 나오는 음악 (바닐라 음반)과 크기. */
+	public static final Holder<SoundEvent> MUSIC = SoundEvents.MUSIC_DISC_PIGSTEP;
+	public static final float MUSIC_VOLUME = 0.7f;
 
 	public static final SoundFx COUNT_SOUND = SoundFx.of(SoundEvents.NOTE_BLOCK_PLING, 1.0f, 1.0f);
 	public static final SoundFx GO_SOUND = SoundFx.of(SoundEvents.NOTE_BLOCK_PLING, 1.0f, 2.0f);
