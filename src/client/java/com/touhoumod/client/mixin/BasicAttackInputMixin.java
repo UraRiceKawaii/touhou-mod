@@ -2,6 +2,8 @@ package com.touhoumod.client.mixin;
 
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
+import com.touhoumod.client.drive.DriveClient;
+import com.touhoumod.client.scope.ScopeClient;
 import com.touhoumod.client.SidearmInput;
 import com.touhoumod.combat.BasicAttacks;
 import com.touhoumod.skill.hoshino.HoshinoModes;
@@ -54,6 +56,13 @@ public abstract class BasicAttackInputMixin {
 		if (player == null || !BasicAttacks.applies(player)) {
 			return;
 		}
+		if (ScopeClient.holding(player)) { // 조준경이 있는 총을 누르는 중: 평타 대신 조준한 곳으로 발사
+			if (missTime <= TOUHOUMOD$MISS_DELAY) {
+				ScopeClient.fire(player);
+			}
+			cir.setReturnValue(false);
+			return;
+		}
 		if (SidearmInput.active(player)) { // 호시노 공격모드: 평타 대신 보조권총 (화면을 닫은 직후의 클릭은 무시)
 			if (missTime <= TOUHOUMOD$MISS_DELAY) {
 				SidearmInput.fire(player);
@@ -75,8 +84,17 @@ public abstract class BasicAttackInputMixin {
 	/** 샷건을 누르고 있는 동안의 좌클릭: 바닐라는 아이템을 쓰는 동안의 클릭을 버리므로 먼저 처리한다. */
 	@Inject(method = "handleKeybinds", at = @At("HEAD"))
 	private void touhoumod$attackWhileHoldingGun(CallbackInfo ci) {
+		if (player != null && DriveClient.driving()) { // 휠체어 주행 중: 좌클릭은 버리고, 우클릭은 주행을 끝낸다
+			while (options.keyAttack.consumeClick()) {
+			}
+			while (options.keyUse.consumeClick()) {
+				DriveClient.requestEnd();
+			}
+			return;
+		}
 		if (player == null || !player.isUsingItem() || !BasicAttacks.applies(player)
-				|| !SidearmInput.active(player) && !SidearmInput.canBashWhileHolding(player)) {
+				|| !SidearmInput.active(player) && !SidearmInput.canBashWhileHolding(player)
+				&& !ScopeClient.holding(player)) {
 			return;
 		}
 		while (options.keyAttack.consumeClick()) {
@@ -88,7 +106,7 @@ public abstract class BasicAttackInputMixin {
 	@WrapOperation(method = "handleKeybinds", at = @At(value = "INVOKE", ordinal = 1,
 			target = "Lnet/minecraft/client/Minecraft;startUseItem()V"))
 	private void touhoumod$needFreshPress(Minecraft self, Operation<Void> original) {
-		if (!SidearmInput.needsFreshPress(player.getMainHandItem())) {
+		if (!SidearmInput.needsFreshPress(player.getMainHandItem()) && !DriveClient.driving()) {
 			original.call(self);
 		}
 	}
@@ -111,6 +129,10 @@ public abstract class BasicAttackInputMixin {
 
 	@Inject(method = "continueAttack", at = @At("HEAD"), cancellable = true)
 	private void touhoumod$swingWhileHeld(boolean down, CallbackInfo ci) {
+		if (down && player != null && (DriveClient.driving() || ScopeClient.holding(player))) {
+			ci.cancel(); // 조준 중에는 누를 때마다 한 발, 주행 중에는 아무 일도 없음
+			return;
+		}
 		if (down && player != null && BasicAttacks.applies(player)
 				&& (SidearmInput.active(player) || SidearmInput.noBasicAttack(player))) {
 			ci.cancel(); // 누르고 있어도 권총은 한 발만, 좌클릭할 수 없는 아이템은 아무 일도 없음

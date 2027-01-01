@@ -12,6 +12,8 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
 
+import java.util.List;
+
 /**
  * 궁극기 카메라 연출 보내기와 플레이어별 연출 설정 (/touhou settings cutscene on|off). 점령 시점({@link com.touhoumod.zone.CaptureView})도 이 설정을 따른다.
  * 설정은 플레이어마다 저장되고 (재접속, 사망 후에도 유지) 기본값은 켜짐.
@@ -59,12 +61,23 @@ public final class Cutscenes {
 	/** @param anchor 로컬 좌표의 원점을 시전자 대신 둘 곳 (도착 지점 등). null이면 시전자의 발 */
 	public static void play(SkillContext context, Cutscene cutscene, int castId, int chargeTicks, Vec3 direction,
 			Vec3 anchor) {
+		send(context, cutscene, castId, chargeTicks, direction, anchor, List.of());
+	}
+
+	/** 둘째 장면({@link Cutscene.Scene})이 points를 모두 비추는 연출. */
+	public static void playScene(SkillContext context, Cutscene cutscene, int castId, int chargeTicks, Vec3 direction,
+			List<Vec3> points) {
+		send(context, cutscene, castId, chargeTicks, direction, null, points);
+	}
+
+	private static void send(SkillContext context, Cutscene cutscene, int castId, int chargeTicks, Vec3 direction,
+			Vec3 anchor, List<Vec3> points) {
 		ServerPlayer player = context.player();
 		if (cutscene == null || !enabled(player)) {
 			return;
 		}
 		CutscenePayload payload = new CutscenePayload(castId, cutscene.id(),
-				title(context), direction, chargeTicks, anchor);
+				title(context), direction, chargeTicks, anchor, points);
 		if (ServerPlayNetworking.canSend(player, payload.type())) {
 			ServerPlayNetworking.send(player, payload);
 			UltimateTitles.cutsceneShown(player); // 이름은 컷신이 띄우므로 공통 이름 표시는 생략

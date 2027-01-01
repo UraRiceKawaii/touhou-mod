@@ -5,6 +5,7 @@ import com.touhoumod.character.CharacterDefinition;
 import com.touhoumod.character.PlayerCharacterData;
 import com.touhoumod.character.roster.Tenshi;
 import com.touhoumod.combat.Knockbacks;
+import com.touhoumod.effect.ForcedMoves;
 import com.touhoumod.effect.ModEffects;
 import com.touhoumod.effect.MotionGuard;
 import com.touhoumod.match.MatchEvents;
@@ -136,7 +137,7 @@ public final class TenshiWeather {
 		}
 		Strike now = new Strike(attacker, target, current.roll(attacker.getRandom()));
 		if (now.weather == Weather.SNOW && target instanceof LivingEntity living
-				&& MotionGuard.canAffect(living)) {
+				&& MotionGuard.canCrowdControl(living)) { // 슈퍼아머 등 면역이면 느려지지 않으므로 관성도 그대로
 			// 달리던 관성을 없앤다 (넉백은 이 뒤에 더해지므로 그대로 받는다)
 			Vec3 motion = living.getDeltaMovement();
 			living.setDeltaMovement(motion.x * ModEffects.SNOW_SLOW_MULTIPLIER, motion.y,
@@ -187,27 +188,11 @@ public final class TenshiWeather {
 		if (resistance >= 1.0) {
 			return;
 		}
+		ForcedMoves.interrupt(living); // 위치를 바꾸는 효과: 하던 일이 끊긴다
 		Vec3 motion = living.getDeltaMovement();
 		double rise = extra > 0.0f && living.onGround() ? 0.4 : motion.y;
-		double speed = Tenshi.RAIN_PUSH / slideDistance(rise, living.onGround()) * (1.0 - resistance);
+		double speed = Tenshi.RAIN_PUSH / ForcedMoves.slideDistance(rise, living.onGround()) * (1.0 - resistance);
 		living.setDeltaMovement(motion.add(away.normalize().scale(extra > 0.0f ? speed * 2.0 : speed)));
 		living.syncVelocity = true;
-	}
-
-	/** 수평 속도 1로 밀렸을 때 미끄러져 가는 거리 (블록): 공중에서는 바닐라 공기 저항, 땅에서는 보통 블록의 마찰. */
-	private static double slideDistance(double rise, boolean onGround) {
-		double distance = 0.0;
-		double speed = 1.0;
-		double height = 0.0;
-		double vertical = rise;
-		boolean ground = onGround; // 땅에서 밀려 떠오르는 첫 틱에도 땅의 마찰이 적용된다 (바닐라)
-		for (int i = 0; i < 40; i++) {
-			distance += speed;
-			height = Math.max(0.0, height + vertical);
-			speed *= ground ? 0.6 * 0.91 : 0.91;
-			ground = height <= 0.0;
-			vertical = ground ? 0.0 : (vertical - 0.08) * 0.98;
-		}
-		return distance;
 	}
 }

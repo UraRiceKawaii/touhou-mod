@@ -52,9 +52,12 @@ public final class ModEffects {
 	public static final double SNOW_SLOW_MULTIPLIER = 0.01;
 	/** 띄워짐 중 공중 이동 속도 배율. */
 	public static final double LAUNCHED_AIR_SPEED = 0.5;
+	private static final Identifier SCOPED_SPEED_ID = TouhouMod.id("effect.scoped.speed");
+	/** 조준경으로 조준하는 동안 이동 속도 배율 (공중 포함). */
+	public static final double SCOPED_SPEED_MULTIPLIER = 0.5;
 	private static final List<Identifier> NO_FOV_SPEED_IDS = List.of(ROOTED_SPEED_ID, ACTION_LOCK_SPEED_ID,
 			STUNNED_SPEED_ID, REVIVING_SPEED_ID, BOUND_SPEED_ID, DAZED_SPEED_ID, CAMERA_MODE_SPEED_ID, GAZED_SPEED_ID,
-			SHIELD_WALL_SPEED_ID, BREAKTHROUGH_SPEED_ID, SNOW_SLOW_SPEED_ID);
+			SHIELD_WALL_SPEED_ID, BREAKTHROUGH_SPEED_ID, SNOW_SLOW_SPEED_ID, SCOPED_SPEED_ID);
 
 	/**
 	 * 고정됨: 이동, 점프 불가 + 넉백 무시 + 시야 고정.
@@ -327,6 +330,32 @@ public final class ModEffects {
 					.addAttributeModifier(Attributes.KNOCKBACK_RESISTANCE, TouhouMod.id("effect.breakthrough.knockback"),
 							1.0, AttributeModifier.Operation.ADD_VALUE));
 
+	/**
+	 * 조준경으로 조준 중 (내부용, 여러 캐릭터 공용, {@code GunSkill.scoped}): 이동 속도 ×{@link #SCOPED_SPEED_MULTIPLIER},
+	 * 점프와 달리기 불가. 좌클릭은 평타 대신 발사다. 확대 화면은 본인 클라이언트가 그린다.
+	 */
+	public static final Holder<MobEffect> SCOPED = register("scoped", rule -> StatusDisplay.Rule.internal(),
+			new ModMobEffect(MobEffectCategory.NEUTRAL, 0xFFFFFF)
+					.addAttributeModifier(Attributes.MOVEMENT_SPEED, SCOPED_SPEED_ID,
+							SCOPED_SPEED_MULTIPLIER - 1.0, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL)
+					.addAttributeModifier(Attributes.JUMP_STRENGTH, TouhouMod.id("effect.scoped.jump"),
+							-1.0, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
+
+	/**
+	 * 휠체어 주행 중 (내부용, 르무엔 "무인 조종 휠체어"): 이동은 클라이언트의 주행 물리가 대신 계산하고, 점프, 평타, 스킬, 궁극기,
+	 * 웅크리기, 점령 시도는 할 수 없다. 1블록 턱을 타고 넘는다. 처리는 {@code DriveSkill}.
+	 */
+	public static final Holder<MobEffect> DRIVING = register("driving", rule -> StatusDisplay.Rule.internal(),
+			new ModMobEffect(MobEffectCategory.NEUTRAL, 0xFFFFFF)
+					.addAttributeModifier(Attributes.STEP_HEIGHT, TouhouMod.id("effect.driving.step"),
+							0.5, AttributeModifier.Operation.ADD_VALUE)
+					.addAttributeModifier(Attributes.JUMP_STRENGTH, TouhouMod.id("effect.driving.jump"),
+							-1.0, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
+
+	/** 추모의 날개 (내부용, 르무엔 "강제적인 추모" 시전 중): 등 뒤의 하얀 깨진 조각 날개 (모두에게 보임, {@link StatusMarkers}). */
+	public static final Holder<MobEffect> MEMORIAL_WINGS = register("memorial_wings", rule -> StatusDisplay.Rule.internal(),
+			new ModMobEffect(MobEffectCategory.NEUTRAL, 0xFFFFFF));
+
 	/** 피해 상한 효과 중 받는 데미지의 최댓값. */
 	public static final float GUARD_DAMAGE_CAP = 1.0f;
 	/** 피해 상한 효과가 데미지를 줄일 때 나는 소리. */
@@ -356,9 +385,10 @@ public final class ModEffects {
 		return register(name, rule -> rule.noTimer(), new ModMobEffect(MobEffectCategory.BENEFICIAL, color));
 	}
 
-	/** 공중 이동에 곱하는 배율 (띄워짐, 눈). 이동 속도 속성은 땅 위에서만 적용되므로 따로 곱한다. 클라이언트도 쓴다. */
+	/** 공중 이동에 곱하는 배율 (띄워짐, 눈, 조준경). 이동 속도 속성은 땅 위에서만 적용되므로 따로 곱한다. 클라이언트도 쓴다. */
 	public static double airSpeedMultiplier(LivingEntity entity) {
 		return (entity.hasEffect(LAUNCHED) ? LAUNCHED_AIR_SPEED : 1.0)
+				* (entity.hasEffect(SCOPED) ? SCOPED_SPEED_MULTIPLIER : 1.0)
 				* (entity.hasEffect(SNOW_SLOW) ? SNOW_SLOW_MULTIPLIER : 1.0);
 	}
 
@@ -369,20 +399,23 @@ public final class ModEffects {
 				|| entity.hasEffect(BREAKTHROUGH);
 	}
 
-	/** 점프, 달리기만 막는 효과가 걸려 있는지 (유지 중 걷기, 방패를 세우는 중). 걷기는 된다. 클라이언트가 쓴다. */
+	/** 점프, 달리기만 막는 효과가 걸려 있는지 (유지 중 걷기, 방패를 세우는 중, 조준경, 휠체어 주행). 걷기는 된다. 클라이언트가 쓴다. */
 	public static boolean blocksJumpAndSprint(LivingEntity entity) {
-		return entity.hasEffect(HELD_WALK) || entity.hasEffect(SHIELD_WALL);
+		return entity.hasEffect(HELD_WALK) || entity.hasEffect(SHIELD_WALL) || entity.hasEffect(SCOPED)
+				|| entity.hasEffect(DRIVING);
 	}
 
 	/** 평타, 스킬, 궁극기를 막는 효과가 걸려 있는지 (충전 / 유지 중, 행동 불가, 부활 대기, 기절). 스킬 봉인은 스킬만 막는다. */
 	public static boolean blocksActions(LivingEntity entity) {
 		return entity.hasEffect(ACTION_LOCK) || entity.hasEffect(STUNNED) || entity.hasEffect(REVIVING)
-				|| entity.hasEffect(DAZED) || entity.hasEffect(HELD_WALK) || entity.hasEffect(BREAKTHROUGH);
+				|| entity.hasEffect(DAZED) || entity.hasEffect(HELD_WALK) || entity.hasEffect(BREAKTHROUGH)
+				|| entity.hasEffect(DRIVING);
 	}
 
-	/** 평타를 막는 효과가 걸려 있는지 ({@link #blocksActions} + 카메라 모드, 방패를 세우는 중). */
+	/** 평타를 막는 효과가 걸려 있는지 ({@link #blocksActions} + 카메라 모드, 방패를 세우는 중, 조준경). */
 	public static boolean blocksAttack(LivingEntity entity) {
-		return blocksActions(entity) || entity.hasEffect(CAMERA_MODE) || entity.hasEffect(SHIELD_WALL);
+		return blocksActions(entity) || entity.hasEffect(CAMERA_MODE) || entity.hasEffect(SHIELD_WALL)
+				|| entity.hasEffect(SCOPED);
 	}
 
 	/** 시야 회전을 막는 효과가 걸려 있는지 (고정됨, 기절, 방패를 세우는 중). 클라이언트가 쓴다. */
@@ -470,6 +503,9 @@ public final class ModEffects {
 		target.removeEffect(SHIELD_WALL);
 		target.removeEffect(BREAKTHROUGH);
 		target.removeEffect(LAUNCHED);
+		target.removeEffect(SCOPED);
+		target.removeEffect(DRIVING);
+		target.removeEffect(MEMORIAL_WINGS);
 		target.removeEffect(DUST_BLIND);
 		target.removeEffect(SNOW_SLOW);
 	}

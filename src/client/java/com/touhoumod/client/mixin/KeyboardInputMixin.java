@@ -1,5 +1,6 @@
 package com.touhoumod.client.mixin;
 
+import com.touhoumod.client.drive.DriveClient;
 import com.touhoumod.effect.ModEffects;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.ClientInput;
@@ -23,6 +24,14 @@ public abstract class KeyboardInputMixin extends ClientInput {
 	@Inject(method = "tick", at = @At("TAIL"))
 	private void touhoumod$blockMovementWhileLocked(CallbackInfo ci) {
 		LocalPlayer player = Minecraft.getInstance().player;
+		Input driven = DriveClient.takeInput(player, this.keyPresses);
+		if (driven != null) { // 휠체어 주행 중에는 키를 주행 물리가 가져간다 (끝난 뒤에는 누르고 있던 쉬프트만 무시)
+			this.keyPresses = driven;
+			if (DriveClient.driving()) {
+				this.moveVector = Vec2.ZERO;
+				return;
+			}
+		}
 		if (player != null && ModEffects.blocksMovement(player)) {
 			this.keyPresses = new Input(false, false, false, false, false, this.keyPresses.shift(), false);
 			this.moveVector = Vec2.ZERO;

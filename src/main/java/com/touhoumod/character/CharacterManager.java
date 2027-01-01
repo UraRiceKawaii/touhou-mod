@@ -10,6 +10,8 @@ import com.touhoumod.item.SkillItem;
 import com.touhoumod.level.PlayerLevels;
 import com.touhoumod.skill.DashManager;
 import com.touhoumod.skill.hoshino.HoshinoModes;
+import com.touhoumod.skill.lemuen.DriveSkill;
+import com.touhoumod.skill.lemuen.MemorialSkill;
 import com.touhoumod.skill.tenshi.TenshiWeather;
 import com.touhoumod.ultimate.UltimateGauge;
 import net.minecraft.core.Holder;
@@ -50,6 +52,8 @@ public final class CharacterManager {
 		DashManager.stop(player);
 		HoshinoModes.forget(player);
 		TenshiWeather.forget(player);
+		DriveSkill.stop(player);
+		MemorialSkill.cancel(player);
 		SkillCasts.reset(player); // 충전 취소 + 내부 쿨타임 초기화
 		GunSkill.resetAll(player); // 총 장전 취소, 탄창 가득
 		ItemLocks.clear(player);
@@ -73,6 +77,8 @@ public final class CharacterManager {
 		DashManager.stop(player);
 		HoshinoModes.forget(player);
 		TenshiWeather.forget(player);
+		DriveSkill.stop(player);
+		MemorialSkill.cancel(player);
 		SkillCasts.reset(player); // 충전 취소 + 내부 쿨타임 초기화
 		GunSkill.resetAll(player); // 총 장전 취소, 탄창 가득
 		ItemLocks.clear(player);

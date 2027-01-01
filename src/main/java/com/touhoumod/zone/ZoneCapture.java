@@ -268,7 +268,7 @@ public final class ZoneCapture {
 		return team != null && team != zone.owner() && player.isAlive() && !player.isSpectator()
 				&& player.isShiftKeyDown() && zone.inCaptureRange(player.position())
 				&& !player.hasEffect(ModEffects.DEFENSE_STANCE) && !player.hasEffect(ModEffects.SHIELD_WALL)
-				&& !player.hasEffect(ModEffects.BREAKTHROUGH);
+				&& !player.hasEffect(ModEffects.BREAKTHROUGH) && !player.hasEffect(ModEffects.DRIVING);
 	}
 
 	private static void capture(ServerLevel level, CaptureZone zone, ZoneTeam team) {

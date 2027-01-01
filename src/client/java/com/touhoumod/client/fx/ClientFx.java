@@ -11,6 +11,7 @@ import com.touhoumod.network.WingCastPayload;
 import com.touhoumod.network.FxCancelPayload;
 import com.touhoumod.network.LeapMarkPayload;
 import com.touhoumod.network.PillarPayload;
+import com.touhoumod.network.MemorialPayload;
 import com.touhoumod.network.RiftBeamPayload;
 import com.touhoumod.network.ShieldCutPayload;
 import com.touhoumod.skill.tenshi.KeystonePillars;
@@ -94,6 +95,8 @@ public final class ClientFx {
 		KeystonePillars.setClientSource(PillarEffect::standing);
 		ClientPlayNetworking.registerGlobalReceiver(RiftBeamPayload.TYPE, (payload, context) ->
 				add(new RiftBeamEffect(payload, isLocalPlayer(context.client(), payload.casterId()))));
+		ClientPlayNetworking.registerGlobalReceiver(MemorialPayload.TYPE, (payload, context) ->
+				add(new MemorialEffect(payload, isLocalPlayer(context.client(), payload.casterId()))));
 		ClientPlayNetworking.registerGlobalReceiver(ShieldCutPayload.TYPE, (payload, context) -> {
 			for (Active active : ACTIVE) {
 				if (active.effect().castId() == payload.castId()) {

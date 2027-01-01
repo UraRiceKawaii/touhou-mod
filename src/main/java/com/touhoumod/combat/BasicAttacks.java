@@ -26,7 +26,7 @@ public final class BasicAttacks {
 	private BasicAttacks() {
 	}
 
-	/** 이 플레이어에게 평타 규칙이 적용되는지. 클라이언트에서는 본인에게만 쓸 수 있다. */
+	/** 이 플레이어에게 평타 규칙이 적용되는지. */
 	public static boolean applies(Player player) {
 		return !player.isSpectator() && PlayerCharacterData.get(player) != null;
 	}

@@ -12,6 +12,11 @@ public interface HudCanvas {
 
 	int height();
 
+	/** 반올림하지 않은 화면 너비, 높이 (GUI 좌표). 반으로 나누면 카메라가 보는 정가운데다 (조준경). */
+	double exactWidth();
+
+	double exactHeight();
+
 	/** 지난 틱에서 다음 틱까지 진행된 비율 (0~1). */
 	float partialTick();
 
@@ -47,6 +52,9 @@ public interface HudCanvas {
 	 * sprite = {@code assets/<네임스페이스>/textures/gui/sprites/<경로>.png}의 &lt;네임스페이스&gt;:&lt;경로&gt;.
 	 */
 	void sprite(Identifier sprite, int x, int y, int width, int height);
+
+	/** GUI 그림을 (cx, cy)에 가운데를 정확히 맞춰 한 변 size의 정사각형으로 그린다 (소수 좌표 가능). */
+	void sprite(Identifier sprite, double cx, double cy, double size);
 
 	/** 마우스 위치 (GUI 좌표). 커서가 보이지 않을 때(채팅, 인벤토리 등 창이 없을 때)는 null. */
 	Cursor cursor();

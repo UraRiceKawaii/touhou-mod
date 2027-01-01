@@ -9,6 +9,7 @@ import com.touhoumod.character.roster.Hoshino;
 import com.touhoumod.skill.hoshino.HoshinoModes;
 import com.touhoumod.character.roster.Junko;
 import com.touhoumod.character.roster.Koishi;
+import com.touhoumod.character.roster.Lemuen;
 import com.touhoumod.character.roster.Momiji;
 import com.touhoumod.character.roster.Tenshi;
 import com.touhoumod.effect.Launches;
@@ -108,7 +109,15 @@ public final class CcTestCommand {
 		// 띄워짐 (텐시 요석): 떠오르자마자 죽는다 (효과가 남거나 다시 떠오르면 실패)
 		LAUNCHED("launched", p -> Launches.apply(p, 10.0)),
 		// 텐시 전 인류의 비상천: 시전 중 (고정됨, 무적, 공중에 뜸) 죽는다 (효과가 남거나 죽은 자리로 끌려가면 실패)
-		TENSHI_HISOUTEN("tenshi_hisouten", Tenshi.HISOUTEN::startTest, TenshiWeather::isTenshi);
+		TENSHI_HISOUTEN("tenshi_hisouten", Tenshi.HISOUTEN::startTest, TenshiWeather::isTenshi),
+		// 르무엔 수호총: 조준 중 (느려짐, 점프 불가) 죽는다 (확대 화면, 느려짐이 남으면 실패)
+		LEMUEN_SCOPE("lemuen_scope", p -> ModEffects.applyUntilRemoved(p, ModEffects.SCOPED), Lemuen::is),
+		// 르무엔 수호총: 장전 중 (아이템 잠금) 죽는다 (잠금이 남으면 실패)
+		LEMUEN_RELOAD("lemuen_reload", p -> Lemuen.GUARDIAN_RIFLE.beginReload(p), Lemuen::is),
+		// 르무엔 무인 조종 휠체어: 주행 중 (슈퍼아머, 아이템 잠금) 죽는다 (주행, 슈퍼아머가 남으면 실패)
+		LEMUEN_DRIVE("lemuen_drive", Lemuen.DRIVE::start, Lemuen::is),
+		// 르무엔 강제적인 추모: 시전 중 (고정됨, 무적, 날개) 죽는다 (효과가 남거나 죽은 자리로 끌려가면 실패)
+		LEMUEN_MEMORIAL("lemuen_memorial", Lemuen.FORCED_MEMORIAL::startTest, Lemuen::is);
 
 		final String id;
 		final Consumer<ServerPlayer> apply;

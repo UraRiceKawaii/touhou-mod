@@ -21,17 +21,18 @@ import net.minecraft.resources.Identifier;
  * @param reloadDoneSound 장전 끝 소리 (서버가 재생)
  * @param extras          화려한 추가 이펙트 (없으면 {@link Extras#NONE})
  * @param lowHealth       쏘는 사람의 체력이 낮을수록 가까워지는 궤적 모습 (null이면 체력과 상관없음)
+ * @param trailSeconds    0보다 크면 레이저처럼 지나간 길이 이 시간(초) 동안 남아 옅어진다 (0이면 궤적 길이만큼만)
  */
 public record GunVisual(Identifier id, float casterAlpha, int tracerColor, double tracerWidth, double tracerLength,
 		int flashColor, double flashSize, SoundFx fireSound, int soundInterval, SoundFx reloadSound,
-		SoundFx reloadDoneSound, Extras extras, LowHealth lowHealth) implements FxVisual {
+		SoundFx reloadDoneSound, Extras extras, LowHealth lowHealth, double trailSeconds) implements FxVisual {
 
 	/** 체력에 따라 바뀌지 않는 총 이펙트. */
 	public GunVisual(Identifier id, float casterAlpha, int tracerColor, double tracerWidth, double tracerLength,
 			int flashColor, double flashSize, SoundFx fireSound, int soundInterval, SoundFx reloadSound,
 			SoundFx reloadDoneSound, Extras extras) {
 		this(id, casterAlpha, tracerColor, tracerWidth, tracerLength, flashColor, flashSize, fireSound, soundInterval,
-				reloadSound, reloadDoneSound, extras, null);
+				reloadSound, reloadDoneSound, extras, null, 0.0);
 	}
 
 	/** 추가 이펙트 없는 기본 총 이펙트. */
@@ -54,7 +55,13 @@ public record GunVisual(Identifier id, float casterAlpha, int tracerColor, doubl
 	/** 체력에 따라 궤적이 바뀌게 한다. */
 	public GunVisual lowHealth(LowHealth lowHealth) {
 		return new GunVisual(id, casterAlpha, tracerColor, tracerWidth, tracerLength, flashColor, flashSize, fireSound,
-				soundInterval, reloadSound, reloadDoneSound, extras, lowHealth);
+				soundInterval, reloadSound, reloadDoneSound, extras, lowHealth, trailSeconds);
+	}
+
+	/** 지나간 길이 seconds초 동안 레이저처럼 남게 한다. */
+	public GunVisual trail(double seconds) {
+		return new GunVisual(id, casterAlpha, tracerColor, tracerWidth, tracerLength, flashColor, flashSize, fireSound,
+				soundInterval, reloadSound, reloadDoneSound, extras, lowHealth, seconds);
 	}
 
 	/**

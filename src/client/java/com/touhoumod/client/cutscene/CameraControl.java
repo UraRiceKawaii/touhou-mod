@@ -1,5 +1,6 @@
 package com.touhoumod.client.cutscene;
 
+import com.touhoumod.client.scope.ScopeClient;
 import net.minecraft.world.phys.Vec3;
 
 /**
@@ -29,7 +30,7 @@ public final class CameraControl {
 
 	/** 시야각 (연출 중이 아니면 바닐라 값 그대로). */
 	public static float fov(float partialTick, float vanillaFov) {
-		return CutsceneDirector.fov(partialTick, vanillaFov);
+		return CutsceneDirector.fov(partialTick, ScopeClient.fov(vanillaFov));
 	}
 
 	/** 지금 카메라가 몸 밖에 있는지: 1인칭 손, 조준점을 숨기고, 내 이펙트를 반투명하지 않게 그린다. */

@@ -12,6 +12,9 @@ import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.List;
@@ -56,6 +59,19 @@ public final class CutsceneDirector {
 			return origin.add(right.scale(p.right())).add(0.0, p.up(), 0.0).add(forward.scale(p.forward()));
 		}
 	}
+
+	/** 둘째 장면({@link Cutscene.Scene})의 좌표: 비출 지점들의 가운데가 원점이고, 흩어진 만큼 scale배로 커진다. */
+	private record Stage(Vec3 origin, Vec3 right, Vec3 forward, double scale) {
+		Vec3 local(Cutscene.Point p) {
+			return origin.add(right.scale(p.right() * scale)).add(0.0, p.up() * scale, 0.0)
+					.add(forward.scale(p.forward() * scale));
+		}
+	}
+
+	/** 둘째 장면의 좌표가 커지기 시작하는 흩어진 거리와, 가장 크게 커지는 배율. */
+	private static final double STAGE_RADIUS = 8.0;
+	private static final double STAGE_MAX_SCALE = 6.0;
+	private static Stage stage;
 
 	/**
 	 * 시전자 대신 하늘에서 떨어지는 에너지.
@@ -130,7 +146,47 @@ public final class CutsceneDirector {
 			}
 		}
 		active = best;
+		stage = cutscene.scene() == null || payload.points().isEmpty() ? null
+				: stage(level, player, cutscene.scene(), payload.points(), forward, right);
 		COLLISION.reset();
+	}
+
+	/** 둘째 장면의 자리: 뒤, 오른쪽, 왼쪽, 앞 중 지점들이 벽에 가장 덜 가려지는 쪽에서 비춘다. */
+	private static Stage stage(ClientLevel level, LocalPlayer player, Cutscene.Scene scene, List<Vec3> points,
+			Vec3 forward, Vec3 right) {
+		AABB bounds = new AABB(points.getFirst(), points.getFirst());
+		for (Vec3 point : points) {
+			bounds = bounds.minmax(new AABB(point, point));
+		}
+		Vec3 center = bounds.getCenter();
+		double radius = points.stream().mapToDouble(center::distanceTo).max().orElse(0.0);
+		double scale = Math.clamp(0.75 + radius / STAGE_RADIUS, 1.0, STAGE_MAX_SCALE);
+		Stage best = null;
+		int bestSeen = -1;
+		for (double turn : new double[] {0.0, 90.0, -90.0, 180.0}) {
+			double cos = Math.cos(Math.toRadians(turn));
+			double sin = Math.sin(Math.toRadians(turn));
+			Stage candidate = new Stage(center, right.scale(cos).add(forward.scale(-sin)),
+					forward.scale(cos).add(right.scale(sin)), scale);
+			Vec3 camera = candidate.local(scene.shots().getLast().camera());
+			int seen = 0;
+			for (Vec3 point : points) {
+				if (level.clip(new ClipContext(camera, point.add(0.0, 1.5, 0.0), ClipContext.Block.VISUAL,
+						ClipContext.Fluid.NONE, player)).getType() == HitResult.Type.MISS) {
+					seen++;
+				}
+			}
+			if (seen > bestSeen) {
+				bestSeen = seen;
+				best = candidate;
+			}
+		}
+		return best;
+	}
+
+	/** time초에 둘째 장면을 비추는 중인지. */
+	private static boolean onStage(Active a, double time) {
+		return stage != null && a.cutscene().scene() != null && time >= a.cutscene().scene().time();
 	}
 
 	/** 모든 키프레임 중 카메라가 가장 많이 막히는 곳에서 남는 거리 비율 (1 = 전혀 안 막힘). */
@@ -221,10 +277,11 @@ public final class CutsceneDirector {
 			return new CameraPose(null, yaw + shakeYaw, pitch + shakePitch);
 		}
 
-		double[] s = sample(a, age / a.ticksPerSecond(), 0.0);
+		double time = age / a.ticksPerSecond();
+		double[] s = sample(a, time, 0.0);
 		Vec3 desired = new Vec3(s[0], s[1], s[2]);
 		Vec3 lookAt = new Vec3(s[3], s[4], s[5]);
-		Vec3 camera = COLLISION.resolve(a.level(), Minecraft.getInstance().player, a.pivot(), desired, age);
+		Vec3 camera = onStage(a, time) ? desired : COLLISION.resolve(a.level(), Minecraft.getInstance().player, a.pivot(), desired, age);
 
 		Vec3 dir = lookAt.subtract(camera);
 		double horizontal = Math.sqrt(dir.x * dir.x + dir.z * dir.z);
@@ -271,7 +328,7 @@ public final class CutsceneDirector {
 	// ===================== 키프레임 보간 =====================
 
 	/** 키프레임 하나의 값: 카메라 xyz, 바라볼 지점 xyz, 시야각. */
-	private static double[] values(Active a, Cutscene.Shot shot, double playerFov) {
+	private static double[] values(Active a, Stage onStage, Cutscene.Shot shot, double playerFov) {
 		Vec3 camera;
 		Vec3 lookAt;
 		if (shot.firstPerson()) {
@@ -282,8 +339,8 @@ public final class CutsceneDirector {
 			camera = eye;
 			lookAt = eye.add(look.scale(FIRST_PERSON_LOOK_DISTANCE));
 		} else {
-			camera = a.local(shot.camera());
-			lookAt = a.local(shot.lookAt());
+			camera = onStage != null ? onStage.local(shot.camera()) : a.local(shot.camera());
+			lookAt = onStage != null ? onStage.local(shot.lookAt()) : a.local(shot.lookAt());
 		}
 		double fov = shot.firstPerson() || shot.fov() <= 0.0 ? playerFov : shot.fov();
 		return new double[] {camera.x, camera.y, camera.z, lookAt.x, lookAt.y, lookAt.z, fov};
@@ -294,13 +351,14 @@ public final class CutsceneDirector {
 	 * 첫, 마지막 키프레임에서는 속도 0 (천천히 출발, 천천히 멈춤), 가운데 키프레임에서는 앞뒤 키프레임 방향으로 지나간다.
 	 */
 	private static double[] sample(Active a, double time, double playerFov) {
-		List<Cutscene.Shot> shots = a.cutscene().shots();
+		Stage at = onStage(a, time) ? stage : null;
+		List<Cutscene.Shot> shots = at != null ? a.cutscene().scene().shots() : a.cutscene().shots();
 		int n = shots.size();
 		if (n == 1 || time <= shots.getFirst().time()) {
-			return values(a, shots.getFirst(), playerFov);
+			return values(a, at, shots.getFirst(), playerFov);
 		}
 		if (time >= shots.getLast().time()) {
-			return values(a, shots.getLast(), playerFov);
+			return values(a, at, shots.getLast(), playerFov);
 		}
 		int i = 0;
 		while (i < n - 2 && time >= shots.get(i + 1).time()) {
@@ -310,12 +368,12 @@ public final class CutsceneDirector {
 		double t1 = shots.get(i + 1).time();
 		double h = t1 - t0;
 		if (h <= 1.0E-9) {
-			return values(a, shots.get(i + 1), playerFov);
+			return values(a, at, shots.get(i + 1), playerFov);
 		}
-		double[] p0 = values(a, shots.get(i), playerFov);
-		double[] p1 = values(a, shots.get(i + 1), playerFov);
-		double[] m0 = tangent(a, shots, i, playerFov);
-		double[] m1 = tangent(a, shots, i + 1, playerFov);
+		double[] p0 = values(a, at, shots.get(i), playerFov);
+		double[] p1 = values(a, at, shots.get(i + 1), playerFov);
+		double[] m0 = tangent(a, at, shots, i, playerFov);
+		double[] m1 = tangent(a, at, shots, i + 1, playerFov);
 
 		double u = (time - t0) / h;
 		double u2 = u * u;
@@ -332,7 +390,7 @@ public final class CutsceneDirector {
 	}
 
 	/** 키프레임 i의 접선 (초당 변화량). 첫, 마지막은 0. */
-	private static double[] tangent(Active a, List<Cutscene.Shot> shots, int i, double playerFov) {
+	private static double[] tangent(Active a, Stage at, List<Cutscene.Shot> shots, int i, double playerFov) {
 		if (i <= 0 || i >= shots.size() - 1) {
 			return new double[7];
 		}
@@ -341,8 +399,8 @@ public final class CutsceneDirector {
 		if (dt <= 1.0E-9) {
 			return out;
 		}
-		double[] prev = values(a, shots.get(i - 1), playerFov);
-		double[] next = values(a, shots.get(i + 1), playerFov);
+		double[] prev = values(a, at, shots.get(i - 1), playerFov);
+		double[] next = values(a, at, shots.get(i + 1), playerFov);
 		for (int k = 0; k < out.length; k++) {
 			out[k] = (next[k] - prev[k]) / dt;
 		}

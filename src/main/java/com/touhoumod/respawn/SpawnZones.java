@@ -1,5 +1,6 @@
 package com.touhoumod.respawn;
 
+import com.touhoumod.effect.ForcedMoves;
 import com.touhoumod.ffa.FfaWalls;
 import com.touhoumod.team.Relations;
 import com.touhoumod.network.SpawnAreaSyncPayload;
@@ -77,7 +78,15 @@ public final class SpawnZones {
 		if (!(target instanceof ServerPlayer player) || attacker == null || !Relations.isEnemy(player, attacker)) {
 			return false;
 		}
+		return inOwnArea(player);
+	}
+
+	/** 지금 자기 팀 부활 구역 안에 있는지. */
+	public static boolean inOwnArea(ServerPlayer player) {
 		ZoneTeam team = Teams.get(player);
+		if (team == null) {
+			return false;
+		}
 		for (SpawnArea area : SpawnAreas.all(player.level())) {
 			if (area.team() == team && area.dimension() == player.level().dimension()
 					&& area.contains(player.position())) {
@@ -173,6 +182,7 @@ public final class SpawnZones {
 		}
 
 		DashManager.stop(player); // 혹시 돌진 중이면 멈춘다
+		ForcedMoves.interrupt(player); // 위치를 바꾸는 효과: 하던 일이 끊긴다
 		Vec3 target = player.position().add(dx, 0.0, dz);
 		player.connection.teleport(new PositionMoveRotation(target, Vec3.ZERO, 0.0f, 0.0f), Relative.ROTATION);
 		player.resetFallDistance();

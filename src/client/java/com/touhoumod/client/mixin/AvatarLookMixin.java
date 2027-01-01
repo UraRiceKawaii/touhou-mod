@@ -4,6 +4,7 @@ import com.touhoumod.client.fx.BodyTints;
 import com.touhoumod.client.fx.GunMuzzles;
 import com.touhoumod.client.fx.ShieldWallEffect;
 import com.touhoumod.client.fx.GunReloadPose;
+import com.touhoumod.client.wheelchair.SeatedPose;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.entity.player.AvatarRenderer;
 import net.minecraft.client.renderer.entity.state.AvatarRenderState;
@@ -26,6 +27,7 @@ public abstract class AvatarLookMixin {
 			at = @At("TAIL"))
 	private void touhoumod$look(Avatar avatar, AvatarRenderState state, float partialTick, CallbackInfo ci) {
 		BodyTints.modify(state);
+		SeatedPose.prepare(avatar, state, partialTick); // 르무엔: 휠체어에 앉은 자세
 		Float facing = ShieldWallEffect.facing(avatar.getId()); // 방패를 세운 동안 옆으로 걸어도 몸은 방패 쪽
 		if (facing != null) {
 			state.bodyRot = facing;

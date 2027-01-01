@@ -1,5 +1,6 @@
 package com.touhoumod.ffa;
 
+import com.touhoumod.effect.ForcedMoves;
 import com.touhoumod.match.Match;
 import com.touhoumod.match.MatchModes;
 import com.touhoumod.team.Relations;
@@ -160,6 +161,7 @@ public final class FfaWalls {
 					continue;
 				}
 				Vec3 to = FfaSpots.standPos(level, spawn.pos());
+				ForcedMoves.interrupt(player); // 위치를 바꾸는 효과: 하던 일이 끊긴다
 				player.teleportTo(level, to.x, to.y, to.z, Set.of(), player.getYRot(), player.getXRot(), true);
 				player.setDeltaMovement(Vec3.ZERO);
 				player.needsSync = true;
