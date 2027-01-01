@@ -42,6 +42,8 @@ import java.util.UUID;
  *   <li>주행 중 슈퍼아머(CC, 슬로우, 강제 이동 면역. 데미지는 받음). 평타, 스킬, 궁극기, 점령 시도, 웅크리기, 점프,
  *       아이템 변경 불가.</li>
  *   <li>다시 우클릭, 시간 끝, 죽음, 게임 시작과 끝, 캐릭터 변경, 접속 종료로 끝난다.</li>
+ *   <li>르무엔 레이싱({@code race.Race})도 이 주행을 그대로 쓴다 ({@link #startRace}): 시간 제한이 없고, 우클릭으로 끝나지 않고,
+ *       적을 밀어내지 않는다. 나머지는 모두 같다.</li>
  * </ul>
  */
 public final class DriveSkill implements Skill {
@@ -79,14 +81,17 @@ public final class DriveSkill implements Skill {
 		final ServerPlayer player;
 		final DriveSkill skill;
 		final int life;
+		/** 레이싱 주행: 시간 제한, 우클릭으로 끝내기, 적 밀어내기가 없다. */
+		final boolean race;
 		final int endTick;
 		final Map<UUID, Integer> bumped = new HashMap<>();
 		Vec3 last;
 
-		Session(ServerPlayer player, DriveSkill skill, int now) {
+		Session(ServerPlayer player, DriveSkill skill, int now, boolean race) {
 			this.player = player;
 			this.skill = skill;
 			this.life = MotionGuard.life(player);
+			this.race = race;
 			this.endTick = now + Ticks.fromSecondsAtLeastOne(skill.stats.durationSeconds());
 			this.last = player.position();
 		}
@@ -118,7 +123,9 @@ public final class DriveSkill implements Skill {
 				return;
 			}
 			if (payload.end()) {
-				end(session, true);
+				if (!session.race) {
+					end(session, true);
+				}
 				return;
 			}
 			DriveView view = payload.view().checked();
@@ -175,11 +182,29 @@ public final class DriveSkill implements Skill {
 
 	/** 주행을 시작한다 (CC 사망 테스트도 쓴다). */
 	public void start(ServerPlayer player) {
+		start(player, false);
+	}
+
+	/** 레이싱 주행을 시작한다: {@link #stop}을 부를 때까지 끝나지 않는다. */
+	public void startRace(ServerPlayer player) {
+		start(player, true);
+	}
+
+	/** 지금 주행 중인지. */
+	public static boolean isDriving(ServerPlayer player) {
+		return SESSIONS.containsKey(player.getUUID());
+	}
+
+	private void start(ServerPlayer player, boolean race) {
 		stop(player);
 		DashManager.stop(player);
-		Session session = new Session(player, this, player.level().getServer().getTickCount());
+		Session session = new Session(player, this, player.level().getServer().getTickCount(), race);
 		SESSIONS.put(player.getUUID(), session);
-		ModEffects.apply(player, ModEffects.SUPER_ARMOR, stats.durationSeconds());
+		if (race) {
+			ModEffects.applyUntilRemoved(player, ModEffects.SUPER_ARMOR);
+		} else {
+			ModEffects.apply(player, ModEffects.SUPER_ARMOR, stats.durationSeconds());
+		}
 		ModEffects.applyUntilRemoved(player, ModEffects.DRIVING);
 		ItemLocks.set(player, ITEM_LOCK, true);
 		player.setSprinting(false);
@@ -221,6 +246,8 @@ public final class DriveSkill implements Skill {
 			if (player.isRemoved() || !MotionGuard.stillSameLife(player, session.life)
 					|| !player.hasEffect(ModEffects.DRIVING)) {
 				end(session, false);
+			} else if (session.race) {
+				continue; // 시간 제한이 없고, 몸싸움은 race.Race가 처리한다
 			} else if (now >= session.endTick) {
 				end(session, true);
 			} else {

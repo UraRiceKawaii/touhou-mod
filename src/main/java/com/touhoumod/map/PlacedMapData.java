@@ -91,6 +91,11 @@ final class PlacedMapData extends SavedData {
 			new SavedDataType<>(TouhouMod.id("placed_map"), PlacedMapData::new, CODEC,
 					DataFixTypes.SAVED_DATA_COMMAND_STORAGE);
 
+	/** 레이싱 맵 ({@link RaceMaps}). 대전 맵과 따로 저장되어 함께 있을 수 있다. */
+	static final SavedDataType<PlacedMapData> RACE_TYPE =
+			new SavedDataType<>(TouhouMod.id("placed_race_map"), PlacedMapData::new, CODEC,
+					DataFixTypes.SAVED_DATA_COMMAND_STORAGE);
+
 	/** 지어 둔 맵. 없으면 null. */
 	PlacedMap placed;
 }

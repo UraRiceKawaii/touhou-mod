@@ -115,7 +115,17 @@ public final class GameMaps {
 				: Optional.of(new BuiltArea(placed.dimension(), area(placed)));
 	}
 
-	private static AABB area(PlacedMapData.PlacedMap placed) {
+	/** 번호 맵을 (originX, originZ)에 지으면 차지할 수 있는 가장 넓은 범위 (높이는 전부). 레이싱 맵과 겹치는지 볼 때 쓴다. */
+	static AABB possibleArea(ServerLevel level, int id, int originX, int originZ) {
+		int half = 0;
+		for (String side : size(id).split("×")) {
+			half = Math.max(half, Integer.parseInt(side) / 2 + 3);
+		}
+		return new AABB(originX - half, level.getMinY(), originZ - half, originX + half + 1, level.getMaxY(),
+				originZ + half + 1);
+	}
+
+	static AABB area(PlacedMapData.PlacedMap placed) {
 		int minX = Integer.MAX_VALUE, minY = Integer.MAX_VALUE, minZ = Integer.MAX_VALUE;
 		int maxX = Integer.MIN_VALUE, maxY = Integer.MIN_VALUE, maxZ = Integer.MIN_VALUE;
 		for (int i = 0; i < placed.size(); i++) {
@@ -215,9 +225,15 @@ public final class GameMaps {
 		}
 		data.placed = null;
 		data.setDirty();
+		restoreBlocks(server, placed);
+		return Optional.of(placed.mapId());
+	}
+
+	/** 맵이 바꾼 블록을 원래대로 되돌리고, 끼인 플레이어를 위로 옮긴다. */
+	static void restoreBlocks(MinecraftServer server, PlacedMapData.PlacedMap placed) {
 		ServerLevel level = server.getLevel(placed.dimension());
 		if (level == null) {
-			return Optional.of(placed.mapId());
+			return;
 		}
 		for (int i = 0; i < placed.size(); i++) {
 			BlockPos pos = placed.pos(i);
@@ -230,6 +246,5 @@ public final class GameMaps {
 			MapBuilder.clearFreshDrops(level, area);
 			SafeSpots.unstickPlayers(level, area);
 		}
-		return Optional.of(placed.mapId());
 	}
 }

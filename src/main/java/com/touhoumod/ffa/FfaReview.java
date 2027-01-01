@@ -7,6 +7,7 @@ import com.touhoumod.skill.SkillCasts;
 import com.touhoumod.match.MatchConfig;
 import com.touhoumod.match.MatchEvents;
 import com.touhoumod.match.MatchModes;
+import com.touhoumod.race.Race;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.minecraft.ChatFormatting;
@@ -125,6 +126,9 @@ public final class FfaReview {
 	/** 승인과 시작을 막는 문제 (참가 인원, 거점/부활 지점 없음). */
 	private static List<Component> baseProblems(MinecraftServer server) {
 		List<Component> problems = new ArrayList<>();
+		if (Race.isRunning()) {
+			problems.add(Component.translatable("message.touhoumod.race.blocks_match"));
+		}
 		int players = MatchModes.onlineParticipants(server).size();
 		if (players < FfaConfig.MIN_PLAYERS) {
 			problems.add(Component.translatable("message.touhoumod.ffa.not_enough", players, FfaConfig.MIN_PLAYERS));

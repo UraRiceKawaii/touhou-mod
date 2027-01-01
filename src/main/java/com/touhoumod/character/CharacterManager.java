@@ -49,15 +49,7 @@ public final class CharacterManager {
 			return false;
 		}
 
-		DashManager.stop(player);
-		HoshinoModes.forget(player);
-		TenshiWeather.forget(player);
-		DriveSkill.stop(player);
-		MemorialSkill.cancel(player);
-		SkillCasts.reset(player); // 충전 취소 + 내부 쿨타임 초기화
-		GunSkill.resetAll(player); // 총 장전 취소, 탄창 가득
-		ItemLocks.clear(player);
-		ModEffects.clearAll(player);
+		stopEverything(player);
 		clearInventory(player);
 		giveSkillItems(player, character);
 		PlayerCharacterData.set(player, character);
@@ -74,6 +66,44 @@ public final class CharacterManager {
 
 	/** 캐릭터를 완전히 해제한다 (스킬 아이템, 스탯, 저장된 선택 제거). 대전 종료 등에 사용. */
 	public static void clear(ServerPlayer player) {
+		stopEverything(player);
+		removeSkillItems(player);
+		removeStats(player);
+		PlayerCharacterData.set(player, null);
+		UltimateGauge.reset(player);
+		PlayerLevels.reset(player);
+		syncInventory(player);
+	}
+
+	/**
+	 * 레이싱 참가자를 잠시 character로 바꾼다 ({@code race.Race}). 캐릭터 변경 금지와 상관없고, 스킬 아이템은 주지 않는다
+	 * (경기 중에는 스킬과 평타를 쓸 수 없다). 부르기 전에 원래 모습을 저장해 둘 것 ({@code race.RaceSnapshot}).
+	 */
+	public static void enterRace(ServerPlayer player, CharacterDefinition character) {
+		stopEverything(player);
+		clearInventory(player);
+		PlayerCharacterData.set(player, character);
+		UltimateGauge.reset(player);
+		PlayerLevels.reset(player);
+		applyStats(player, character);
+		player.setHealth(player.getMaxHealth());
+		syncInventory(player);
+	}
+
+	/** 레이싱이 끝난 플레이어를 original로 되돌린다 (없었으면 null). 아이템과 체력은 {@code race.RaceSnapshot}이 되돌린다. */
+	public static void leaveRace(ServerPlayer player, CharacterDefinition original) {
+		stopEverything(player);
+		clearInventory(player);
+		PlayerCharacterData.set(player, original);
+		if (original == null) {
+			removeStats(player);
+		} else {
+			applyStats(player, original);
+		}
+	}
+
+	/** 진행 중인 스킬, 주행, 상태 효과, 잠금을 모두 끝낸다. */
+	private static void stopEverything(ServerPlayer player) {
 		DashManager.stop(player);
 		HoshinoModes.forget(player);
 		TenshiWeather.forget(player);
@@ -83,12 +113,6 @@ public final class CharacterManager {
 		GunSkill.resetAll(player); // 총 장전 취소, 탄창 가득
 		ItemLocks.clear(player);
 		ModEffects.clearAll(player);
-		removeSkillItems(player);
-		removeStats(player);
-		PlayerCharacterData.set(player, null);
-		UltimateGauge.reset(player);
-		PlayerLevels.reset(player);
-		syncInventory(player);
 	}
 
 	/** 접속, 리스폰 시 저장된 캐릭터의 스탯을 다시 적용하고 빠진 스킬 아이템을 채운다. */

@@ -29,6 +29,7 @@ public final class ModItemGroups {
 					ModItems.allSelectItems().forEach(output::accept);
 					ModItems.zoneItems().forEach(output::accept);
 					ModItems.ffaItems().forEach(output::accept);
+					ModItems.raceItems().forEach(output::accept);
 				})
 				.build());
 	}

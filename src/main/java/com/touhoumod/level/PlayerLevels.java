@@ -115,6 +115,18 @@ public final class PlayerLevels {
 		sync(player, 0, null, false);
 	}
 
+	/** 경험치를 xp로 되돌린다 (레이싱이 끝난 뒤, {@code race.RaceSnapshot}). */
+	public static void restore(ServerPlayer player, int xp) {
+		reset(player);
+		if (xp > 0) {
+			Progress progress = new Progress();
+			progress.totalXp = Math.min(LevelConfig.maxTotalXp(), xp);
+			PROGRESS.put(player.getUUID(), progress);
+			applyModifier(player);
+			sync(player, 0, null, false);
+		}
+	}
+
 	/** 지금 경험치를 얻을 수 있는지 (팀 있음, 게임 중). */
 	public static boolean canGain(ServerPlayer player) {
 		return Relations.isPlaying(player) && (Match.isRunning() || !LevelConfig.XP_ONLY_DURING_MATCH);

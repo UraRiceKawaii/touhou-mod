@@ -1,5 +1,6 @@
 package com.touhoumod.client.drive;
 
+import com.touhoumod.client.race.RaceClient;
 import com.touhoumod.effect.ModEffects;
 import com.touhoumod.network.DriveControlPayload;
 import com.touhoumod.network.DriveTuningPayload;
@@ -58,6 +59,9 @@ public final class DriveClient {
 	private static double step;
 	private static double previousStep;
 
+	/** 레이싱에서 놓인 방향 (yaw). 다음에 주행을 시작할 때 이 방향으로 멈춘 채 시작한다. 없으면 NaN. */
+	private static double placedHeading = Double.NaN;
+
 	private DriveClient() {
 	}
 
@@ -86,8 +90,42 @@ public final class DriveClient {
 		return physics == null ? 0.0 : Math.abs(physics.speed()) / DriveSkill.stats().maxSpeed();
 	}
 
-	static boolean boosting() {
+	/** 차체가 향하는 방향 (yaw, 도). 주행 중이 아니면 0. */
+	public static double heading() {
+		return physics == null ? 0.0 : physics.heading();
+	}
+
+	/** 내 지금 속도 (초당 블록). 주행 중이 아니면 0. */
+	public static double speed() {
+		return physics == null ? 0.0 : Math.abs(physics.speed()) * Ticks.PER_SECOND;
+	}
+
+	public static boolean boosting() {
 		return physics != null && physics.boosting();
+	}
+
+	/** 레이싱: 출발 자리나 체크포인트에 놓였다. 멈춘 채 heading을 향하도록 주행을 새로 시작한다. */
+	public static void place(float heading) {
+		placedHeading = heading;
+		if (physics != null) {
+			physics = newPhysics(heading, 0.0);
+			step = previousStep = 0.0;
+			placedHeading = Double.NaN;
+		}
+	}
+
+	/** 레이싱: 몸싸움으로 속도가 kept 비율만 남는다. */
+	public static void bumped(double kept) {
+		if (physics != null) {
+			physics.bumped(kept);
+		}
+	}
+
+	private static DrivePhysics newPhysics(double heading, double speed) {
+		DriveSkill.Stats stats = DriveSkill.stats();
+		return new DrivePhysics(stats.maxSpeed(), stats.boostMultiplier(),
+				Ticks.fromSecondsAtLeastOne(stats.boostSeconds()),
+				Ticks.fromSecondsAtLeastOne(stats.boostWindowSeconds()), heading, speed);
 	}
 
 	/** 지금 내가 휠체어를 몰고 있는지. */
@@ -110,14 +148,16 @@ public final class DriveClient {
 			restoreCamera(mc);
 		}
 		if (wanted && physics == null) {
-			DriveSkill.Stats stats = DriveSkill.stats();
 			double heading = player.getYRot();
 			double rad = heading * Mth.DEG_TO_RAD;
 			Vec3 motion = player.position().subtract(player.xo, player.yo, player.zo);
 			double speed = -Math.sin(rad) * motion.x + Math.cos(rad) * motion.z;
-			physics = new DrivePhysics(stats.maxSpeed(), stats.boostMultiplier(),
-					Ticks.fromSecondsAtLeastOne(stats.boostSeconds()),
-					Ticks.fromSecondsAtLeastOne(stats.boostWindowSeconds()), heading, speed);
+			if (!Double.isNaN(placedHeading) && RaceClient.active()) {
+				heading = placedHeading;
+				speed = 0.0;
+			}
+			placedHeading = Double.NaN;
+			physics = newPhysics(heading, speed);
 			driver = player;
 			if (mc.options.getCameraType().isFirstPerson()) { // 주행은 3인칭으로 본다 (원래 3인칭이면 그대로)
 				switchedCamera = true;
@@ -140,7 +180,7 @@ public final class DriveClient {
 
 	/** 우클릭: 주행을 끝내 달라고 서버에 알린다. */
 	public static void requestEnd() {
-		if (physics != null && !endSent && ClientPlayNetworking.canSend(DriveControlPayload.TYPE)) {
+		if (physics != null && !endSent && !RaceClient.active() && ClientPlayNetworking.canSend(DriveControlPayload.TYPE)) {
 			endSent = true;
 			ClientPlayNetworking.send(new DriveControlPayload(true, DriveView.NONE));
 		}
@@ -178,9 +218,29 @@ public final class DriveClient {
 		}
 		player.setSprinting(false);
 		boolean grounded = player.onGround();
-		physics.step(controls, grounded, DriveTuning.current());
+		boolean racing = RaceClient.active();
+		if (racing && RaceClient.launches(controls.freshForward(), controls.forward())) {
+			physics.launch();
+		}
+		physics.step(racing && RaceClient.holding() ? DrivePhysics.Controls.NONE : controls, grounded, DriveTuning.current());
 
 		Vec3 velocity = physics.velocity();
+		boolean pushed = false;
+		if (racing) { // 레이싱: 매끄러운 곡선 벽을 따라 미끄러지고, 몸싸움에 밀린다
+			Vec3 limited = RaceClient.limit(player.position(), velocity);
+			if (limited != velocity) {
+				physics.collided(limited.x, limited.z);
+				physics.bumped(RaceClient.wallKept(velocity, limited, pace()));
+				velocity = limited;
+			} else {
+				RaceClient.clearOfWall();
+			}
+			Vec3 push = RaceClient.takePush();
+			if (push != Vec3.ZERO) {
+				pushed = true;
+				velocity = RaceClient.limit(player.position(), velocity.add(push));
+			}
+		}
 		double fall = player.getDeltaMovement().y;
 		boolean water = player.isInWater();
 		if (water) {
@@ -193,7 +253,7 @@ public final class DriveClient {
 			snapDown(player);
 		}
 		Vec3 moved = player.position().subtract(before);
-		if (player.horizontalCollision) {
+		if (player.horizontalCollision && !pushed) {
 			physics.collided(moved.x / (water ? WATER_SPEED : 1.0), moved.z / (water ? WATER_SPEED : 1.0));
 		}
 		previousStep = step;
