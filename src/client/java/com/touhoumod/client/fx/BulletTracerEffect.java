@@ -37,6 +37,8 @@ final class BulletTracerEffect extends ClientEffect {
 	private final double tracerWidth;
 	private final Vec3 muzzle;
 	private final Vec3 aimEnd;
+	/** 에너지체 총알이 날아가 멈추는 곳 (월드 좌표). */
+	private final Vec3 energyEnd;
 	private final double endDistance;
 	private final ClientLevel level;
 	private final Entity shooter;
@@ -83,6 +85,7 @@ final class BulletTracerEffect extends ClientEffect {
 		this.startAge = startAge;
 		this.endDistance = stopDistance(level, shooter, origin, direction, range, size);
 		this.aimEnd = origin.add(direction.scale(endDistance));
+		this.energyEnd = visual.extras().energy() == null ? aimEnd : levelEnd();
 		this.duration = (int) Math.ceil((endDistance + visual.tracerLength()) / this.speed - startAge) + 1;
 		this.flashTicks = Math.max(0.5, visual.extras().flashTicks());
 		this.seed = Double.doubleToLongBits(muzzle.x * 31.0 + muzzle.y * 7.0 + muzzle.z * 17.0 + startAge)
@@ -133,11 +136,26 @@ final class BulletTracerEffect extends ClientEffect {
 		return Math.max(1, Math.max(Math.max(duration, (int) Math.ceil(glowing)), (int) Math.ceil(flashTicks) + 1));
 	}
 
+	/**
+	 * 에너지체가 멈추는 곳: 판정이 끝나는 자리를 총구 높이만큼 내린 곳. 굵은 탄은 총구에서 눈높이로 가면 아래에서 위로 쏘는 것처럼
+	 * 보이므로 조준 방향과 나란히 날아간다. 그 길에 블록이 있으면 (바닥을 쏠 때) 거기서 멈춘다.
+	 */
+	private Vec3 levelEnd() {
+		if (shooter == null) {
+			return aimEnd;
+		}
+		Vec3 up = shooter.getUpVector(1f);
+		Vec3 level = aimEnd.add(up.scale(muzzle.subtract(origin).dot(up)));
+		BlockHitResult block = KeystonePillars.clip(this.level, new ClipContext(muzzle, level, ClipContext.Block.COLLIDER,
+				ClipContext.Fluid.NONE, shooter));
+		return block.getType() == HitResult.Type.BLOCK ? block.getLocation() : level;
+	}
+
 	/** 에너지체 총알: 날아가는 덩어리, 지나간 자리의 빛, 멈춘 곳에서 터지는 모습. stop = 멈추는 거리. */
 	private void energy(FxCanvas canvas, GunVisual.Energy energy, Vec3 camera, double traveled, double stop, double age,
 			float alpha) {
 		Vec3 start = muzzle.subtract(camera);
-		Vec3 end = muzzle.lerp(aimEnd, stop / Math.max(1.0E-3, endDistance)).subtract(camera);
+		Vec3 end = muzzle.lerp(energyEnd, stop / Math.max(1.0E-3, endDistance)).subtract(camera);
 		Vec3 path = end.subtract(start);
 		double length = path.length();
 		Vec3 way = length < 1.0E-4 ? direction : path.scale(1.0 / length);
