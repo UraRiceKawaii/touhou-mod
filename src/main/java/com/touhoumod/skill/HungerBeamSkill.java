@@ -30,7 +30,7 @@ import java.util.List;
  *       방어, 회피, 불사와 상관없다. 위치와 방향을 고정한다. 시전자는 움직일 수 있다.</li>
  *   <li>windupSeconds 뒤: 원기둥 범위 안의 모든 적에게 한 번씩 데미지. 적은 관통하고, 중심선이 블록에 막히는 곳에서 끝난다.
  *       굵은 빔이 벽 모서리 너머까지 닿지 않게, 쏜 자리에서 대상까지 막혀 있으면 맞지 않는다.</li>
- *   <li>그 전에 죽거나 스킬을 막는 CC(기절, 침묵, 행동 불가)에 걸리면 취소된다. 게이지와 체력은 돌아오지 않는다.</li>
+ *   <li>그 전에 죽거나 스킬을 막는 CC(기절, 침묵, 행동 불가, 띄워짐)에 걸리면 취소된다. 게이지와 체력은 돌아오지 않는다.</li>
  * </ul>
  * 빔 모습은 마스터 스파크와 같은 {@link BeamVisual}을 쓴다.
  */
@@ -103,7 +103,7 @@ public final class HungerBeamSkill implements Skill {
 		public boolean tick(MinecraftServer server) {
 			ServerPlayer owner = server.getPlayerList().getPlayer(context.player().getUUID());
 			if (owner != context.player() || !owner.isAlive() || owner.level() != level
-					|| Respawns.life(owner.getUUID()) != ownerLife || blocked(owner)) {
+					|| Respawns.life(owner.getUUID()) != ownerLife || ModEffects.blocksSkills(owner)) {
 				return true;
 			}
 			if (server.getTickCount() < fireAt) {
@@ -166,11 +166,5 @@ public final class HungerBeamSkill implements Skill {
 			return KeystonePillars.clip(level, new ClipContext(from, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE,
 					context.player()));
 		}
-	}
-
-	/** 스킬을 막는 CC에 걸렸는지 (속박, 고정됨은 아님). */
-	private static boolean blocked(ServerPlayer player) {
-		return player.hasEffect(ModEffects.SILENCED) || player.hasEffect(ModEffects.SKILL_LOCK)
-				|| ModEffects.blocksActions(player);
 	}
 }
