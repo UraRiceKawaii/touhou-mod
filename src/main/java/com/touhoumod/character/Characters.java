@@ -7,6 +7,7 @@ import com.touhoumod.character.roster.Hoshino;
 import com.touhoumod.character.roster.Hatate;
 import com.touhoumod.character.roster.Marisa;
 import com.touhoumod.character.roster.Koishi;
+import com.touhoumod.character.roster.Lemuen;
 import com.touhoumod.character.roster.Momiji;
 import com.touhoumod.character.roster.Tenshi;
 import com.touhoumod.character.roster.TestCharacter;
@@ -39,6 +40,7 @@ public final class Characters {
 	public static final CharacterDefinition JUNKO = register(Junko.create());
 	public static final CharacterDefinition HOSHINO = register(Hoshino.create());
 	public static final CharacterDefinition TENSHI = register(Tenshi.create());
+	public static final CharacterDefinition LEMUEN = register(Lemuen.create());
 
 	private Characters() {
 	}

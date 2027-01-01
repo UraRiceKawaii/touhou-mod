@@ -30,6 +30,7 @@ import java.util.List;
  *   <li>/touhou settings ... ({@link SettingsCommand#node()})</li>
  *   <li>/touhou map build &lt;번호&gt; ({@link MapCommand#node()})</li>
  *   <li>/touhou weather ... : 텐시의 날씨 ({@link WeatherCommand#node()})</li>
+ *   <li>/touhou drive reload : 르무엔 주행 수치 다시 불러오기 ({@link DriveCommand#node()})</li>
  *   <li>/touhou clearmobs : 모든 몹 없애기</li>
  *   <li>/touhou lock [on|off] : 캐릭터 변경 금지 / 허용</li>
  * </ul>
@@ -83,6 +84,7 @@ public final class TouhouCommand {
 			new HelpEntry("/touhou clearmobs", "help.touhoumod.clearmobs", true),
 			new HelpEntry("/touhou lock on|off", "help.touhoumod.lock", true),
 			new HelpEntry("/touhou weather clear|dust|snow|rain|aurora|off", "help.touhoumod.weather", true),
+			new HelpEntry("/touhou drive reload", "help.touhoumod.drive_reload", true),
 			new HelpEntry("/touhou cctest <CC>|all", "help.touhoumod.cctest", true));
 
 	private TouhouCommand() {
@@ -106,6 +108,7 @@ public final class TouhouCommand {
 				.then(SettingsCommand.node())
 				.then(MapCommand.node())
 				.then(WeatherCommand.node())
+				.then(DriveCommand.node())
 				.then(CcTestCommand.node())
 				.then(Commands.literal("clearmobs")
 						.requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))

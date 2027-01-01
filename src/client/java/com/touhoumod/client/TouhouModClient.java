@@ -1,5 +1,15 @@
 package com.touhoumod.client;
 
+import com.touhoumod.client.render.WheelchairRender;
+import com.touhoumod.client.wheelchair.WheelchairPreviewLayer;
+import com.touhoumod.client.wheelchair.Wheelchairs;
+import com.touhoumod.client.drive.DriveViews;
+import com.touhoumod.client.drive.SpeedLinesHud;
+import com.touhoumod.client.fx.MemorialHalo;
+import com.touhoumod.client.drive.DriveClient;
+import com.touhoumod.client.scope.ScopeHud;
+import com.touhoumod.client.scope.ScopeClient;
+import com.touhoumod.character.roster.Lemuen;
 import com.touhoumod.client.ffa.FfaClientState;
 import com.touhoumod.client.ffa.FfaCrowns;
 import com.touhoumod.client.ffa.FfaHud;
@@ -83,6 +93,16 @@ public class TouhouModClient implements ClientModInitializer {
 		GunCrosshairHud.register(Exia.ID, Exia.SKY_SWEEP, Exia.CROSSHAIR, ModEffects.FIRING_FRENZY);
 		GunCrosshairHud.register(Junko.ID, Junko.TABLE_OUTLAW, Junko.CROSSHAIR, null);
 		GunCrosshairHud.register(Hoshino.ID, Hoshino.EYE_OF_HORUS, Hoshino.CROSSHAIR, null, Hoshino.SIDEARM);
+		GunCrosshairHud.register(Lemuen.ID, Lemuen.GUARDIAN_RIFLE, Lemuen.CROSSHAIR, null);
+		ScopeClient.register();
+		ScopeHud.register(); // 조준점을 숨기므로 조준점들을 등록한 뒤에
+		DriveClient.register();
+		DriveViews.register();
+		SpeedLinesHud.register();
+		MemorialHalo.register();
+		Wheelchairs.register();
+		WheelchairRender.register();
+		WheelchairPreviewLayer.register();
 		LevelClientState.register();
 		LevelHud.register();
 		PlayerListHud.register();

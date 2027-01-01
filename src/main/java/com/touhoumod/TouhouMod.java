@@ -44,6 +44,8 @@ import com.touhoumod.skill.hoshino.ShieldWallSkill;
 import com.touhoumod.effect.Launches;
 import com.touhoumod.skill.tenshi.KeystonePillars;
 import com.touhoumod.skill.tenshi.RiftBeamSkill;
+import com.touhoumod.skill.lemuen.DriveSkill;
+import com.touhoumod.skill.lemuen.MemorialSkill;
 import com.touhoumod.skill.tenshi.TenshiWeather;
 import com.touhoumod.effect.RootedEnforcer;
 import com.touhoumod.effect.PhotoFreezes;
@@ -110,6 +112,8 @@ public class TouhouMod implements ModInitializer {
 		KeystonePillars.register();
 		RiftBeamSkill.register();
 		TenshiWeather.register();
+		DriveSkill.register();
+		MemorialSkill.register();
 		HungerPassiveSkill.register(); // 무적, 보호 규칙보다 나중에 회피를 확인하도록 마지막에
 		LOGGER.info("TouhouMod initialized");
 	}

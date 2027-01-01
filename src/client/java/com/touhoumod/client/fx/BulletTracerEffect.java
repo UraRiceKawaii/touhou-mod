@@ -1,10 +1,12 @@
 package com.touhoumod.client.fx;
 
+import com.touhoumod.client.fx.shape.EnergyPelletShape;
 import com.touhoumod.client.render.FxCanvas;
 import com.touhoumod.client.render.FxFrame;
 import com.touhoumod.client.render.FxLayer;
 import com.touhoumod.skill.tenshi.KeystonePillars;
 import com.touhoumod.skill.gun.GunVisual;
+import com.touhoumod.util.Ticks;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.util.ARGB;
 import net.minecraft.util.Mth;
@@ -23,6 +25,7 @@ import java.util.Random;
  * 총알 하나의 모습 ({@link GunVisual}): 총구에서 번쩍이는 화염과, 날아가는 궤적.
  * 추가 이펙트({@link GunVisual.Extras})가 있으면 궤적 둘레 빛, 별처럼 뻗는 빛줄기, 퍼지는 빛 고리, 앞으로 뿜어지는 불꽃,
  * 튀는 불티도 그린다 (쏠 때마다 빛줄기 각도와 불티 방향이 다르다).
+ * 에너지체 총알({@link GunVisual.Energy})은 궤적 선 대신 {@link EnergyPelletShape}로 그린다.
  *
  * <p>판정은 서버가 하고, 여기서는 궤적이 어디서 멈출지만 클라이언트가 직접 찾는다 (블록, 처음 닿는 생명체, 사거리 끝).
  * 궤적은 실제 판정 경로를 따라 날아가되 모습은 눈이 아니라 총구 위치에서 출발한다.
@@ -34,6 +37,8 @@ final class BulletTracerEffect extends ClientEffect {
 	private final double tracerWidth;
 	private final Vec3 muzzle;
 	private final Vec3 aimEnd;
+	/** 에너지체 총알이 날아가 멈추는 곳 (월드 좌표). */
+	private final Vec3 energyEnd;
 	private final double endDistance;
 	private final ClientLevel level;
 	private final Entity shooter;
@@ -46,6 +51,8 @@ final class BulletTracerEffect extends ClientEffect {
 	private final double speed;
 	private final double startAge;
 	private final int duration;
+	/** 지나간 길이 남아 있는 시간 (틱, 0이면 궤적 길이만큼만 보인다). */
+	private final double trail;
 	/** 총구 화염이 보이는 시간 (틱). */
 	private final double flashTicks;
 	/** 쏘는 사람 1인칭 화면에서 총구 화염(빛줄기, 고리, 불꽃 포함) 크기 배율. */
@@ -80,10 +87,13 @@ final class BulletTracerEffect extends ClientEffect {
 		this.startAge = startAge;
 		this.endDistance = stopDistance(level, shooter, origin, direction, range, size);
 		this.aimEnd = origin.add(direction.scale(endDistance));
-		this.duration = (int) Math.ceil((endDistance + visual.tracerLength()) / this.speed - startAge) + 1;
+		this.trail = visual.trailSeconds() * Ticks.PER_SECOND;
+		this.duration = (int) Math.ceil((endDistance + (trail > 0.0 ? 0.0 : visual.tracerLength())) / this.speed
+				+ trail - startAge) + 1;
 		this.flashTicks = Math.max(0.5, visual.extras().flashTicks());
 		this.seed = Double.doubleToLongBits(muzzle.x * 31.0 + muzzle.y * 7.0 + muzzle.z * 17.0 + startAge)
 				^ Double.doubleToLongBits(direction.x + direction.z * 3.0);
+		this.energyEnd = visual.extras().energy() == null ? aimEnd : levelEnd();
 	}
 
 	/** 궤적이 멈출 거리: 블록, 처음 닿는 생명체(쏜 사람 제외), 사거리 끝 중 가까운 것. */
@@ -124,7 +134,52 @@ final class BulletTracerEffect extends ClientEffect {
 
 	@Override
 	public int durationTicks() {
-		return Math.max(1, Math.max(duration, (int) Math.ceil(flashTicks) + 1));
+		GunVisual.Energy energy = visual.extras().energy();
+		double glowing = energy == null ? 0.0
+				: endDistance / speed - startAge + Math.max(energy.trailTicks(), energy.burstTicks());
+		return Math.max(1, Math.max(Math.max(duration, (int) Math.ceil(glowing)), (int) Math.ceil(flashTicks) + 1));
+	}
+
+	/**
+	 * 에너지체가 멈추는 곳: 판정이 끝나는 자리를 총구 높이만큼 내린 곳. 굵은 탄은 총구에서 눈높이로 가면 아래에서 위로 쏘는 것처럼
+	 * 보이므로 조준 방향과 나란히 날아간다. 그 길에 블록이 있으면 (바닥을 쏠 때) 거기서 멈춘다.
+	 */
+	private Vec3 levelEnd() {
+		if (shooter == null) {
+			return aimEnd;
+		}
+		Vec3 up = shooter.getUpVector(1f);
+		Vec3 level = aimEnd.add(up.scale(muzzle.subtract(origin).dot(up)));
+		BlockHitResult block = KeystonePillars.clip(this.level, new ClipContext(muzzle, level, ClipContext.Block.COLLIDER,
+				ClipContext.Fluid.NONE, shooter));
+		return block.getType() == HitResult.Type.BLOCK ? block.getLocation() : level;
+	}
+
+	/** 에너지체 총알: 날아가는 덩어리, 지나간 자리의 빛, 멈춘 곳에서 터지는 모습. stop = 멈추는 거리. */
+	private void energy(FxCanvas canvas, GunVisual.Energy energy, Vec3 camera, double traveled, double stop, double age,
+			float alpha) {
+		Vec3 start = muzzle.subtract(camera);
+		Vec3 end = muzzle.lerp(energyEnd, stop / Math.max(1.0E-3, endDistance)).subtract(camera);
+		Vec3 path = end.subtract(start);
+		double length = path.length();
+		Vec3 way = length < 1.0E-4 ? direction : path.scale(1.0 / length);
+		// 총구와 눈의 위치가 달라 모습이 지나는 길이는 판정과 조금 다르다: 닿는 순간은 같게 맞춘다
+		double ratio = stop < 1.0E-4 ? 1.0 : length / stop;
+		EnergyPelletShape.Colors colors = new EnergyPelletShape.Colors(energy.coreColor(), energy.color(), energy.accentColor());
+		double flown = Math.min(length, traveled * ratio);
+		EnergyPelletShape.wake(canvas, start, way, flown, traveled * ratio, energy.trailTicks() * speed * ratio,
+				energy.size(), colors, alpha);
+		if (traveled < stop) {
+			double grown = energy.size() * Math.min(1.0, 0.45 + flown); // 총구에서 작게 나와 커진다
+			EnergyPelletShape.bolt(canvas, start.add(way.scale(flown)), way, Math.min(energy.tail(), flown), grown, colors,
+					age / Ticks.PER_SECOND, alpha);
+			return;
+		}
+		double k = (traveled - stop) / speed / energy.burstTicks();
+		float clear = (float) Mth.clamp((end.length() - 0.5) / 0.7, 0.0, 1.0); // 눈앞에서 터지면 시야를 가리지 않게
+		if (k < 1.0 && clear > 0f) {
+			EnergyPelletShape.burst(canvas, end, way, k, energy.size(), colors, seed, alpha * clear);
+		}
 	}
 
 	@Override
@@ -138,21 +193,28 @@ final class BulletTracerEffect extends ClientEffect {
 		double total = Math.max(1.0E-3, endDistance);
 		double limit = limit(traveled, frame.partialTick()) / total;
 		double headT = Math.min(limit, traveled / total);
-		double tailT = Math.max(0.0, Math.min(limit, (traveled - visual.tracerLength()) / total));
+		double length = trail > 0.0 ? trail * speed : visual.tracerLength();
+		double tailT = Math.max(0.0, Math.min(limit, (traveled - length) / total));
+		// 레이저 궤적: 점마다 총알이 지나간 뒤 지난 시간만큼 옅어진다. 아니면 머리가 가장 진하다
+		float headAlpha = trail > 0.0 ? (float) Mth.clamp(1.0 - (traveled - headT * total) / length, 0.0, 1.0) : 1f;
+		float tailAlpha = trail > 0.0 ? (float) Mth.clamp(1.0 - (traveled - tailT * total) / length, 0.0, 1.0) : 0f;
 		Vec3 head = muzzle.lerp(aimEnd, headT).subtract(camera);
 		Vec3 tail = muzzle.lerp(aimEnd, tailT).subtract(camera);
 		Vec3 flashAt = muzzle.subtract(camera);
 		Vec3 shotDir = aimEnd.subtract(muzzle);
 		shotDir = shotDir.lengthSqr() < 1.0E-8 ? new Vec3(0.0, 0.0, 1.0) : shotDir.normalize();
 		Vec3 dir = shotDir;
+		if (ex.energy() != null) {
+			frame.draw(FxLayer.GLOW, canvas -> energy(canvas, ex.energy(), camera, traveled, limit * total, age, alpha));
+		}
 
 		frame.draw(FxLayer.GLOW, canvas -> {
 			if (headT > tailT) {
 				if (ex.glowWidth() > 0.0) { // 궤적 둘레로 번지는 빛
-					line(canvas, tail, head, tracerWidth * ex.glowWidth(), ex.glowColor(), alpha * 0.35f,
-							false);
+					line(canvas, tail, head, tracerWidth * ex.glowWidth(), ex.glowColor(), alpha * 0.35f * tailAlpha,
+							alpha * 0.35f * headAlpha, false);
 				}
-				line(canvas, tail, head, tracerWidth, tracerColor, alpha, true);
+				line(canvas, tail, head, tracerWidth, tracerColor, alpha * tailAlpha, alpha * headAlpha, true);
 			}
 			if (age < flashTicks) {
 				float k = (float) (1.0 - age / flashTicks);
@@ -180,21 +242,27 @@ final class BulletTracerEffect extends ClientEffect {
 	/** 카메라를 향한 얇은 띠 (꼬리 투명 → 머리 진함). 좌표는 카메라 기준. */
 	private static void line(FxCanvas canvas, Vec3 tail, Vec3 head, double width, int rgb, float alpha,
 			boolean core) {
+		line(canvas, tail, head, width, rgb, 0f, alpha, core);
+	}
+
+	private static void line(FxCanvas canvas, Vec3 tail, Vec3 head, double width, int rgb, float tailAlpha, float alpha,
+			boolean core) {
 		Vec3 axis = head.subtract(tail);
 		Vec3 side = axis.cross(tail.add(head).scale(0.5));
 		if (side.lengthSqr() < 1.0E-10 || width <= 0.0) {
 			return;
 		}
 		side = side.normalize().scale(width / 2.0);
-		int tailColor = FxCanvas.argb(rgb, 0f);
+		int tailColor = FxCanvas.argb(rgb, tailAlpha);
 		int headColor = FxCanvas.argb(rgb, alpha);
 		canvas.quad(tail.add(side), head.add(side), head.subtract(side), tail.subtract(side),
 				tailColor, headColor, headColor, tailColor);
 		if (core) { // 가운데 밝은 심
 			Vec3 c = side.scale(0.35);
 			int coreHead = FxCanvas.argb(0xFFFFFF, alpha * 0.8f);
+			int coreTail = tailAlpha > 0f ? FxCanvas.argb(0xFFFFFF, tailAlpha * 0.8f) : tailColor;
 			canvas.quad(tail.add(c), head.add(c), head.subtract(c), tail.subtract(c),
-					tailColor, coreHead, coreHead, tailColor);
+					coreTail, coreHead, coreHead, coreTail);
 		}
 	}
 

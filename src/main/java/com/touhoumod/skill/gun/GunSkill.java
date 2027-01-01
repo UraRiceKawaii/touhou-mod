@@ -1,14 +1,17 @@
 package com.touhoumod.skill.gun;
 
 import com.touhoumod.effect.ItemLocks;
+import com.touhoumod.effect.ModEffects;
 import com.touhoumod.item.SkillItem;
 import com.touhoumod.network.GunHitPayload;
 import com.touhoumod.network.GunShotPayload;
 import com.touhoumod.network.GunStatePayload;
 import com.touhoumod.network.ModNetworking;
+import com.touhoumod.network.ScopePayload;
 import com.touhoumod.respawn.DeathCleanup;
 import com.touhoumod.skill.Projectiles;
 import com.touhoumod.skill.Skill;
+import com.touhoumod.skill.SkillCasts;
 import com.touhoumod.skill.SkillContext;
 import com.touhoumod.skill.SkillDescription;
 import com.touhoumod.skill.SkillTargets;
@@ -21,6 +24,7 @@ import net.fabricmc.fabric.api.entity.event.v1.ServerPlayerEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -63,6 +67,8 @@ import java.util.function.Predicate;
  *       장전 시간이 0인 총은 장전하지 않는다 (다 쓰면 채워 줄 때까지 못 쏨).</li>
  *   <li><b>산탄</b> ({@link #pellets}): 한 번에 여러 발이 정한 각도로 나가 즉시 맞는다. 탄은 한 발만 쓰고, 연타해도
  *       발사 간격보다 빨리 나가지 않는다.</li>
+ *   <li><b>조준경</b> ({@link #scoped}): 연사하지 않는다. 우클릭을 짧게 누르면 탄퍼짐이 있는 한 발, 오래 누르면 조준 상태가 되고
+ *       조준 중 좌클릭하면 퍼지지 않고 조준점으로 정확히 한 발 나간다. 두 방식은 발사 간격을 같이 쓴다.</li>
  *   <li><b>왼손 권총</b> ({@link #offhand}): 유지형 스킬이 아니라 {@link #fireOnce}로 한 발씩 쏜다. 탄 수는 따로 표시된다.</li>
  *   <li><b>표시</b>: 탄 수와 장전 진행은 총 주인에게만 보낸다 ({@link GunStatePayload}, 화면 오른쪽 아래).
  *       총구 화염, 궤적, 발사음은 주변 모두에게 틱마다 패킷 하나로 보내고 클라이언트가 그린다 ({@link GunShotPayload}).</li>
@@ -91,6 +97,22 @@ public final class GunSkill implements Skill {
 		void onEmpty(ServerPlayer shooter);
 	}
 
+	/**
+	 * 조준경.
+	 *
+	 * @param holdSeconds 우클릭을 이만큼 넘게 누르고 있으면 조준한다. 그 안에 떼면 조준 없이 한 발 쏜다 (초)
+	 * @param zoom        조준 중 화면 확대 배율
+	 * @param cannotFire  조준은 되지만 쏠 수 없는 상태인지 (자기 팀 부활 구역 안 등)
+	 */
+	public record Scope(double holdSeconds, double zoom, Predicate<ServerPlayer> cannotFire) {
+		public int holdTicks() {
+			return Ticks.fromSecondsAtLeastOne(holdSeconds);
+		}
+	}
+
+	/** 조준하고 쏠 때 클라이언트가 알려 준 눈 위치를 믿는 최대 거리 (블록). */
+	private static final double MAX_EYE_ERROR = 1.5;
+
 	/** 조건이 맞는 동안 총알을 다른 모습으로 보여 준다 (궁극기 중 등). */
 	private record VisualOverride(GunVisual visual, Predicate<ServerPlayer> when) {
 	}
@@ -113,6 +135,8 @@ public final class GunSkill implements Skill {
 	private double[] pelletAngles;
 	/** 왼손 권총이면 지금 쥐고 있는지 묻는 조건, 아니면 null (스킬 아이템인 총). */
 	private Predicate<ServerPlayer> offhandWhen;
+	/** 조준경. 없으면 null (연사하는 총). */
+	private Scope scope;
 
 	/** 플레이어 한 명의 탄창. */
 	private final class Magazine {
@@ -131,6 +155,10 @@ public final class GunSkill implements Skill {
 		int idleTicks;
 		/** 마지막으로 쏜 서버 틱 (산탄, 왼손 권총의 발사 간격). */
 		int lastShotTick = Integer.MIN_VALUE / 2;
+		/** 조준경: 지금 떼면 조준 없이 한 발 나간다 (아직 조준할 만큼 누르지 않음). */
+		boolean tapArmed;
+		/** 조준경: 조준 중. */
+		boolean aiming;
 
 		void refill() {
 			capacity = spec.magazine();
@@ -150,6 +178,19 @@ public final class GunSkill implements Skill {
 	}
 
 	public static void register() {
+		ServerPlayNetworking.registerGlobalReceiver(ScopePayload.TYPE, (payload, context) -> {
+			ServerPlayer player = context.player();
+			if (player.getMainHandItem().getItem() instanceof SkillItem item && item.skill() instanceof GunSkill gun
+					&& gun.scope != null) {
+				if (payload.fire()) {
+					gun.fireScoped(player, payload);
+				} else {
+					gun.aim(player);
+				}
+			}
+		});
+		// 효과는 저장되므로, 조준한 채 나갔다 들어오면 지운다
+		ServerPlayerEvents.JOIN.register(player -> player.removeEffect(ModEffects.SCOPED));
 		ServerTickEvents.END_SERVER_TICK.register(server -> {
 			for (GunSkill gun : ALL) {
 				gun.tick(server);
@@ -209,6 +250,17 @@ public final class GunSkill implements Skill {
 		return this;
 	}
 
+	/** 조준경이 있는 저격총으로 만든다: 짧게 누르면 한 발, 길게 누르면 조준. */
+	public GunSkill scoped(Scope scope) {
+		this.scope = scope;
+		return this;
+	}
+
+	/** 조준경 설정 (없으면 null). 클라이언트도 쓴다. */
+	public Scope scope() {
+		return scope;
+	}
+
 	public GunHold hold() {
 		return hold;
 	}
@@ -250,7 +302,11 @@ public final class GunSkill implements Skill {
 
 	@Override
 	public void describe(SkillDescription description) {
-		description.text(spec.magazine());
+		if (scope != null) {
+			description.text(spec.magazine(), scope.zoom(), spec.fireIntervalSeconds(), spec.reloadSeconds());
+		} else {
+			description.text(spec.magazine());
+		}
 		description.bulletDamage(pelletAngles == null ? 1 : pelletAngles.length);
 	}
 
@@ -259,9 +315,68 @@ public final class GunSkill implements Skill {
 		Magazine m = magazine(context.player());
 		m.context = context;
 		m.triggerHeld = true;
-		m.primed = true;
+		m.primed = scope == null;
+		m.tapArmed = scope != null;
 		m.fireAcc = 0.0;
 		return true; // 장전 중이어도 누르고 있을 수 있다 (장전이 끝나면 바로 쏜다)
+	}
+
+	/** 조준경 총은 새로 눌러야 한다: 조준이 강제로 풀린 뒤 누르고 있다고 다시 조준되지 않게. */
+	@Override
+	public boolean needsFreshPress() {
+		return scope != null;
+	}
+
+	/** 조준할 만큼 눌렀다: 조준을 시작한다. 장전 중이면 조준하지 않고, 떼도 쏘지 않는다. */
+	private void aim(ServerPlayer player) {
+		Magazine m = magazines.get(player.getUUID());
+		if (m == null || !m.triggerHeld || !m.tapArmed) {
+			return;
+		}
+		m.tapArmed = false;
+		if (!m.reloading && m.ammo > 0) {
+			m.aiming = true;
+			ModEffects.applyUntilRemoved(player, ModEffects.SCOPED);
+		}
+	}
+
+	private void endAim(ServerPlayer player, Magazine m) {
+		m.tapArmed = false;
+		if (m.aiming) {
+			m.aiming = false;
+			player.removeEffect(ModEffects.SCOPED);
+		}
+	}
+
+	/** 조준한 채 쐈다: 그 순간 화면의 조준점으로 퍼지지 않고 나간다. */
+	private void fireScoped(ServerPlayer player, ScopePayload payload) {
+		Magazine m = magazines.get(player.getUUID());
+		if (m == null || !m.aiming || !player.hasEffect(ModEffects.SCOPED)
+				|| !Float.isFinite(payload.yaw()) || !Float.isFinite(payload.pitch())) {
+			return;
+		}
+		Vec3 eye = player.getEyePosition();
+		Vec3 origin = payload.origin();
+		if (!(origin.distanceTo(eye) <= MAX_EYE_ERROR) || player.level().clip(new ClipContext(eye, origin,
+				ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player)).getType() == HitResult.Type.BLOCK) {
+			origin = eye;
+		}
+		fireSingle(player, m, origin, Vec3.directionFromRotation(payload.pitch(), payload.yaw()).normalize(), false);
+	}
+
+	/** 조준경 총을 한 발 쏜다. 간격, 탄, 쏠 수 없는 곳은 여기서 모두 본다. */
+	private void fireSingle(ServerPlayer player, Magazine m, Vec3 origin, Vec3 look, boolean spread) {
+		if (m.reloading || m.ammo <= 0 || !player.isAlive() || !intervalPassed(player, m)) {
+			return;
+		}
+		if (scope.cannotFire().test(player)) {
+			player.sendOverlayMessage(Component.translatable("message.touhoumod.gun.safe_zone"));
+			return;
+		}
+		List<GunShotPayload.Shot> shots = new ArrayList<>();
+		GunVisual shotVisual = visualFor(player);
+		shoot(player, m, origin, look, spread, 0.0, shots);
+		sendShots(player, shotVisual, shots);
 	}
 
 	@Override
@@ -270,6 +385,9 @@ public final class GunSkill implements Skill {
 		Magazine m = magazine(player);
 		m.context = context;
 		m.triggerHeld = true;
+		if (scope != null) {
+			return; // 누르고 있는 것만으로는 쏘지 않는다 (조준하는 시간도 자동 장전 시간에 들어간다)
+		}
 		m.idleTicks = 0;
 		if (m.reloading || m.ammo <= 0) {
 			return;
@@ -326,6 +444,19 @@ public final class GunSkill implements Skill {
 	}
 
 	@Override
+	public void channelEnd(ServerPlayer player, boolean released) {
+		Magazine m = magazines.get(player.getUUID());
+		boolean tap = released && m != null && m.tapArmed;
+		if (m != null) {
+			endAim(player, m);
+		}
+		channelEnd(player);
+		if (tap) { // 짧게 눌렀다 뗌: 조준 없이 한 발
+			fireSingle(player, m, player.getEyePosition(), player.getViewVector(1.0f).normalize(), true);
+		}
+	}
+
+	@Override
 	public void channelEnd(ServerPlayer player) {
 		Magazine m = magazines.get(player.getUUID());
 		if (m != null) {
@@ -373,6 +504,9 @@ public final class GunSkill implements Skill {
 		m.reloading = true;
 		m.reloadProgress = 0.0;
 		m.fireAcc = 0.0;
+		if (scope != null) {
+			SkillCasts.interruptChannel(player); // 장전 중에는 조준할 수 없다 (새로 눌러야 다시 조준된다)
+		}
 		ItemLocks.set(player, RELOAD_LOCK, true);
 		if (!hold.dual()) { // 양손 총은 클라이언트가 두 팔을 함께 내린다 (GunReloadPose)
 			player.swing(InteractionHand.MAIN_HAND, SwingAnimation.DEFAULT, true); // 다른 플레이어에게 보이는 장전 모션
@@ -387,6 +521,7 @@ public final class GunSkill implements Skill {
 			return;
 		}
 		cancelReload(player, m);
+		endAim(player, m);
 		m.refill();
 		m.triggerHeld = false;
 		m.primed = false;
@@ -441,10 +576,14 @@ public final class GunSkill implements Skill {
 		return Math.max(0.01, speed);
 	}
 
-	/** 한 발 쏜다. shotAge = 이 틱이 끝날 때 이미 날아간 시간 (틱, 0~1). */
+	/** 지금 보는 방향으로 한 발 쏜다. shotAge = 이 틱이 끝날 때 이미 날아간 시간 (틱, 0~1). */
 	private void shoot(ServerPlayer player, Magazine m, double shotAge, List<GunShotPayload.Shot> shots) {
-		Vec3 eye = player.getEyePosition();
-		Vec3 look = player.getViewVector(1.0f).normalize();
+		shoot(player, m, player.getEyePosition(), player.getViewVector(1.0f).normalize(), true, shotAge, shots);
+	}
+
+	/** eye에서 look 방향으로 한 발 쏜다. spread가 false면 퍼지지 않는다. */
+	private void shoot(ServerPlayer player, Magazine m, Vec3 eye, Vec3 look, boolean spread, double shotAge,
+			List<GunShotPayload.Shot> shots) {
 		Vec3 right = look.cross(WORLD_UP);
 		if (right.lengthSqr() < 1.0E-6) { // 바로 위나 아래를 볼 때: 몸 방향 기준
 			float yaw = player.getYRot() * ((float) Math.PI / 180f);
@@ -464,8 +603,8 @@ public final class GunSkill implements Skill {
 			}
 		} else {
 			RandomSource random = player.getRandom();
-			double u = (random.nextDouble() - 0.5) * spec.spreadWidth();
-			double v = (random.nextDouble() - 0.5) * spec.spreadHeight();
+			double u = spread ? (random.nextDouble() - 0.5) * spec.spreadWidth() : 0.0;
+			double v = spread ? (random.nextDouble() - 0.5) * spec.spreadHeight() : 0.0;
 			Vec3 direction = look.scale(spec.range()).add(right.scale(u)).add(up.scale(v)).normalize();
 			shots.add(new GunShotPayload.Shot(eye, direction, (float) shotAge));
 			Bullet bullet = new Bullet(m.context, eye, direction);
@@ -490,6 +629,7 @@ public final class GunSkill implements Skill {
 			if (!hasGun(player)) {
 				Magazine stale = magazines.remove(id); // 캐릭터를 바꾸는 등 총이 없어짐: 장전 잠금이 남지 않게
 				if (stale != null) {
+					endAim(player, stale);
 					cancelReload(player, stale);
 				}
 				GunStatePayload previous = lastSent.remove(id);
@@ -512,7 +652,7 @@ public final class GunSkill implements Skill {
 			}
 			// 자동 장전: 총을 든 채 쏘지 않고 기다리면 모션 없이 가득 찬다 (탄창 크기가 바뀐 동안은 없음)
 			boolean holding = isThisGun(player.getMainHandItem().getItem());
-			if (holding && !m.reloading && !m.triggerHeld && m.capacity == spec.magazine() && m.ammo < m.capacity
+			if (holding && !m.reloading && (!m.triggerHeld || scope != null) && m.capacity == spec.magazine() && m.ammo < m.capacity
 					&& spec.autoReloadSeconds() > 0.0) {
 				if (++m.idleTicks >= Ticks.fromSeconds(spec.autoReloadSeconds())) {
 					m.ammo = m.capacity;

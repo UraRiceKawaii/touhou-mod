@@ -46,7 +46,7 @@ public abstract class StatusEffectHooksMixin {
 		}
 	}
 
-	/** 서버에서, 모드 상태 효과를 죽었거나 이번 틱에 부활한 대상에게 걸려는 것인지, 또는 CC(속박 포함)를 면역인 대상에게 걸려는 것인지. */
+	/** 서버에서, 모드 상태 효과를 죽었거나 이번 틱에 부활한 대상에게 걸려는 것인지, 또는 CC(속박, 눈의 슬로우 포함)를 면역인 대상에게 걸려는 것인지. */
 	@Unique
 	private boolean touhoumod$blocked(MobEffectInstance instance) {
 		LivingEntity self = (LivingEntity) (Object) this;
@@ -55,7 +55,8 @@ public abstract class StatusEffectHooksMixin {
 			return false;
 		}
 		boolean crowdControl = StatusDisplay.isCrowdControl(instance.getEffect())
-				|| instance.getEffect().value() == ModEffects.BOUND.value();
+				|| instance.getEffect().value() == ModEffects.BOUND.value()
+				|| instance.getEffect().value() == ModEffects.SNOW_SLOW.value();
 		return crowdControl ? !MotionGuard.canCrowdControl(self) : !MotionGuard.canAffect(self);
 	}
 
@@ -74,6 +75,9 @@ public abstract class StatusEffectHooksMixin {
 	private void touhoumod$check(MobEffectInstance instance) {
 		LivingEntity self = (LivingEntity) (Object) this;
 		StatusMarkers.track(self, instance.getEffect());
+		if (!self.level().isClientSide() && self.hasEffect(ModEffects.SNOW_SLOW) && MotionGuard.isImmune(self)) {
+			self.removeEffect(ModEffects.SNOW_SLOW); // 슈퍼아머가 걸리면 이미 걸린 슬로우도 풀린다
+		}
 		if (!(self instanceof ServerPlayer player)) {
 			return;
 		}

@@ -33,6 +33,11 @@ public final class ModNetworking {
 		// 클라이언트 → 서버
 		PayloadTypeRegistry.serverboundPlay().register(ViewfinderFitPayload.TYPE, ViewfinderFitPayload.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(SidearmFirePayload.TYPE, SidearmFirePayload.CODEC);
+		PayloadTypeRegistry.serverboundPlay().register(ScopePayload.TYPE, ScopePayload.CODEC);
+		PayloadTypeRegistry.serverboundPlay().register(DriveControlPayload.TYPE, DriveControlPayload.CODEC);
+		PayloadTypeRegistry.clientboundPlay().register(DriveViewPayload.TYPE, DriveViewPayload.CODEC);
+		PayloadTypeRegistry.clientboundPlay().register(DriveTuningPayload.TYPE, DriveTuningPayload.CODEC);
+		PayloadTypeRegistry.clientboundPlay().register(MemorialPayload.TYPE, MemorialPayload.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(ShieldWallPayload.TYPE, ShieldWallPayload.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(ShieldCutPayload.TYPE, ShieldCutPayload.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(LeapMarkPayload.TYPE, LeapMarkPayload.CODEC);

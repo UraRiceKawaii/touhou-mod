@@ -11,18 +11,42 @@ package com.touhoumod.skill.gun;
  * @param ultimate 궁극기 중 화려한 조준점 (없으면 null)
  * @param ring     평소 조준점의 선 4개 대신 쓰는 고리 모양 (산탄총용, 없으면 null)
  * @param sidearm  왼손 권총을 쏠 수 있는 동안 함께 보이는 조준점 (없으면 null)
+ * @param crystal  평소 조준점의 선 4개 대신 쓰는 수정 조각 모양 (저격총용, 없으면 null)
  */
-public record GunCrosshair(Normal normal, Hit hit, Reload reload, Ultimate ultimate, Ring ring, Sidearm sidearm) {
+public record GunCrosshair(Normal normal, Hit hit, Reload reload, Ultimate ultimate, Ring ring, Sidearm sidearm,
+		Crystal crystal) {
 	public GunCrosshair(Normal normal, Hit hit, Reload reload, Ultimate ultimate) {
-		this(normal, hit, reload, ultimate, null, null);
+		this(normal, hit, reload, ultimate, null, null, null);
+	}
+
+	public GunCrosshair crystal(Crystal crystal) {
+		return new GunCrosshair(normal, hit, reload, ultimate, ring, sidearm, crystal);
 	}
 
 	public GunCrosshair ring(Ring ring) {
-		return new GunCrosshair(normal, hit, reload, ultimate, ring, sidearm);
+		return new GunCrosshair(normal, hit, reload, ultimate, ring, sidearm, crystal);
 	}
 
 	public GunCrosshair sidearm(Sidearm sidearm) {
-		return new GunCrosshair(normal, hit, reload, ultimate, ring, sidearm);
+		return new GunCrosshair(normal, hit, reload, ultimate, ring, sidearm, crystal);
+	}
+
+	/**
+	 * 저격총 조준점: 가운데 작은 마름모, 상하좌우의 뾰족한 수정 조각, 그 사이 대각선의 가는 고리 조각.
+	 * 조각의 안쪽 끝이 실제 탄퍼짐이다. 쏘면 조각이 벌어졌다 돌아오고, 장전 중에는 고리가 차오른다.
+	 *
+	 * @param color     조각과 점 색 (0xRRGGBB)
+	 * @param glowColor 둘레 빛과 고리 색 (0xRRGGBB)
+	 * @param dotSize   가운데 마름모 한 변
+	 * @param length    옆과 위 조각 길이 (아래 조각은 1.5배)
+	 * @param width     조각의 가장 굵은 곳
+	 * @param arcWidth  고리 조각 굵기
+	 * @param arc       고리 조각 하나의 길이 (도)
+	 * @param arcAlpha  고리 조각 불투명도
+	 * @param kick      쏠 때 벌어지는 최대 거리
+	 */
+	public record Crystal(int color, int glowColor, double dotSize, double length, double width, double arcWidth,
+			double arc, float arcAlpha, double kick) {
 	}
 
 	/**
