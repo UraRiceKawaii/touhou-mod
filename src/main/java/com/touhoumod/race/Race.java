@@ -500,7 +500,8 @@ public final class Race {
 	private static void syncAll() {
 		List<RaceStatePayload.Row> rows = new ArrayList<>();
 		for (Racer r : ranked()) {
-			rows.add(new RaceStatePayload.Row(r.id, r.name, Math.min(r.laps + 1, RaceConfig.LAPS), r.finish, r.gone));
+			rows.add(new RaceStatePayload.Row(r.id, r.name, Math.min(r.laps + 1, RaceConfig.LAPS), r.finish, r.gone,
+					(float) TRACK.wrap(r.distance)));
 		}
 		List<RaceStatePayload.Row> shared = List.copyOf(rows);
 		for (Racer r : RACERS) {

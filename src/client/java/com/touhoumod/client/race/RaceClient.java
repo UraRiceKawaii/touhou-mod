@@ -201,6 +201,11 @@ public final class RaceClient {
 
 	// ===================== 화면 표시 =====================
 
+	/** 내가 길을 따라 나아간 거리, 모르면 NaN. */
+	static double spot() {
+		return spot;
+	}
+
 	static RaceStatePayload state() {
 		return state;
 	}

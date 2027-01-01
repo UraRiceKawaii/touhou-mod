@@ -90,6 +90,11 @@ public final class DriveClient {
 		return physics == null ? 0.0 : Math.abs(physics.speed()) / DriveSkill.stats().maxSpeed();
 	}
 
+	/** 차체가 향하는 방향 (yaw, 도). 주행 중이 아니면 0. */
+	public static double heading() {
+		return physics == null ? 0.0 : physics.heading();
+	}
+
 	/** 내 지금 속도 (초당 블록). 주행 중이 아니면 0. */
 	public static double speed() {
 		return physics == null ? 0.0 : Math.abs(physics.speed()) * Ticks.PER_SECOND;

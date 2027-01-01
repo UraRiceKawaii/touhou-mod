@@ -13,7 +13,7 @@ import net.minecraft.network.chat.Component;
 import java.util.List;
 
 /**
- * 레이싱 화면 표시. 왼쪽 위: 내 순위, 바퀴, 랩 시간, 전체 시간. 오른쪽 위: 모든 참가자의 순위표.
+ * 레이싱 화면 표시. 왼쪽 위: 내 순위, 바퀴, 랩 시간, 전체 시간, 미니맵({@link RaceMinimap}). 오른쪽 위: 모든 참가자의 순위표.
  * 오른쪽 아래: 지금 속도 (시속, 1블록 = 1m). 가운데 위: 카운트다운, 끝날 때까지 남은 시간, 랩 시간, 마지막 바퀴, 거꾸로 달리기 경고. 시야 중앙은 비워 둔다.
  */
 public final class RaceHud {
@@ -53,6 +53,7 @@ public final class RaceHud {
 		if (mine >= 0) {
 			drawMine(canvas, rows.get(mine), mine + 1, rows.size());
 		}
+		RaceMinimap.draw(canvas, MARGIN, MARGIN + 62 + 4, PANEL_WIDTH);
 		drawRanking(canvas, rows, mine);
 		if (DriveClient.driving()) {
 			drawSpeed(canvas);

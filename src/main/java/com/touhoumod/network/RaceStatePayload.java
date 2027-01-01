@@ -36,8 +36,9 @@ public record RaceStatePayload(Phase phase, int ticks, int endingTicks, int lapS
 	 * @param lap  지금 달리는 바퀴 (1부터)
 	 * @param time 완주 시간 (밀리초), 아직이면 -1
 	 * @param gone 경기에서 빠졌는지
+	 * @param at   출발선에서 길을 따라 나아간 거리 (미니맵: 멀어서 보이지 않는 사람의 위치)
 	 */
-	public record Row(UUID id, String name, int lap, int time, boolean gone) {
+	public record Row(UUID id, String name, int lap, int time, boolean gone, float at) {
 	}
 
 	private void write(RegistryFriendlyByteBuf buf) {
@@ -56,6 +57,7 @@ public record RaceStatePayload(Phase phase, int ticks, int endingTicks, int lapS
 			buf.writeVarInt(r.lap);
 			buf.writeVarInt(r.time);
 			buf.writeBoolean(r.gone);
+			buf.writeFloat(r.at);
 		}
 	}
 
@@ -72,7 +74,7 @@ public record RaceStatePayload(Phase phase, int ticks, int endingTicks, int lapS
 		List<Row> rows = new ArrayList<>();
 		for (int i = 0; i < n; i++) {
 			rows.add(new Row(UUIDUtil.STREAM_CODEC.decode(buf), buf.readUtf(), buf.readVarInt(), buf.readVarInt(),
-					buf.readBoolean()));
+					buf.readBoolean(), buf.readFloat()));
 		}
 		return new RaceStatePayload(phase, ticks, ending, lapStart, wrongWay, x, y, z, List.copyOf(rows));
 	}
