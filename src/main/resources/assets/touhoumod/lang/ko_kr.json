@@ -196,6 +196,8 @@
 	"item.touhoumod.ffa_spawn_place": "개인전 부활 지점",
 	"item.touhoumod.ffa_zone_check": "개인전 거점 확인",
 	"item.touhoumod.ffa_spawn_check": "개인전 부활 지점 확인",
+	"item.touhoumod.race_join": "레이싱 참가",
+	"item.touhoumod.race_start": "레이싱 시작",
 	"item.touhoumod.blue_spawn_point": "팀전 블루 부활 포인트",
 	"item.touhoumod.red_spawn_point": "팀전 레드 부활 포인트",
 
@@ -432,6 +434,7 @@
 	"help.touhoumod.race_map_create": "내가 선 곳이 출발선이 되게 레이싱 맵 짓기 (동쪽으로 달림, 약 108×100, 높이 34)",
 	"help.touhoumod.race_map_reset": "레이싱 맵을 같은 자리에 다시 짓기",
 	"help.touhoumod.race_map_remove": "레이싱 맵을 지우고 원래 지형으로 되돌리기",
+	"message.touhoumod.race.admin_only": "관리자만 쓸 수 있습니다.",
 	"message.touhoumod.race.joined": "%s님이 레이싱에 참가했습니다 (%s명).",
 	"message.touhoumod.race.left": "%s님이 레이싱 참가를 취소했습니다 (%s명).",
 	"message.touhoumod.race.left_race": "경기에서 나왔습니다.",

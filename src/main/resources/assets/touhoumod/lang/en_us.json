@@ -196,6 +196,8 @@
 	"item.touhoumod.ffa_spawn_place": "FFA Spawn Point",
 	"item.touhoumod.ffa_zone_check": "FFA Zone Check",
 	"item.touhoumod.ffa_spawn_check": "FFA Spawn Point Check",
+	"item.touhoumod.race_join": "Join Race",
+	"item.touhoumod.race_start": "Start Race",
 	"item.touhoumod.blue_spawn_point": "Team Blue Spawn Point",
 	"item.touhoumod.red_spawn_point": "Team Red Spawn Point",
 
@@ -432,6 +434,7 @@
 	"help.touhoumod.race_map_create": "Build the race map with its start line where you stand (runs east, about 108×100, height 34)",
 	"help.touhoumod.race_map_reset": "Rebuild the race map in place",
 	"help.touhoumod.race_map_remove": "Remove the race map and restore the terrain",
+	"message.touhoumod.race.admin_only": "Only operators can use this.",
 	"message.touhoumod.race.joined": "%s joined the race (%s players).",
 	"message.touhoumod.race.left": "%s left the race list (%s players).",
 	"message.touhoumod.race.left_race": "You left the race.",
