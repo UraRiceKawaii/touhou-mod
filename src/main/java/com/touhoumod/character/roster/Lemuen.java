@@ -93,7 +93,7 @@ public final class Lemuen {
 					Cutscene.Shot.at(1.0, 1.2, 0.5, 2.1, 0.0, 2.3, 0.0, 60.0)),
 			List.of(new Cutscene.Shake(1.0, 0.35, 2.5)), null,
 			new Cutscene.Scene(0.48, List.of(
-					Cutscene.Shot.at(0.48, 7.0, 4.5, -14.0, 0.0, 5.0, 0.0, 80.0),
+					Cutscene.Shot.at(0.48, 7.0, 3.5, -14.0, 0.0, 10.5, 0.0, 84.0),
 					Cutscene.Shot.at(1.0, 6.5, 4.0, -13.0, 0.0, 3.5, 0.0, 78.0))));
 
 	/** 조준경을 쓰지 않을 때의 조준점: 조준경 그림과 같은 하얀 수정 조각과 분홍 고리. 안쪽 간격 = 실제 탄퍼짐. */

@@ -10,7 +10,7 @@ public final class ScopeHud {
 	private static final Identifier RETICLE = TouhouMod.id("hud/scope_reticle");
 	/** 그림에서 원의 반지름 (그림 크기 비율, 256픽셀 중 108). */
 	private static final double CIRCLE = 108.0 / 256.0;
-	/** 원 바깥의 세상을 흐리고 어둡게 하는 화면 효과 ({@code GameRendererMixin}이 조준 중에 켠다). */
+	/** 바깥으로 갈수록 세상을 서서히 흐리게 하는 화면 효과 ({@code GameRendererMixin}이 조준 중에 켠다). */
 	public static final Identifier BLUR = TouhouMod.id("scope_blur");
 	/** 화면의 짧은 쪽에서 원이 차지하는 비율. {@code shaders/post/scope_blur.fsh}와 같아야 한다. */
 	private static final double SCREEN_PART = 0.92;

@@ -5,6 +5,7 @@ import com.touhoumod.client.wheelchair.WheelchairPreviewLayer;
 import com.touhoumod.client.wheelchair.Wheelchairs;
 import com.touhoumod.client.drive.DriveViews;
 import com.touhoumod.client.drive.SpeedLinesHud;
+import com.touhoumod.client.fx.MemorialHalo;
 import com.touhoumod.client.drive.DriveClient;
 import com.touhoumod.client.scope.ScopeHud;
 import com.touhoumod.client.scope.ScopeClient;
@@ -98,6 +99,7 @@ public class TouhouModClient implements ClientModInitializer {
 		DriveClient.register();
 		DriveViews.register();
 		SpeedLinesHud.register();
+		MemorialHalo.register();
 		Wheelchairs.register();
 		WheelchairRender.register();
 		WheelchairPreviewLayer.register();
