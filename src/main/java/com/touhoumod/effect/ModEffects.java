@@ -412,6 +412,15 @@ public final class ModEffects {
 				|| entity.hasEffect(DRIVING);
 	}
 
+	/**
+	 * 모든 스킬과 궁극기를 막는 효과가 걸려 있는지 ({@link #blocksActions} + 스킬 봉인, 침묵, 띄워짐).
+	 * 누른 뒤 잠깐 기다렸다 나가는 스킬이 그 사이 CC에 취소되는지도 이것으로 본다.
+	 */
+	public static boolean blocksSkills(LivingEntity entity) {
+		return blocksActions(entity) || entity.hasEffect(SKILL_LOCK) || entity.hasEffect(SILENCED)
+				|| entity.hasEffect(LAUNCHED);
+	}
+
 	/** 평타를 막는 효과가 걸려 있는지 ({@link #blocksActions} + 카메라 모드, 방패를 세우는 중, 조준경). */
 	public static boolean blocksAttack(LivingEntity entity) {
 		return blocksActions(entity) || entity.hasEffect(CAMERA_MODE) || entity.hasEffect(SHIELD_WALL)
