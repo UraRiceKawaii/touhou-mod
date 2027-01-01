@@ -15,7 +15,7 @@ import com.touhoumod.util.Ticks;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * 르무엔 "강제적인 추모": 적의 발밑에 찍힌 조준경 모양과, 하늘에 열린 문양에서 수직으로 떨어지는 큰 탄 (가운데는 하얗고 겉은 분홍).
+ * 르무엔 "강제적인 추모": 적의 발밑에 찍힌 조준경 모양과, 하늘에 열린 조준경에서 수직으로 떨어지는 큰 탄 (가운데는 하얗고 겉은 분홍).
  * 탄은 서버가 데미지를 주는 틱에 정확히 땅에 닿는다.
  */
 final class MemorialEffect extends ClientEffect {
@@ -29,6 +29,9 @@ final class MemorialEffect extends ClientEffect {
 	private static final double BEAM_LENGTH = 30.0;
 	/** 땅에 닿은 뒤 퍼지며 사라지는 시간 (틱). */
 	private static final int BURST_TICKS = 24;
+	/** 바닥과 하늘의 조준경 선 굵기와 빛번짐. */
+	private static final ReticleShape.Style GROUND = new ReticleShape.Style(1.8, 0.45f);
+	private static final ReticleShape.Style SKY = new ReticleShape.Style(2.2, 0.5f);
 	/** 카메라에 이보다 가까운(블록²) 조각은 화면을 가리므로 그리지 않는다. */
 	private static final double NEAR_SQR = 3.0;
 	/** 바닥과 겹쳐 깜빡이지 않게 띄우는 높이. */
@@ -74,7 +77,7 @@ final class MemorialEffect extends ClientEffect {
 		double loose = Math.pow(1.0 - Math.min(1.0, age / 7.0), 3.0);
 		double spread = Math.pow(1.0 - Math.min(1.0, age / 12.0), 2.0);
 		disc(canvas, at, radius, FxCanvas.argb(PINK, alpha * (0.1f + 0.22f * (float) k)));
-		ReticleShape.draw(canvas, at, radius * (1.0 + 0.6 * loose), loose * 1.6, spread, alpha);
+		ReticleShape.draw(canvas, at, radius * (1.0 + 0.6 * loose), loose * 1.6, spread, GROUND, alpha);
 		ImpactShape.motes(canvas, at, radius, 14, seed, age / Ticks.PER_SECOND, LIGHT_PINK, WHITE, alpha * 0.8f);
 	}
 
@@ -91,7 +94,7 @@ final class MemorialEffect extends ClientEffect {
 		return at.add(Math.cos(angle) * radius, 0.0, Math.sin(angle) * radius);
 	}
 
-	/** 탄이 나오는 하늘의 문양. 먼저 열리며 빛을 빨아들이고, 탄이 떠난 뒤 퍼지며 사라진다. */
+	/** 탄이 나오는 하늘의 조준경. 먼저 열리며 빛을 빨아들이고, 탄이 떠난 뒤 퍼지며 사라진다. */
 	private void gate(FxCanvas canvas, Vec3 ground, double age, int seed) {
 		double left = payload.windupTicks() - FALL_TICKS;
 		double open = Math.clamp((age - 2.0) / Math.max(1.0, left - 2.0), 0.0, 1.0);
@@ -102,19 +105,12 @@ final class MemorialEffect extends ClientEffect {
 		}
 		Vec3 at = ground.add(0.0, FALL_HEIGHT, 0.0);
 		double radius = payload.radius() * (0.4 + 0.9 * (1.0 - Math.pow(1.0 - open, 2.0)) + 0.5 * gone);
-		double turn = age * 0.09;
-		GroundRingShape.draw(canvas, at, radius, 0.9, PINK, alpha * 0.5f);
-		GroundRingShape.draw(canvas, at, radius, 0.22, WHITE, alpha);
-		GroundRingShape.draw(canvas, at, radius * 1.35, 0.14, LIGHT_PINK, alpha * 0.8f);
-		SigilShape.star(canvas, at, SigilShape.X, SigilShape.Z, radius, 8, 3, turn, 0.12, LIGHT_PINK, alpha);
-		for (int i = 0; i < 8; i++) {
-			Vec3 along = SigilShape.direction(SigilShape.X, SigilShape.Z, -turn + Math.PI / 4.0 * i);
-			SigilShape.crystal(canvas, at.add(along.scale(radius * 1.15)), along, new Vec3(-along.z, 0.0, along.x),
-					radius * 0.55, 0.4, WHITE, PINK, alpha);
-		}
+		double turn = 1.4 * Math.pow(1.0 - open, 2.0);
+		// 돌며 조여지다가 탄이 나올 때 딱 맞춰지고, 탄이 뚫고 나간 뒤 벌어진다
+		ReticleShape.draw(canvas, at, radius * 1.8, turn, 0.6 * (1.0 - open) + 0.6 * gone, SKY, alpha);
 		if (age < left + 1.0) {
 			ImpactShape.gather(canvas, at, radius * 1.8, 20, seed, age / Ticks.PER_SECOND, PINK, WHITE, alpha);
-			GlowOrbShape.draw(canvas, at, radius * 0.35 * open, radius * 1.1 * open, WHITE, PINK, alpha);
+			GlowOrbShape.draw(canvas, at, radius * 0.16 * open, radius * 0.7 * open, WHITE, PINK, alpha);
 		}
 	}
 
@@ -161,7 +157,7 @@ final class MemorialEffect extends ClientEffect {
 		double quick = Math.min(1.0, k * 2.2);
 
 		disc(canvas, at, radius, FxCanvas.argb(PINK, alpha * 0.3f));
-		ReticleShape.draw(canvas, at, radius * (1.0 + 0.12 * out), 0.0, 0.5 * out, alpha);
+		ReticleShape.draw(canvas, at, radius * (1.0 + 0.12 * out), 0.0, 0.5 * out, GROUND, alpha);
 		if (quick < 1.0) {
 			float flash = (float) (1.0 - quick);
 			beam(canvas, at, BEAM_LENGTH, radius * (1.0 - quick), flash);
