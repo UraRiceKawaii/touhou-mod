@@ -126,6 +126,13 @@ public final class ShieldWallSkill implements Skill {
 	}
 
 	@Override
+	public boolean endInSpawnZone(ServerPlayer player) {
+		boolean active = isActive(player);
+		cancel(player);
+		return active;
+	}
+
+	@Override
 	public boolean use(SkillContext context) {
 		ServerPlayer player = context.player();
 		if (isActive(player)) {

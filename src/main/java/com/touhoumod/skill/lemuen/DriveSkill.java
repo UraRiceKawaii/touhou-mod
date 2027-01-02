@@ -175,6 +175,13 @@ public final class DriveSkill implements Skill {
 	}
 
 	@Override
+	public boolean endInSpawnZone(ServerPlayer player) {
+		boolean active = isDriving(player);
+		stop(player);
+		return active;
+	}
+
+	@Override
 	public boolean use(SkillContext context) {
 		start(context.player());
 		return true;

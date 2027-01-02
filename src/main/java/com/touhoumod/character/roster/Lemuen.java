@@ -3,7 +3,6 @@ package com.touhoumod.character.roster;
 import com.touhoumod.TouhouMod;
 import com.touhoumod.character.CharacterDefinition;
 import com.touhoumod.character.PlayerCharacterData;
-import com.touhoumod.respawn.SpawnZones;
 import com.touhoumod.skill.SkillStats;
 import com.touhoumod.skill.SkillTiming;
 import com.touhoumod.skill.fx.Cutscene;
@@ -110,11 +109,11 @@ public final class Lemuen {
 	 * 르무엔의 수호총.
 	 * GunSpec(발사 간격(초), 사거리, 총알 속도(초당 블록), 사거리 끝 탄퍼짐 가로, 세로(블록, 조준하지 않을 때만), 총알 판정 크기,
 	 *         탄창, 장전 시간(초), 쏘지 않고 들고 있으면 자동 장전되는 시간(초))
-	 * Scope(이보다 오래 누르면 조준(초), 확대 배율, 쏠 수 없는 곳)
+	 * Scope(이보다 오래 누르면 조준(초), 확대 배율)
 	 */
 	public static final GunSkill GUARDIAN_RIFLE = new GunSkill(
 			new GunSpec(1.5, 100.0, 200.0, 6.0, 6.0, 0.2, 5, 3.0, 10.0), RIFLE_FX)
-			.scoped(new GunSkill.Scope(0.2, 4.0, SpawnZones::inOwnArea))
+			.scoped(new GunSkill.Scope(0.2, 4.0))
 			.hold(new GunHold(30.5f, 0.5f, false)); // 손에 드는 그림의 총구 끝
 
 	/**

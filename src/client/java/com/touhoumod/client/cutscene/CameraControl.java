@@ -28,6 +28,21 @@ public final class CameraControl {
 		return pose != null ? pose : capture != null ? capture : shield;
 	}
 
+	/** 지금 카메라를 덮어쓰는 것의 이름 (로그용). 없으면 "없음". */
+	public static String source() {
+		return CutsceneDirector.isRunning() ? "궁극기 연출" : CaptureCamera.isActive() ? "점령 시점"
+				: ShieldWallCamera.isActive() ? "방패 시점" : "없음";
+	}
+
+	/** 화면 복구: 덮어쓰는 카메라를 모두 바로 놓는다. 놓은 것의 이름을 돌려준다. */
+	public static String reset() {
+		String source = source();
+		CutsceneDirector.reset();
+		CaptureCamera.reset();
+		ShieldWallCamera.reset();
+		return source;
+	}
+
 	/** 시야각 (연출 중이 아니면 바닐라 값 그대로). */
 	public static float fov(float partialTick, float vanillaFov) {
 		return CutsceneDirector.fov(partialTick, ScopeClient.fov(vanillaFov));

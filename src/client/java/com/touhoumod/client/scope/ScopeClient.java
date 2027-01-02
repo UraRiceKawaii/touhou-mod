@@ -81,6 +81,13 @@ public final class ScopeClient {
 		return !GunEffects.reloading() && (!state.visible() || state.ammo() > 0);
 	}
 
+	/** 화면 복구: 확대와 낮춘 감도를 바로 끝낸다. 다시 조준하려면 우클릭을 새로 눌러야 한다. 조준 중이 아니었으면 false. */
+	public static boolean reset(Minecraft mc) {
+		boolean was = aiming;
+		stop(mc);
+		return was;
+	}
+
 	private static void stop(Minecraft mc) {
 		if (!aiming) {
 			return;

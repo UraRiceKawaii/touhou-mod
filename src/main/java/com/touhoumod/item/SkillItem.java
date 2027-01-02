@@ -3,6 +3,7 @@ package com.touhoumod.item;
 import com.touhoumod.character.CharacterDefinition;
 import com.touhoumod.effect.ModEffects;
 import com.touhoumod.respawn.Respawns;
+import com.touhoumod.respawn.SpawnZoneRules;
 import com.touhoumod.skill.Skill;
 import com.touhoumod.skill.SkillContext;
 import com.touhoumod.skill.SkillCasts;
@@ -94,6 +95,12 @@ public class SkillItem extends Item {
 			return InteractionResult.PASS;
 		}
 		if (!canUseSkill(player)) {
+			return InteractionResult.FAIL;
+		}
+		if (SpawnZoneRules.blocks(player, skill)) { // 자원을 쓰기 전에 본다: 쿨타임, 탄, 게이지가 줄지 않는다
+			if (player instanceof ServerPlayer serverPlayer) {
+				SpawnZoneRules.notify(serverPlayer);
+			}
 			return InteractionResult.FAIL;
 		}
 		if (!hasSkillResource(player, stack)) {

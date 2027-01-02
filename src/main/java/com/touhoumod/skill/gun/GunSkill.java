@@ -9,6 +9,7 @@ import com.touhoumod.network.GunStatePayload;
 import com.touhoumod.network.ModNetworking;
 import com.touhoumod.network.ScopePayload;
 import com.touhoumod.respawn.DeathCleanup;
+import com.touhoumod.respawn.SpawnZoneRules;
 import com.touhoumod.skill.Projectiles;
 import com.touhoumod.skill.Skill;
 import com.touhoumod.skill.SkillCasts;
@@ -102,9 +103,8 @@ public final class GunSkill implements Skill {
 	 *
 	 * @param holdSeconds 우클릭을 이만큼 넘게 누르고 있으면 조준한다. 그 안에 떼면 조준 없이 한 발 쏜다 (초)
 	 * @param zoom        조준 중 화면 확대 배율
-	 * @param cannotFire  조준은 되지만 쏠 수 없는 상태인지 (자기 팀 부활 구역 안 등)
 	 */
-	public record Scope(double holdSeconds, double zoom, Predicate<ServerPlayer> cannotFire) {
+	public record Scope(double holdSeconds, double zoom) {
 		public int holdTicks() {
 			return Ticks.fromSecondsAtLeastOne(holdSeconds);
 		}
@@ -310,6 +310,12 @@ public final class GunSkill implements Skill {
 		description.bulletDamage(pelletAngles == null ? 1 : pelletAngles.length);
 	}
 
+	/** 조준경이 있는 총은 부활 구역에서도 조준할 수 있다. 발사는 {@link #fireSingle}이 막는다. */
+	@Override
+	public boolean usableInSpawnZone() {
+		return scope != null;
+	}
+
 	@Override
 	public boolean use(SkillContext context) {
 		Magazine m = magazine(context.player());
@@ -369,8 +375,8 @@ public final class GunSkill implements Skill {
 		if (m.reloading || m.ammo <= 0 || !player.isAlive() || !intervalPassed(player, m)) {
 			return;
 		}
-		if (scope.cannotFire().test(player)) {
-			player.sendOverlayMessage(Component.translatable("message.touhoumod.gun.safe_zone"));
+		if (SpawnZoneRules.applies(player)) { // 부활 구역에서는 조준만 된다 (탄은 줄지 않음)
+			SpawnZoneRules.notify(player);
 			return;
 		}
 		List<GunShotPayload.Shot> shots = new ArrayList<>();

@@ -34,6 +34,11 @@ public final class CaptureView {
 		ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> VIEWING.remove(handler.player.getUUID()));
 	}
 
+	/** 이 플레이어의 시점을 보낸 적이 없는 것으로 한다: 점령 중이면 다음 틱에 다시 보낸다 (화면 복구). */
+	public static void resend(ServerPlayer player) {
+		VIEWING.remove(player.getUUID());
+	}
+
 	private static void tick(MinecraftServer server) {
 		Map<UUID, CaptureZone> attempting = new HashMap<>();
 		for (CaptureZone zone : Zones.data(server).zones) {

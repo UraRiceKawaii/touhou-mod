@@ -6,6 +6,7 @@ import com.touhoumod.effect.StatusDisplay;
 import com.touhoumod.item.SkillItem;
 import com.touhoumod.match.MatchEvents;
 import com.touhoumod.respawn.Respawns;
+import com.touhoumod.respawn.SpawnZoneRules;
 import com.touhoumod.team.Teams;
 import com.touhoumod.zone.ZoneCapture;
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
@@ -159,6 +160,9 @@ public final class SkillCasts {
 		Charge charge = CHARGES.get(player.getUUID());
 		if (charge != null && charge.item == item) {
 			endCharge(player, charge);
+			if (SpawnZoneRules.deny(player, item.skill())) {
+				return; // 이번 틱에 부활 구역에 들어와 뗐다
+			}
 			fire(player, item, charge.context, charge.progress());
 		}
 	}
@@ -197,6 +201,21 @@ public final class SkillCasts {
 		if (channel != null) {
 			endChannel(player, channel, true);
 		}
+	}
+
+	/** 자기 팀 부활 구역에 들어왔다: 충전과, 구역에서 쓸 수 없는 유지형 스킬을 끝낸다. 끝낸 것이 있으면 true. */
+	public static boolean endInSpawnZone(ServerPlayer player) {
+		Charge charge = CHARGES.get(player.getUUID());
+		if (charge != null && !charge.item.skill().usableInSpawnZone()) {
+			cancelCharge(player);
+			return true;
+		}
+		Channel channel = CHANNELS.get(player.getUUID());
+		if (channel != null && !channel.item.skill().usableInSpawnZone()) {
+			endChannel(player, channel, true);
+			return true;
+		}
+		return false;
 	}
 
 	/** 유지형 스킬을 시작한다. 스킬이 시작을 거부하거나 CC에 걸려 있으면 false. */

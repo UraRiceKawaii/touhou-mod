@@ -18,6 +18,7 @@ import com.touhoumod.match.Spectators;
 import com.touhoumod.settings.WorldRules;
 import com.touhoumod.race.Race;
 import com.touhoumod.respawn.Respawns;
+import com.touhoumod.respawn.SpawnZoneRules;
 import com.touhoumod.ultimate.ModComponents;
 import com.touhoumod.ultimate.UltimateGauge;
 import com.touhoumod.zone.CaptureView;
@@ -108,6 +109,7 @@ public class TouhouMod implements ModInitializer {
 		ItemLocks.register();
 		GunSkill.register();
 		HoshinoModes.register();
+		SpawnZoneRules.register();
 		ShieldWallSkill.register();
 		BreakthroughSkill.register();
 		Launches.register();

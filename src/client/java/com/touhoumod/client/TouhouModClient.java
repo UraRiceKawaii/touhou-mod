@@ -59,6 +59,8 @@ import com.touhoumod.client.status.BuffBarHud;
 import com.touhoumod.client.status.GazeScreenHud;
 import com.touhoumod.client.status.TeamEffectsClientState;
 import com.touhoumod.client.tooltip.SkillTooltips;
+import com.touhoumod.client.view.ViewReset;
+import com.touhoumod.client.view.ViewWatch;
 import com.touhoumod.client.zone.SpawnAreaClientSync;
 import com.touhoumod.client.zone.ZoneClientState;
 import com.touhoumod.client.zone.ZoneWaypointHud;
@@ -127,6 +129,8 @@ public class TouhouModClient implements ClientModInitializer {
 		RaceHud.register();
 		RaceResultScreen.register();
 		CameraControl.register();
+		ViewWatch.register();
+		ViewReset.register();
 		CaptureViewHud.register();
 		UltimateTitleHud.register(); // 궁극기 이름 (컷신이 없을 때)
 		CutsceneHud.register(); // 다른 HUD 위에 그려지도록 마지막에 등록

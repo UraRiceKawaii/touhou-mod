@@ -22,6 +22,7 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.PositionMoveRotation;
 import net.minecraft.world.entity.Relative;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
@@ -82,7 +83,7 @@ public final class SpawnZones {
 	}
 
 	/** 지금 자기 팀 부활 구역 안에 있는지. */
-	public static boolean inOwnArea(ServerPlayer player) {
+	public static boolean inOwnArea(Player player) {
 		ZoneTeam team = Teams.get(player);
 		if (team == null) {
 			return false;

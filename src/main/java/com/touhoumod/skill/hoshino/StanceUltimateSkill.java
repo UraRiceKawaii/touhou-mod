@@ -41,6 +41,12 @@ public final class StanceUltimateSkill implements Skill {
 	}
 
 	@Override
+	public boolean endInSpawnZone(ServerPlayer player) {
+		boolean ended = defense.endInSpawnZone(player);
+		return attack.endInSpawnZone(player) || ended;
+	}
+
+	@Override
 	public boolean use(SkillContext context) {
 		return current(context.player()).use(context);
 	}

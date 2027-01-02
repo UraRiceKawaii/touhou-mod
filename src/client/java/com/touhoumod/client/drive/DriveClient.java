@@ -85,6 +85,11 @@ public final class DriveClient {
 		switchedCamera = false;
 	}
 
+	/** 화면 복구: 주행이 바꾼 시점을 잊는다 (주행이 끝나도 시점을 건드리지 않는다). */
+	public static void keepCamera() {
+		switchedCamera = false;
+	}
+
 	/** 내 지금 속도 (최고 속도 비율, 순간부스트 중에는 1을 넘는다). 주행 중이 아니면 0. */
 	static double pace() {
 		return physics == null ? 0.0 : Math.abs(physics.speed()) / DriveSkill.stats().maxSpeed();

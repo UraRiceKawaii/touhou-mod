@@ -75,6 +75,7 @@ public final class TouhouCommand {
 			new HelpEntry("/touhou map build 1|2|3", "help.touhoumod.map_build", true),
 			new HelpEntry("/touhou map reset", "help.touhoumod.map_reset", true),
 			new HelpEntry("/touhou map remove", "help.touhoumod.map_remove", true),
+			new HelpEntry("/touhou fixview", "help.touhoumod.fixview", false),
 			new HelpEntry("/touhou settings", "help.touhoumod.settings", false),
 			new HelpEntry("/touhou settings mobspawn on|off", "help.touhoumod.settings_mobspawn", true),
 			new HelpEntry("/touhou settings weather on|off", "help.touhoumod.settings_weather", true),
@@ -101,6 +102,7 @@ public final class TouhouCommand {
 	public static void register() {
 		CommandRegistrationCallback.EVENT.register((dispatcher, context, selection) -> register(dispatcher));
 		CcTestCommand.registerTicker();
+		FixViewCommand.register();
 	}
 
 	private static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
@@ -114,6 +116,7 @@ public final class TouhouCommand {
 				.then(MatchCommand.node())
 				.then(SpawnCommand.node())
 				.then(SettingsCommand.node())
+				.then(FixViewCommand.node())
 				.then(MapCommand.node())
 				.then(WeatherCommand.node())
 				.then(DriveCommand.node())

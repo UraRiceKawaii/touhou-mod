@@ -128,6 +128,14 @@ public final class CaptureCamera {
 		return v != null && Double.isNaN(v.exitTime) ? v.zoneId : -1;
 	}
 
+	static boolean isActive() {
+		return current() != null;
+	}
+
+	static void reset() {
+		view = null;
+	}
+
 	/** 마지막 프레임에 카메라가 몸 밖에 있었는지 (손, 조준점을 숨기는 데 쓴다). */
 	public static boolean isDetached() {
 		View v = current();

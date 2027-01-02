@@ -120,6 +120,13 @@ public final class PanoramaShotSkill implements Skill {
 	}
 
 	@Override
+	public boolean endInSpawnZone(ServerPlayer player) {
+		boolean active = ACTIVE.containsKey(player.getUUID());
+		cancelCameraMode(player);
+		return active;
+	}
+
+	@Override
 	public boolean use(SkillContext context) {
 		ServerPlayer player = context.player();
 		if (isFollowUpUse(player)) {

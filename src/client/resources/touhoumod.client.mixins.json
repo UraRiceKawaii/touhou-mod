@@ -24,6 +24,8 @@
 		"InventoryPreviewMixin",
 		"LevelRendererMixin",
 		"MouseHandlerMixin",
+		"MouseHandlerAccessor",
+		"ViewWatchMixin",
 		"PlayerDriveMixin",
 		"RaceDuskMixin",
 		"RaceSkyMixin",

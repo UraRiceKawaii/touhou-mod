@@ -31,6 +31,7 @@ public final class ModNetworking {
 		PayloadTypeRegistry.clientboundPlay().register(CameraModePayload.TYPE, CameraModePayload.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(PhotoFlashPayload.TYPE, PhotoFlashPayload.CODEC);
 		// 클라이언트 → 서버
+		PayloadTypeRegistry.serverboundPlay().register(ViewSyncRequestPayload.TYPE, ViewSyncRequestPayload.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(ViewfinderFitPayload.TYPE, ViewfinderFitPayload.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(SidearmFirePayload.TYPE, SidearmFirePayload.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(ScopePayload.TYPE, ScopePayload.CODEC);
@@ -68,6 +69,7 @@ public final class ModNetworking {
 		PayloadTypeRegistry.clientboundPlay().register(GunShotPayload.TYPE, GunShotPayload.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(GunStatePayload.TYPE, GunStatePayload.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(GunHitPayload.TYPE, GunHitPayload.CODEC);
+		PayloadTypeRegistry.clientboundPlay().register(ViewSyncPayload.TYPE, ViewSyncPayload.CODEC);
 	}
 
 	/** 렌더링 이펙트 하나에 붙이는 번호 (취소 패킷에서 같은 번호를 쓴다). */

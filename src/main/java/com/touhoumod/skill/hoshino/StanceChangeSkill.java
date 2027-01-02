@@ -26,6 +26,11 @@ public final class StanceChangeSkill implements Skill {
 	}
 
 	@Override
+	public boolean usableInSpawnZone() {
+		return true;
+	}
+
+	@Override
 	public boolean use(SkillContext context) {
 		change(context.player(), HoshinoModes.mode(context.player()) == HoshinoModes.Mode.DEFENSE
 				? HoshinoModes.Mode.ATTACK : HoshinoModes.Mode.DEFENSE);

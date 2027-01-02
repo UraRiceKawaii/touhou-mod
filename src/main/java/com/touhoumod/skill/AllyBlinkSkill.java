@@ -66,6 +66,11 @@ public final class AllyBlinkSkill implements Skill {
 	}
 
 	@Override
+	public boolean usableInSpawnZone() {
+		return true;
+	}
+
+	@Override
 	public boolean use(SkillContext context) {
 		ServerPlayer player = context.player();
 		ServerLevel level = context.level();
