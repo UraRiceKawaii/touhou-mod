@@ -76,8 +76,8 @@ final class RiftBeamEffect extends ClientEffect {
 			blockReach = new double[across][down];
 			for (int i = 0; i < across; i++) {
 				for (int j = 0; j < down; j++) {
-					double u = RiftBeamShape.middle(i, across);
-					double v = RiftBeamShape.middle(j, down);
+					double u = RiftBeamShape.middleU(i);
+					double v = RiftBeamShape.middleV(j);
 					blockReach[i][j] = sink(level, u, v, beam.blockReach(level, level.getEntity(casterId), u, v));
 				}
 			}
@@ -87,7 +87,7 @@ final class RiftBeamEffect extends ClientEffect {
 			for (int j = 0; j < down; j++) {
 				double r = Math.min(front, blockReach[i][j]);
 				reach[i][j] = cuts().isEmpty() ? r
-						: Math.min(r, beam.shieldReach(cuts(), RiftBeamShape.middle(i, across), RiftBeamShape.middle(j, down)));
+						: Math.min(r, beam.shieldReach(cuts(), RiftBeamShape.middleU(i), RiftBeamShape.middleV(j)));
 			}
 		}
 		return reach;
