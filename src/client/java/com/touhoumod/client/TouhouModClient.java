@@ -1,5 +1,7 @@
 package com.touhoumod.client;
 
+import com.touhoumod.client.breakthrough.BreakthroughClient;
+import com.touhoumod.client.breakthrough.BreakthroughHud;
 import com.touhoumod.client.render.WheelchairRender;
 import com.touhoumod.client.wheelchair.WheelchairPreviewLayer;
 import com.touhoumod.client.wheelchair.Wheelchairs;
@@ -134,6 +136,8 @@ public class TouhouModClient implements ClientModInitializer {
 		ViewWatch.register();
 		ViewReset.register();
 		CaptureViewHud.register();
+		BreakthroughClient.register();
+		BreakthroughHud.register();
 		UltimateTitleHud.register(); // 궁극기 이름 (컷신이 없을 때)
 		CutsceneHud.register(); // 다른 HUD 위에 그려지도록 마지막에 등록
 	}

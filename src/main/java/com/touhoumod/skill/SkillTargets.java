@@ -1,5 +1,6 @@
 package com.touhoumod.skill;
 
+import com.touhoumod.effect.HiddenBodies;
 import com.touhoumod.team.Relations;
 import com.touhoumod.combat.Knockbacks;
 import com.touhoumod.respawn.Respawns;
@@ -211,6 +212,7 @@ public final class SkillTargets {
 	public static boolean isValidTarget(LivingEntity e, Entity exclude) {
 		// 부활 직후 무적인 플레이어, 자기 팀 부활 지역 안에 있는 플레이어(상대 팀 시전자 기준)도 빠진다
 		return e != exclude && e.isAlive() && !e.isSpectator() && !Respawns.isProtected(e)
+				&& !HiddenBodies.untargetable(e)
 				&& !SpawnZones.isSafeFrom(e, exclude)
 				&& (exclude == null || !Relations.isAlly(e, exclude));
 	}

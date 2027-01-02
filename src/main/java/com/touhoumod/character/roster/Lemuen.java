@@ -91,7 +91,7 @@ public final class Lemuen {
 					Cutscene.Shot.at(0.0, 1.7, 1.0, 2.5, 0.0, 1.5, 0.0, 65.0),
 					Cutscene.Shot.at(0.5, 1.2, 0.5, 2.1, 0.0, 2.3, 0.0, 60.0),
 					Cutscene.Shot.at(1.0, 1.2, 0.5, 2.1, 0.0, 2.3, 0.0, 60.0)),
-			List.of(new Cutscene.Shake(1.0, 0.35, 2.5)), null,
+			List.of(new Cutscene.Shake(1.0, 0.35, 2.5)),
 			new Cutscene.Scene(0.48, List.of(
 					Cutscene.Shot.at(0.48, 7.0, 3.5, -14.0, 0.0, 10.5, 0.0, 84.0),
 					Cutscene.Shot.at(1.0, 6.5, 4.0, -13.0, 0.0, 3.5, 0.0, 78.0))));

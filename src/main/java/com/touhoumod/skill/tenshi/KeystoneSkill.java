@@ -1,5 +1,6 @@
 package com.touhoumod.skill.tenshi;
 
+import com.touhoumod.effect.HiddenBodies;
 import com.touhoumod.effect.Launches;
 import com.touhoumod.effect.MotionGuard;
 import com.touhoumod.effect.ForcedMoves;
@@ -9,7 +10,7 @@ import com.touhoumod.network.KeystoneReleasePayload;
 import com.touhoumod.network.ModNetworking;
 import com.touhoumod.respawn.SpawnZones;
 import com.touhoumod.skill.DashManager;
-import com.touhoumod.skill.LedgeAim;
+import com.touhoumod.skill.Floors;
 import com.touhoumod.skill.Skill;
 import com.touhoumod.skill.SkillContext;
 import com.touhoumod.skill.SkillDescription;
@@ -116,7 +117,7 @@ public final class KeystoneSkill implements Skill {
 	public Vec3 spot(Player player, Vec3 origin, float yaw, double range) {
 		Vec3 at = origin.add(Vec3.directionFromRotation(0.0f, yaw).scale(range));
 		Level level = player.level();
-		double floor = LedgeAim.nearestFloor(level, at.x, at.z, origin.y, HEADROOM);
+		double floor = Floors.nearestFloor(level, at.x, at.z, origin.y, HEADROOM);
 		if (Double.isNaN(floor)) {
 			return null;
 		}
@@ -124,7 +125,7 @@ public final class KeystoneSkill implements Skill {
 		for (int i = 0; i < EDGE_SAMPLES; i++) {
 			double angle = Math.PI * 2.0 * i / EDGE_SAMPLES;
 			double r = stats.diameter() / 2.0 * 0.95;
-			double top = LedgeAim.nearestFloor(level, at.x + Math.cos(angle) * r, at.z + Math.sin(angle) * r, floor,
+			double top = Floors.nearestFloor(level, at.x + Math.cos(angle) * r, at.z + Math.sin(angle) * r, floor,
 					HEADROOM);
 			if (!Double.isNaN(top) && top <= floor + MAX_STEP + 1.0E-3) {
 				step = Math.max(step, top);
@@ -219,7 +220,7 @@ public final class KeystoneSkill implements Skill {
 				stats.diameter() * 0.5, 0.0);
 
 		for (LivingEntity ally : level.getEntitiesOfClass(LivingEntity.class, pillar.box(),
-				e -> e.isAlive() && !e.isSpectator() && (e == player || Relations.isAlly(e, player)))) {
+				e -> e.isAlive() && !e.isSpectator() && !HiddenBodies.hidden(e) && (e == player || Relations.isAlly(e, player)))) {
 			lift(ally, pillar.box());
 		}
 		float damage = context.skillDamage();

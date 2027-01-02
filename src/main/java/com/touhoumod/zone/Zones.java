@@ -1,5 +1,6 @@
 package com.touhoumod.zone;
 
+import com.touhoumod.effect.HiddenBodies;
 import com.touhoumod.team.Teams;
 import com.touhoumod.team.ZoneTeam;
 import net.minecraft.core.BlockPos;
@@ -65,7 +66,7 @@ public final class Zones {
 	 */
 	public static boolean standingInOwnedZone(ServerPlayer player) {
 		ZoneTeam team = Teams.get(player);
-		if (team == null || !player.isAlive() || player.isSpectator()) {
+		if (team == null || !player.isAlive() || player.isSpectator() || HiddenBodies.untargetable(player)) {
 			return false;
 		}
 		Vec3 feet = player.position();

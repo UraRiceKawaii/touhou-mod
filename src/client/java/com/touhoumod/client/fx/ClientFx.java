@@ -1,15 +1,17 @@
 package com.touhoumod.client.fx;
 
+import com.touhoumod.client.breakthrough.BreakthroughClient;
 import com.touhoumod.client.cutscene.CutsceneDirector;
 import com.touhoumod.client.render.FxFrame;
 import com.touhoumod.client.render.FxRender;
 import com.touhoumod.network.BeamCastPayload;
 import com.touhoumod.network.BladeCastPayload;
+import com.touhoumod.network.BreakthroughMovePayload;
+import com.touhoumod.network.BreakthroughPayload;
 import com.touhoumod.network.BurstCastPayload;
 import com.touhoumod.network.FocusMarkPayload;
 import com.touhoumod.network.WingCastPayload;
 import com.touhoumod.network.FxCancelPayload;
-import com.touhoumod.network.LeapMarkPayload;
 import com.touhoumod.network.PillarPayload;
 import com.touhoumod.network.MemorialPayload;
 import com.touhoumod.network.RiftBeamPayload;
@@ -89,8 +91,25 @@ public final class ClientFx {
 		});
 		ClientPlayNetworking.registerGlobalReceiver(ShieldWallPayload.TYPE, (payload, context) ->
 				add(new ShieldWallEffect(payload, isLocalPlayer(context.client(), payload.ownerId()))));
-		ClientPlayNetworking.registerGlobalReceiver(LeapMarkPayload.TYPE, (payload, context) ->
-				add(new LeapMarkEffect(payload, isLocalPlayer(context.client(), payload.casterId()))));
+		ClientPlayNetworking.registerGlobalReceiver(BreakthroughPayload.TYPE, (payload, context) -> {
+			boolean mine = isLocalPlayer(context.client(), payload.casterId());
+			if (mine) {
+				BreakthroughClient.phase(context.client(), payload);
+			}
+			BreakthroughEffect running = breakthrough(payload.castId());
+			if (running != null) {
+				running.enter(payload);
+			} else if (context.client().level != null) {
+				add(new BreakthroughEffect(payload, context.client().level, mine));
+			}
+		});
+		ClientPlayNetworking.registerGlobalReceiver(BreakthroughMovePayload.TYPE, (payload, context) -> {
+			BreakthroughClient.correct(payload.castId(), payload.sequence(), payload.position());
+			BreakthroughEffect running = breakthrough(payload.castId());
+			if (running != null) {
+				running.move(payload.position());
+			}
+		});
 		ClientPlayNetworking.registerGlobalReceiver(PillarPayload.TYPE, (payload, context) -> add(new PillarEffect(payload)));
 		KeystonePillars.setClientSource(PillarEffect::standing);
 		ClientPlayNetworking.registerGlobalReceiver(RiftBeamPayload.TYPE, (payload, context) ->
@@ -108,6 +127,7 @@ public final class ClientFx {
 				(payload, context) -> {
 					ACTIVE.removeIf(active -> active.effect().castId() == payload.castId());
 					CutsceneDirector.cancel(payload.castId());
+					BreakthroughClient.cancel(payload.castId());
 				});
 		ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> client.execute(ACTIVE::clear));
 		FxRender.register(ClientFx::render);
@@ -130,6 +150,15 @@ public final class ClientFx {
 			}
 		}
 		return list;
+	}
+
+	private static BreakthroughEffect breakthrough(int castId) {
+		for (BreakthroughEffect effect : active(BreakthroughEffect.class)) {
+			if (effect.castId() == castId) {
+				return effect;
+			}
+		}
+		return null;
 	}
 
 	private static boolean isLocalPlayer(Minecraft client, int entityId) {

@@ -59,7 +59,7 @@ public final class CutsceneHud {
 	 * @param bottom  이 높이(GUI 픽셀) 위에 놓는다
 	 */
 	static void drawTitle(HudCanvas canvas, String title, float titleIn, float fade, int bottom) {
-		if (titleIn <= 0.02f || fade <= 0.02f) {
+		if (titleIn <= 0.02f || fade <= 0.02f || title.isEmpty()) { // 이름이 없으면 이어지는 장면
 			return;
 		}
 		int width = canvas.width();

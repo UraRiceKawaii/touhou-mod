@@ -1,6 +1,7 @@
 package com.touhoumod.client.view;
 
 import com.touhoumod.TouhouMod;
+import com.touhoumod.client.cutscene.BreakthroughCamera;
 import com.touhoumod.client.cutscene.CameraControl;
 import com.touhoumod.client.cutscene.CutsceneDirector;
 import com.touhoumod.client.drive.DriveClient;
@@ -121,7 +122,7 @@ public final class ViewWatch {
 		Camera camera = mc.gameRenderer.mainCamera();
 		float yawTurn = Mth.wrapDegrees(player.getYRot() - playerYaw);
 		double playerTurn = Math.max(Math.abs(yawTurn), Math.abs(player.getXRot() - playerPitch));
-		double cameraTurn = CutsceneDirector.isRunning() ? 0.0 // 궁극기 연출은 카메라를 일부러 돌린다
+		double cameraTurn = CutsceneDirector.isRunning() || BreakthroughCamera.isActive() ? 0.0 // 궁극기 연출은 카메라를 일부러 돌린다
 				: Math.max(Math.abs(Mth.wrapDegrees(camera.yRot() - cameraYaw)), Math.abs(camera.xRot() - cameraPitch));
 		remember(mc, player);
 		double turn = Math.max(playerTurn, cameraTurn);

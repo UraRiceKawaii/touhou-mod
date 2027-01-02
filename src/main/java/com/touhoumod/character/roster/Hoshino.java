@@ -24,7 +24,7 @@ import java.util.List;
 
 /**
  * 타카나시 호시노. 방패를 든 방어모드와 권총을 든 공격모드를 오가며({@link HoshinoModes}) 샷건으로 싸운다.
- * 궁극기는 모드에 따라 방어태세 강화(방패) 또는 집중 돌파(도약)가 된다.
+ * 궁극기는 모드에 따라 방어태세 강화(방패) 또는 집중 돌파(하늘에서 착륙)가 된다.
  */
 public final class Hoshino {
 	/** 캐릭터 id. */
@@ -83,11 +83,18 @@ public final class Hoshino {
 			SoundLayers.of(SoundFx.of(SoundEvents.BEACON_DEACTIVATE, 0.9f, 1.5f)));
 
 	static final BreakthroughSkill.Effects BREAKTHROUGH_FX = new BreakthroughSkill.Effects(
-			SoundLayers.of(SoundFx.of(SoundEvents.CROSSBOW_LOADING_START, 0.8f, 1.3f)),
+			// 준비
 			SoundLayers.of(SoundFx.of(SoundEvents.BEACON_ACTIVATE, 1.0f, 1.7f)),
-			SoundLayers.of(SoundFx.of(SoundEvents.FIREWORK_ROCKET_LAUNCH, 1.3f, 0.7f)),
+			// 뛰어오름: 에너지가 튄다
+			SoundLayers.of(SoundFx.of(SoundEvents.FIREWORK_ROCKET_LAUNCH, 1.3f, 0.7f),
+					SoundFx.of(SoundEvents.FIREWORK_ROCKET_TWINKLE, 1.0f, 1.3f)),
+			// 표시가 고정됨: 경고음
+			SoundLayers.of(SoundFx.of(SoundEvents.BELL_BLOCK, 1.3f, 1.6f),
+					SoundFx.of(SoundEvents.BEACON_POWER_SELECT, 1.2f, 1.8f)),
+			// 착륙
 			SoundLayers.of(SoundFx.of(SoundEvents.GENERIC_EXPLODE, 1.3f, 0.9f),
-					SoundFx.of(SoundEvents.ANVIL_LAND, 0.6f, 0.6f)));
+					SoundFx.of(SoundEvents.ANVIL_LAND, 0.6f, 0.6f),
+					SoundFx.of(SoundEvents.FIREWORK_ROCKET_TWINKLE, 1.2f, 0.9f)));
 
 	// ===================== 총 =====================
 
@@ -119,28 +126,30 @@ public final class Hoshino {
 			new ShieldWallSkill.Stats(10.0, 1.0, 10.0, 4.0), SHIELD_FX);
 
 	/**
-	 * 집중 돌파 컷신 (준비 1초 + 도약 0.5초). 좌표 원점은 도착 지점: 도착 지점만 비추고, 하늘에 모인 에너지가 내리꽂힌다.
-	 * 카메라가 벽에 막히는 자리면 도착 지점을 중심으로 90도씩 돌려 트인 쪽에서 찍는다.
+	 * 집중 돌파 컷신 앞부분 (준비 1초, 원점은 시전자): 위에서 내려다보다가 바닥 가까이 내려가 에너지가 모이는 하늘을 올려다본다.
+	 * 카메라가 벽에 막히는 자리면 원점을 중심으로 90도씩 돌려 트인 쪽에서 찍는다.
 	 */
-	static final Cutscene BREAKTHROUGH_CUTSCENE = new Cutscene(TouhouMod.id("hoshino_breakthrough"),
+	static final Cutscene BREAKTHROUGH_WINDUP_CUTSCENE = new Cutscene(TouhouMod.id("hoshino_breakthrough"),
 			List.of(
-					// 도착 지점을 위에서 내려다봄
 					Cutscene.Shot.at(0.0, 2.5, 5.5, 6.5, 0.0, 0.2, 0.0, 60.0),
-					// 바닥 가까이 내려가 하늘을 올려다봄 (도착 지점은 화면 아래에 계속 보임)
 					Cutscene.Shot.at(0.7, 3.0, 1.4, 6.5, 0.0, 4.5, 0.0, 80.0),
-					Cutscene.Shot.at(1.2, 3.0, 1.2, 6.2, 0.0, 4.0, 0.0, 80.0),
-					// 떨어지는 에너지를 따라 내려온다
-					Cutscene.Shot.at(1.5, 2.8, 1.3, 5.5, 0.0, 1.2, 0.0, 70.0)),
-			List.of(new Cutscene.Shake(1.5, 0.6, 4.0)),  // 착륙 순간 강한 흔들림
-			new Cutscene.Dive(0.75, 14.0, 3.0));         // 떨어지기 시작하는 시간(초), 높이, 뒤쪽 거리
+					Cutscene.Shot.at(1.0, 3.0, 1.3, 6.3, 0.0, 4.3, 0.0, Cutscene.PLAYER_FOV)),
+			List.of());
+
+	/** 집중 돌파 컷신 뒷부분 (고정된 뒤 0.7초, 원점은 착륙 지점): 바로 위에서 수직으로 떨어지는 에너지를 따라 내려온다. */
+	static final Cutscene BREAKTHROUGH_DIVE_CUTSCENE = new Cutscene(TouhouMod.id("hoshino_breakthrough_dive"),
+			List.of(
+					Cutscene.Shot.at(0.0, 3.0, 1.4, 6.5, 0.0, 4.5, 0.0, 80.0),
+					Cutscene.Shot.at(0.35, 3.0, 1.2, 6.2, 0.0, 4.0, 0.0, 80.0),
+					Cutscene.Shot.at(0.7, 2.8, 1.3, 5.5, 0.0, 1.2, 0.0, 70.0)),
+			List.of(new Cutscene.Shake(0.7, 0.6, 4.0)));  // 착륙 순간 강한 흔들림
 
 	/**
-	 * 집중 돌파: Stats(조준 시간(초), 사거리, 반지름, 판정 높이, 준비(초), 도약(초), 뛰어오르는 높이).
-	 * 준비부터 착륙까지 {@link #BREAKTHROUGH_CUTSCENE}이 재생된다.
+	 * 집중 돌파: Stats(반지름, 판정 높이 위, 아래, 준비(초), 표시를 움직이는 시간(초), 표시의 이동 속도 계수, 고정된 뒤 착륙까지(초)).
 	 */
 	public static final BreakthroughSkill BREAKTHROUGH = new BreakthroughSkill(
-			new BreakthroughSkill.Stats(5.0, 30.0, 4.0, 3.0, 1.0, 0.5, 4.0), BREAKTHROUGH_FX)
-			.cutscene(BREAKTHROUGH_CUTSCENE);
+			new BreakthroughSkill.Stats(4.0, 3.0, 1.0, 1.0, 4.0, 1.5, 0.7), BREAKTHROUGH_FX)
+			.cutscenes(BREAKTHROUGH_WINDUP_CUTSCENE, BREAKTHROUGH_DIVE_CUTSCENE);
 
 	// ===================== 캐릭터 정의 =====================
 

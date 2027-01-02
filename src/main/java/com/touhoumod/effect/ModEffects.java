@@ -331,6 +331,17 @@ public final class ModEffects {
 							1.0, AttributeModifier.Operation.ADD_VALUE));
 
 	/**
+	 * 대상으로 잡히지 않음 (내부용, 호시노 "집중 돌파"의 준비부터 착륙까지): 적의 스킬과 궁극기 대상에서 빠지고, 거점 위에 있는 것으로
+	 * 치지 않는다. 판정은 {@link HiddenBodies}.
+	 */
+	public static final Holder<MobEffect> UNTARGETABLE = register("untargetable", rule -> StatusDisplay.Rule.internal(),
+			new ModMobEffect(MobEffectCategory.NEUTRAL, 0xFFFFFF));
+
+	/** 몸이 사라짐 (내부용, 호시노 "집중 돌파"에서 하늘에 떠 있는 동안): 모두에게 보이지 않고 부딪히지 않는다. 판정은 {@link HiddenBodies}. */
+	public static final Holder<MobEffect> HIDDEN_BODY = register("hidden_body", rule -> StatusDisplay.Rule.internal(),
+			new ModMobEffect(MobEffectCategory.NEUTRAL, 0xFFFFFF));
+
+	/**
 	 * 조준경으로 조준 중 (내부용, 여러 캐릭터 공용, {@code GunSkill.scoped}): 이동 속도 ×{@link #SCOPED_SPEED_MULTIPLIER},
 	 * 점프와 달리기 불가. 좌클릭은 평타 대신 발사다. 확대 화면은 본인 클라이언트가 그린다.
 	 */
@@ -516,6 +527,8 @@ public final class ModEffects {
 		target.removeEffect(SUPER_ARMOR);
 		target.removeEffect(SHIELD_WALL);
 		target.removeEffect(BREAKTHROUGH);
+		target.removeEffect(UNTARGETABLE);
+		target.removeEffect(HIDDEN_BODY);
 		target.removeEffect(LAUNCHED);
 		target.removeEffect(SCOPED);
 		target.removeEffect(DRIVING);

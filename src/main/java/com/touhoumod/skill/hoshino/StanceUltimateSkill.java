@@ -22,9 +22,6 @@ public final class StanceUltimateSkill implements Skill {
 		this.attack = attack;
 	}
 
-	BreakthroughSkill attack() {
-		return attack;
-	}
 
 	private Skill current(ServerPlayer player) {
 		return HoshinoModes.mode(player) == HoshinoModes.Mode.ATTACK ? attack : defense;
@@ -42,8 +39,7 @@ public final class StanceUltimateSkill implements Skill {
 
 	@Override
 	public boolean endInSpawnZone(ServerPlayer player) {
-		boolean ended = defense.endInSpawnZone(player);
-		return attack.endInSpawnZone(player) || ended;
+		return defense.endInSpawnZone(player);
 	}
 
 	@Override
@@ -67,7 +63,7 @@ public final class StanceUltimateSkill implements Skill {
 		return player.hasEffect(ModEffects.SHIELD_WALL);
 	}
 
-	/** 누른 채로 있으면 바로 해제, 확정되지 않게 매번 새로 눌러야 한다. */
+	/** 누른 채로 있으면 바로 해제되지 않게 매번 새로 눌러야 한다. */
 	@Override
 	public boolean needsFreshPress() {
 		return true;

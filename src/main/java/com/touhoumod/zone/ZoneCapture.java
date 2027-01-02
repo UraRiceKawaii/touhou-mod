@@ -1,5 +1,6 @@
 package com.touhoumod.zone;
 
+import com.touhoumod.effect.HiddenBodies;
 import com.touhoumod.team.Relations;
 import com.touhoumod.effect.ModEffects;
 import com.touhoumod.event.EnemyHits;
@@ -268,7 +269,8 @@ public final class ZoneCapture {
 		return team != null && team != zone.owner() && player.isAlive() && !player.isSpectator()
 				&& player.isShiftKeyDown() && zone.inCaptureRange(player.position())
 				&& !player.hasEffect(ModEffects.DEFENSE_STANCE) && !player.hasEffect(ModEffects.SHIELD_WALL)
-				&& !player.hasEffect(ModEffects.BREAKTHROUGH) && !player.hasEffect(ModEffects.DRIVING);
+				&& !player.hasEffect(ModEffects.BREAKTHROUGH) && !player.hasEffect(ModEffects.DRIVING)
+				&& !HiddenBodies.untargetable(player);
 	}
 
 	private static void capture(ServerLevel level, CaptureZone zone, ZoneTeam team) {
@@ -313,7 +315,8 @@ public final class ZoneCapture {
 		int allies = 0;
 		for (ServerPlayer player : level.players()) {
 			ZoneTeam team = Teams.get(player);
-			if (team == null || !player.isAlive() || player.isSpectator() || !zone.contains(player.position())) {
+			if (team == null || !player.isAlive() || player.isSpectator() || !zone.contains(player.position())
+					|| HiddenBodies.untargetable(player)) {
 				continue;
 			}
 			if (team != owner) {

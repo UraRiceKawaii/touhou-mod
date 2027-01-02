@@ -4,6 +4,7 @@ import com.touhoumod.client.fx.shape.EnergyPelletShape;
 import com.touhoumod.client.render.FxCanvas;
 import com.touhoumod.client.render.FxFrame;
 import com.touhoumod.client.render.FxLayer;
+import com.touhoumod.effect.HiddenBodies;
 import com.touhoumod.skill.tenshi.KeystonePillars;
 import com.touhoumod.skill.gun.GunVisual;
 import com.touhoumod.util.Ticks;
@@ -106,7 +107,8 @@ final class BulletTracerEffect extends ClientEffect {
 
 		Vec3 end = origin.add(direction.scale(best));
 		for (Entity e : level.getEntities(shooter, new AABB(origin, end).inflate(half),
-				e -> e instanceof LivingEntity && e.isAlive() && !e.isSpectator())) {
+				e -> e instanceof LivingEntity && e.isAlive() && !e.isSpectator()
+						&& !HiddenBodies.untargetable(e))) {
 			AABB box = e.getBoundingBox().inflate(half);
 			if (box.contains(origin)) {
 				return 0.0;

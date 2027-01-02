@@ -1,5 +1,6 @@
 package com.touhoumod.client.fx;
 
+import com.touhoumod.effect.HiddenBodies;
 import com.touhoumod.team.Relations;
 import com.touhoumod.effect.ModEffects;
 import com.touhoumod.team.Teams;
@@ -15,6 +16,7 @@ import net.minecraft.world.entity.player.Player;
  *       질주 파티클도 나오지 않는다. ({@code EntityInvisibilityMixin}, {@code EntityRenderHideMixin})</li>
  *   <li>같은 팀과 본인 화면: 바닐라 "투명한 팀원 보기"처럼 반투명.</li>
  *   <li>관전자는 다 보인다.</li>
+ *   <li>몸이 사라진 상태({@link HiddenBodies}, 집중 돌파)는 본인, 같은 팀, 관전자까지 모두에게 숨긴다.</li>
  * </ul>
  */
 public final class InvisibleClient {
@@ -24,11 +26,14 @@ public final class InvisibleClient {
 	/** 클라이언트에서 이 엔티티가 투명화 중인지. */
 	public static boolean isMarked(Entity entity) {
 		return entity instanceof LivingEntity && entity.level().isClientSide()
-				&& StatusMarkersClient.holders(ModEffects.INVISIBLE).contains(entity.getId());
+				&& (HiddenBodies.hidden(entity) || StatusMarkersClient.holders(ModEffects.INVISIBLE).contains(entity.getId()));
 	}
 
 	/** viewer 화면에서 숨겨야 하는지 (투명화 중이고 viewer가 같은 팀이 아님). */
 	public static boolean hiddenFrom(Entity entity, Player viewer) {
+		if (HiddenBodies.hidden(entity)) {
+			return true;
+		}
 		return viewer != null && viewer != entity && !viewer.isSpectator() && isMarked(entity)
 				&& !Relations.isAlly(entity, viewer);
 	}

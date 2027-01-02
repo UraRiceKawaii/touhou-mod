@@ -20,7 +20,7 @@ import net.minecraft.world.entity.player.Player;
  *   <li>검사는 {@code SkillItem.use} 한 곳 (자원을 쓰기 전). 그 밖에서 발동하는 것(충전을 떼는 순간, 조준경 발사)도 {@link #deny}를 부른다.</li>
  *   <li>구역에서도 쓸 수 있는 스킬은 {@link Skill#usableInSpawnZone}으로 정한다 (천리안, 천무이행, 태세 변화, 르무엔의 조준).</li>
  *   <li>켠 채로 들어오면 바로 끝난다: 충전과 유지형은 공통으로 ({@link SkillCasts#endInSpawnZone}), 그 밖에 켜 두는 스킬은
- *       {@link Skill#endInSpawnZone}을 구현한다 (방어태세 강화, 휠체어, 카메라 모드, 집중 돌파 조준).</li>
+ *       {@link Skill#endInSpawnZone}을 구현한다 (방어태세 강화, 휠체어, 카메라 모드).</li>
  *   <li>항상 적용되는 패시브와 이미 걸린 시간제 버프는 그대로다.</li>
  *   <li>개인전과 레이싱에는 적용하지 않는다. 팀전이면 게임 시작 전에도 적용한다.</li>
  * </ul>

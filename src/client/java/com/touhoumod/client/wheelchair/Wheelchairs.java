@@ -2,7 +2,6 @@ package com.touhoumod.client.wheelchair;
 
 import com.touhoumod.character.roster.Lemuen;
 import com.touhoumod.client.cutscene.CameraControl;
-import com.touhoumod.client.cutscene.CutsceneDirector;
 import com.touhoumod.client.drive.DriveClient;
 import com.touhoumod.client.drive.DriveViews;
 import com.touhoumod.client.fx.DustBlindView;
@@ -131,6 +130,6 @@ public final class Wheelchairs {
 		}
 		return !player.isInvisible() && !player.isSpectator() && !player.isDeadOrDying() && !player.isSleeping()
 				&& !(mc.getCameraEntity() == player && player != mc.player)
-				&& !CutsceneDirector.hidesBody(player, partialTick) && !DustBlindView.hides(player);
+				&& !DustBlindView.hides(player);
 	}
 }

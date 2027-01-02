@@ -6,6 +6,7 @@ import com.touhoumod.character.CharacterManager;
 import com.touhoumod.character.PlayerCharacterData;
 import com.touhoumod.character.roster.Hoshino;
 import com.touhoumod.effect.Dazes;
+import com.touhoumod.effect.HiddenBodies;
 import com.touhoumod.effect.ItemLocks;
 import com.touhoumod.effect.ModEffects;
 import com.touhoumod.effect.MotionGuard;
@@ -147,6 +148,8 @@ public final class HoshinoModes {
 		player.removeEffect(ModEffects.SUPER_ARMOR);
 		player.removeEffect(ModEffects.SHIELD_WALL);
 		player.removeEffect(ModEffects.BREAKTHROUGH);
+		player.removeEffect(ModEffects.UNTARGETABLE);
+		HiddenBodies.show(player);
 	}
 
 	private static void tick(MinecraftServer server) {

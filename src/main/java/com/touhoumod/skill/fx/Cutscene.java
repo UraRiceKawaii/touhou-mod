@@ -27,10 +27,10 @@ import java.util.List;
  * @param id     설정 이름 (서버와 클라이언트가 같은 설정을 찾는 데 쓴다)
  * @param shots  키프레임 목록 (시간 순서대로)
  * @param shakes 화면 흔들림 목록
- * @param dive   시전자 대신 에너지가 원점으로 떨어지는 모습 (없으면 null = 시전자가 실제 위치에 보임)
+
  * @param scene  도중에 다른 곳을 비추는 장면으로 바뀜 (없으면 null)
  */
-public record Cutscene(Identifier id, List<Shot> shots, List<Shake> shakes, Dive dive, Scene scene)
+public record Cutscene(Identifier id, List<Shot> shots, List<Shake> shakes, Scene scene)
 		implements FxVisual {
 	/** 시야각 칸에 이 값을 쓰면 플레이어의 원래 시야각. */
 	public static final double PLAYER_FOV = 0.0;
@@ -43,12 +43,9 @@ public record Cutscene(Identifier id, List<Shot> shots, List<Shake> shakes, Dive
 		shakes = List.copyOf(shakes);
 	}
 
-	public Cutscene(Identifier id, List<Shot> shots, List<Shake> shakes, Dive dive) {
-		this(id, shots, shakes, dive, null);
-	}
 
 	public Cutscene(Identifier id, List<Shot> shots, List<Shake> shakes) {
-		this(id, shots, shakes, null, null);
+		this(id, shots, shakes, null);
 	}
 
 	/**
@@ -61,16 +58,6 @@ public record Cutscene(Identifier id, List<Shot> shots, List<Shake> shakes, Dive
 	public record Scene(double time, List<Shot> shots) {
 	}
 
-	/**
-	 * 연출 화면에서만 시전자를 숨기고, 하늘에 모인 에너지가 원점으로 떨어지게 보인다 (다른 플레이어 화면은 그대로).
-	 * 떨어지기 전에는 시작 자리에 에너지가 모이고, 연출이 끝나는 순간 원점에 닿는다. 그림은 스킬 이펙트가 그린다.
-	 *
-	 * @param time   떨어지기 시작하는 시간 (초)
-	 * @param height 시작 높이 (블록)
-	 * @param back   시작할 때 원점에서 뒤로 떨어진 거리 (블록)
-	 */
-	public record Dive(double time, double height, double back) {
-	}
 
 	/** 로컬 좌표 (오른쪽, 위, 앞). */
 	public record Point(double right, double up, double forward) {
