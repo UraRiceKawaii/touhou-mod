@@ -100,7 +100,7 @@ public final class Tenshi {
 				.skill("tenshi_hisou_sword", new SkillStats(1.0, 0.0, 0.0), SkillTiming.normal().internalCooldown(0.0),
 						new WeatherSwordSkill())
 
-				// 요석 (충전, 최대 1.8초): 거리 3 → 15에 돌기둥 (공격력 × 1.0, 띄워짐). 내부 쿨타임 1초
+				// 요석 (충전, 최대 1.5초): 거리 3 → 15에 돌기둥 (공격력 × 1.0, 띄워짐). 내부 쿨타임 1초
 				.skill("tenshi_keystone", new SkillStats(1.0, 1.0, 0.0),
 						SkillTiming.charge(() -> KeystoneTuning.current().chargeSeconds()).fx(CastFx.DEFAULT.silent()).internalCooldown(1.0), KEYSTONE)
 

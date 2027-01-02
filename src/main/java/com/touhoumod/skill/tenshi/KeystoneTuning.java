@@ -16,7 +16,7 @@ import java.util.List;
  */
 public record KeystoneTuning(double chargeSeconds, double minRange, double maxRange) {
 	public static final TuningFile FILE = new TuningFile("keystone", "텐시 요석 수치", List.of(
-			new TuningFile.Param("charge_seconds", 1.8, 0.1, 20, "위치 표시가 최소 거리에서 최대 거리까지 일정한 속도로 나아가는 시간 (초) = 최대 충전 시간"),
+			new TuningFile.Param("charge_seconds", 1.5, 0.1, 20, "위치 표시가 최소 거리에서 최대 거리까지 일정한 속도로 나아가는 시간 (초) = 최대 충전 시간"),
 			new TuningFile.Param("min_range", 3, 0, 50, "충전을 시작할 때의 거리 (블록)"),
 			new TuningFile.Param("max_range", 15, 0, 50, "최대로 충전했을 때의 거리 (블록). min_range보다 작을 수 없다")),
 			(values, wrong) -> {
