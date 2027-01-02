@@ -65,6 +65,16 @@ public final class ShieldWallCamera {
 				|| Minecraft.getInstance().getCameraEntity() != player ? null : ShieldWallEffect.facing(player.getId());
 	}
 
+	static boolean isActive() {
+		return weight > 0.0;
+	}
+
+	/** 시점을 바로 놓는다. 방패를 정말 세운 중이면 다시 이어진다. */
+	static void reset() {
+		weight = 0.0;
+		before = null;
+	}
+
 	static boolean isDetached() {
 		return weight > DETACH_WEIGHT;
 	}

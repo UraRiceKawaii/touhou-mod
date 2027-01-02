@@ -243,6 +243,15 @@ public final class CutsceneDirector {
 		return a != null && age(a, lastPartialTick) < a.durationTicks();
 	}
 
+	/** 연출이 카메라를 움직이는 중인지 (1인칭으로 돌아온 뒤의 흔들림 포함). */
+	public static boolean isRunning() {
+		return current() != null;
+	}
+
+	static void reset() {
+		active = null;
+	}
+
 	/** 연출 중이면 HUD 정보, 아니면 null. */
 	public static HudState hud(float partialTick) {
 		Active a = current();

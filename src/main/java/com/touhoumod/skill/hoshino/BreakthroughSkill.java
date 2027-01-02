@@ -123,6 +123,14 @@ public final class BreakthroughSkill implements Skill {
 		return AIMING.containsKey(player.getUUID());
 	}
 
+	/** 조준만 끝낸다 (게이지는 아직 쓰지 않았다). 이미 시작한 도약은 그대로 착륙한다. */
+	@Override
+	public boolean endInSpawnZone(ServerPlayer player) {
+		boolean active = isFollowUpUse(player);
+		stopAiming(player);
+		return active;
+	}
+
 	@Override
 	public boolean use(SkillContext context) {
 		ServerPlayer player = context.player();

@@ -3,6 +3,7 @@ package com.touhoumod.client.mixin;
 import com.touhoumod.client.drive.DriveClient;
 import com.touhoumod.client.cutscene.CameraControl;
 import com.touhoumod.client.cutscene.CutsceneDirector;
+import com.touhoumod.client.view.ViewWatch;
 import net.minecraft.client.Camera;
 import net.minecraft.world.phys.Vec3;
 import org.spongepowered.asm.mixin.Mixin;
@@ -52,6 +53,7 @@ public abstract class CameraMixin {
 			detached = true;
 		}
 		setRotation(pose.yaw(), pose.pitch());
+		ViewWatch.rotated();
 	}
 
 	@Inject(method = "calculateFov", at = @At("RETURN"), cancellable = true)

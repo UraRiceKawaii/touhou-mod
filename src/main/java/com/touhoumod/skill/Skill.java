@@ -111,6 +111,22 @@ public interface Skill {
 		return itemKey;
 	}
 
+	/**
+	 * 팀전에서 자기 팀 부활 구역 안에서도 쓸 수 있는지 (규칙: {@link com.touhoumod.respawn.SpawnZoneRules}). 기본은 쓸 수 없다.
+	 * 이동하거나 준비만 하는 스킬만 true로 한다.
+	 */
+	default boolean usableInSpawnZone() {
+		return false;
+	}
+
+	/**
+	 * 이 스킬을 켠 채로 자기 팀 부활 구역에 들어왔다: 켜져 있으면 끝내고 true. 안에 있는 동안 매 틱 불린다.
+	 * 충전과 유지형은 공통으로 끝나므로, 그 밖에 켜 두는 스킬(방패, 주행, 조준 모드 등)만 구현한다.
+	 */
+	default boolean endInSpawnZone(ServerPlayer player) {
+		return false;
+	}
+
 	/** 항상 적용되는 패시브인지. true면 우클릭해도 아무 일도 없다 (손 흔들기, 점령 끊김도 없음). */
 	default boolean isPassive() {
 		return false;
