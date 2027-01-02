@@ -136,7 +136,7 @@
 	"tooltip.touhoumod.weather.clear": "%sx damage",
 	"tooltip.touhoumod.weather.dust": "blocks sight",
 	"tooltip.touhoumod.weather.snow": "almost stops movement",
-	"tooltip.touhoumod.weather.rain": "pushes farther",
+	"tooltip.touhoumod.weather.rain": "pushes %2$sm farther",
 	"tooltip.touhoumod.weather.aurora": "random every hit",
 	"tooltip.touhoumod.skill.test_skill_1": "Dash where you are looking.",
 	"tooltip.touhoumod.skill.test_skill_2": "Hit the enemies around you.",

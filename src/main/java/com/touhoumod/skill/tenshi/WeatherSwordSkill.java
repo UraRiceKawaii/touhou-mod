@@ -22,7 +22,7 @@ public final class WeatherSwordSkill implements Skill {
 			boolean now = description.viewer() != null && description.viewer().hasEffect(weather.effect());
 			description.add(Component.translatable("tooltip.touhoumod.weather", weather.displayName(),
 							Component.translatable("tooltip.touhoumod.weather." + weather.id(),
-									SkillDescription.number(Tenshi.CLEAR_DAMAGE))),
+									SkillDescription.number(Tenshi.CLEAR_DAMAGE), SkillDescription.number(Tenshi.RAIN_PUSH))),
 					now ? ChatFormatting.GREEN : ChatFormatting.GRAY);
 		}
 	}

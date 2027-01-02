@@ -39,7 +39,7 @@ public final class Tenshi {
 	/** 눈: 맞은 적이 느려지는 시간 (초). 배율은 {@code ModEffects.SNOW_SLOW_MULTIPLIER}. */
 	public static final double SNOW_SECONDS = 0.3;
 	/** 장마: 맞은 적이 더 밀려나는 거리 (블록). */
-	public static final double RAIN_PUSH = 1.0;
+	public static final double RAIN_PUSH = 2.0;
 
 	// ===================== 스킬 =====================
 

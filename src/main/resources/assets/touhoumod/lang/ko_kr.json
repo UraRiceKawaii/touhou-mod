@@ -136,7 +136,7 @@
 	"tooltip.touhoumod.weather.clear": "데미지 %s배",
 	"tooltip.touhoumod.weather.dust": "시야를 가림",
 	"tooltip.touhoumod.weather.snow": "이동을 거의 멈춤",
-	"tooltip.touhoumod.weather.rain": "더 멀리 밀어냄",
+	"tooltip.touhoumod.weather.rain": "%2$sm 더 밀어냄",
 	"tooltip.touhoumod.weather.aurora": "매번 랜덤",
 	"tooltip.touhoumod.skill.test_skill_1": "바라보는 방향으로 돌진한다.",
 	"tooltip.touhoumod.skill.test_skill_2": "주변의 적을 공격한다.",
