@@ -2,6 +2,7 @@ package com.touhoumod.character.roster;
 
 import com.touhoumod.TouhouMod;
 import com.touhoumod.character.CharacterDefinition;
+import com.touhoumod.character.Origin;
 import com.touhoumod.character.PlayerCharacterData;
 import com.touhoumod.skill.SkillStats;
 import com.touhoumod.skill.SkillTiming;
@@ -139,7 +140,7 @@ public final class Lemuen {
 
 	// 수치 순서: SkillStats(평타 배율, 스킬 배율, 고정 데미지)
 	public static CharacterDefinition create() {
-		return CharacterDefinition.builder(ID)
+		return CharacterDefinition.builder(ID, Origin.ARKNIGHTS)
 				.maxHealth(16)
 				.attack(8)
 				.speedMultiplier(0.6)

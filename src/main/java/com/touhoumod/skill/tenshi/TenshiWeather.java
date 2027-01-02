@@ -171,11 +171,17 @@ public final class TenshiWeather {
 	}
 
 	/**
+	 * 눈: 평타 넉백을 못 받는 때에도 달리던 관성을 없앤 속도를 대상에게 보낸다.
 	 * 장마: 맞은 대상의 움직임이 대상에게 보내지기 직전에, 1m 더 밀려날 속도를 더한다 ({@code MeleeKnockbackMixin}).
 	 *
 	 * @param extra 이어서 들어갈 추가 넉백 세기. 0보다 크면 바닐라가 지금 속도를 반으로 줄이므로 두 배로 더해 둔다
 	 */
 	public static void beforeExtraKnockback(Entity target, float extra) {
+		if (strike != null && strike.landed && strike.weather == Weather.SNOW && strike.target == target
+				&& target instanceof LivingEntity snowed && MotionGuard.canCrowdControl(snowed)) {
+			target.syncVelocity = true;
+			return;
+		}
 		if (strike == null || !strike.landed || strike.weather != Weather.RAIN || strike.target != target
 				|| !(target instanceof LivingEntity living) || !MotionGuard.canCrowdControl(living)) {
 			return;

@@ -2,6 +2,7 @@ package com.touhoumod.character.roster;
 
 import com.touhoumod.TouhouMod;
 import com.touhoumod.character.CharacterDefinition;
+import com.touhoumod.character.Origin;
 import com.touhoumod.skill.SkillStats;
 import com.touhoumod.skill.SkillTiming;
 import com.touhoumod.skill.fx.Cutscene;
@@ -148,7 +149,7 @@ public final class Hoshino {
 
 	// 수치 순서: SkillStats(평타 배율, 스킬 배율, 고정 데미지). 평타 배율 0 = 들고 있을 때 좌클릭 불가
 	public static CharacterDefinition create() {
-		return CharacterDefinition.builder(ID)
+		return CharacterDefinition.builder(ID, Origin.BLUE_ARCHIVE)
 				.maxHealth(20)
 				.attack(6)
 				.speedMultiplier(DEFENSE_MODE_SPEED) // 항상 방어모드로 시작한다 (공격모드는 HoshinoModes가 바꾼다)

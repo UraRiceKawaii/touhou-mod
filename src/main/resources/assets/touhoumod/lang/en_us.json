@@ -1,5 +1,10 @@
 {
-	"itemGroup.touhoumod.characters": "Touhou Characters",
+	"itemGroup.touhoumod.characters": "Characters",
+
+	"origin.touhoumod.touhou": "Touhou Project",
+	"origin.touhoumod.arknights": "Arknights",
+	"origin.touhoumod.blue_archive": "Blue Archive",
+	"origin.touhoumod.none": "None (for testing)",
 
 	"item.touhoumod.test_character": "Test Character",
 	"item.touhoumod.test_skill_1": "Test Skill 1 (Dash)",
@@ -104,6 +109,7 @@
 	"message.touhoumod.selected": "Selected %s",
 	"message.touhoumod.change_locked": "You can't change characters right now",
 
+	"tooltip.touhoumod.origin": "From: %s",
 	"tooltip.touhoumod.max_health": "Max Health: %s (%s hearts)",
 	"tooltip.touhoumod.attack": "Attack: %s",
 	"tooltip.touhoumod.speed": "Speed: ×%s",

@@ -3,7 +3,7 @@
 	"id": "touhoumod",
 	"version": "${version}",
 	"name": "TouhouMod",
-	"description": "동방프로젝트 캐릭터를 중심으로 한 PvP 대전 모드 (팀 점령전, 개인전, 르무엔 레이싱). 비상업 팬 모드.",
+	"description": "동방 프로젝트 캐릭터를 중심으로 여러 작품의 캐릭터가 나오는 PvP 대전 모드 (팀 점령전, 개인전, 르무엔 레이싱). 비공식, 비상업 팬 모드.",
 	"authors": [
 		"UraRiceKawaii"
 	],

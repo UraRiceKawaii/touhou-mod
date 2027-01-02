@@ -68,7 +68,7 @@ public final class RiftShape {
 
 	private static Vec3 point(RiftBeam beam, Vec3 camera, int step, int side, double tall, double wide, double grow) {
 		double v = -1.0 + 2.0 * step / STEPS;
-		double half = beam.width() / 2.0 * RiftBeam.profile(v) * wide * (0.85 + 0.4 * jag(step, side));
+		double half = beam.width() / 2.0 * (1.0 - v * v) * wide * (0.85 + 0.4 * jag(step, side));
 		double tip = grow * Math.max(0.0, Math.abs(v) - 0.8) * 5.0;
 		return beam.center().subtract(camera)
 				.add(beam.up().scale(v * (beam.height() / 2.0 * tall + tip)))
