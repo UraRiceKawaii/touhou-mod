@@ -78,8 +78,9 @@ public final class RiftBeamSkill implements Skill {
 	/** 검을 휘두르는 틱과 균열이 벌어지는 소리를 내는 틱. */
 	private static final int SLASH_TICK = 5;
 	private static final int OPEN_TICK = 9;
-	/** 방패에 닿는지 볼 때 단면을 나누는 수. */
-	private static final int RAYS = 16;
+	/** 방패에 닿는지 볼 때 단면을 나누는 수 (좌우, 위아래). 사거리 끝에서도 줄기 사이가 약 0.5블록이다. */
+	private static final int RAYS_ACROSS = 24;
+	private static final int RAYS_DOWN = 48;
 
 	private final Stats stats;
 	private final Effects fx;
@@ -242,10 +243,10 @@ public final class RiftBeamSkill implements Skill {
 
 		/** 빔의 줄기 중 하나라도 이 방패 앞면을 뚫고 지나가는지 (바닥이나 벽에 먼저 막히는 줄기는 뺀다). */
 		private boolean crosses(com.touhoumod.skill.shield.ShieldPlane plane) {
-			for (int i = 0; i <= RAYS; i++) {
-				for (int j = -2; j <= 2; j++) {
-					double v = -1.0 + 2.0 * i / RAYS;
-					double u = j / 2.0;
+			for (int i = 0; i <= RAYS_DOWN; i++) {
+				for (int j = 0; j <= RAYS_ACROSS; j++) {
+					double v = -1.0 + 2.0 * i / RAYS_DOWN;
+					double u = -1.0 + 2.0 * j / RAYS_ACROSS;
 					double t = plane.cross(beam.point(u, v, 0.0), beam.point(u, v, beam.length()), 0.0);
 					if (t >= 0.0 && beam.blockReach(level, player, u, v) >= t * beam.length() - 0.1) {
 						return true;
