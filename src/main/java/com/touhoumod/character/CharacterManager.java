@@ -3,6 +3,7 @@ package com.touhoumod.character;
 import com.touhoumod.match.MatchModes;
 import com.touhoumod.skill.SkillCasts;
 import com.touhoumod.TouhouMod;
+import com.touhoumod.character.roster.Exia;
 import com.touhoumod.effect.ModEffects;
 import com.touhoumod.effect.ItemLocks;
 import com.touhoumod.skill.gun.GunSkill;
@@ -109,6 +110,7 @@ public final class CharacterManager {
 		TenshiWeather.forget(player);
 		DriveSkill.stop(player);
 		MemorialSkill.cancel(player);
+		Exia.FIRING_FRENZY.cancel(player);
 		SkillCasts.reset(player); // 충전 취소 + 내부 쿨타임 초기화
 		GunSkill.resetAll(player); // 총 장전 취소, 탄창 가득
 		ItemLocks.clear(player);
