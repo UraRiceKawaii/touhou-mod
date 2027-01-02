@@ -3,8 +3,13 @@ package com.touhoumod.client.mixin;
 import com.touhoumod.client.drive.DriveClient;
 import com.touhoumod.client.cutscene.CameraControl;
 import com.touhoumod.client.cutscene.CutsceneDirector;
+import com.touhoumod.client.view.HurtShake;
 import com.touhoumod.client.view.ViewWatch;
 import net.minecraft.client.Camera;
+import net.minecraft.client.DeltaTracker;
+import net.minecraft.client.renderer.state.level.CameraRenderState;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec3;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -21,6 +26,9 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 public abstract class CameraMixin {
 	@Shadow
 	private boolean detached;
+
+	@Shadow
+	private Entity entity;
 
 	@Shadow
 	protected abstract void setPosition(Vec3 position);
@@ -54,6 +62,14 @@ public abstract class CameraMixin {
 		}
 		setRotation(pose.yaw(), pose.pitch());
 		ViewWatch.rotated();
+	}
+
+	/** 맞았을 때의 화면 흔들림은 0.5초에 한 번만 ({@link HurtShake}). */
+	@Inject(method = "extractRenderState", at = @At("TAIL"))
+	private void touhoumod$limitHurtShake(CameraRenderState state, DeltaTracker deltaTracker, CallbackInfo ci) {
+		if (entity instanceof LivingEntity living) {
+			HurtShake.apply(living, state.entityRenderState, state.cameraEntityPartialTicks);
+		}
 	}
 
 	@Inject(method = "calculateFov", at = @At("RETURN"), cancellable = true)

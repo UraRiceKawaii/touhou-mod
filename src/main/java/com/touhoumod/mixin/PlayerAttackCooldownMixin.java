@@ -26,8 +26,9 @@ import org.spongepowered.asm.mixin.injection.At;
  *       그대로 막힌다.</li>
  *   <li>한 번만 맞아야 하는 스킬은 무적 시간에 기대지 않고 스킬마다 대상을 직접 기록한다 (SwordWaveSkill,
  *       GroundWingSkill, Projectiles의 alreadyHit/hit 목록, 나머지는 한 번만 판정).</li>
- *   <li>여러 번 빠르게 맞을 때: 피격 소리와 피격 연출(빨갛게 번쩍임, 화면 흔들림)은 대상마다
- *       {@link #FX_INTERVAL_TICKS}틱(0.1초)에 한 번까지만 낸다. 죽는 타격은 항상 낸다.</li>
+ *   <li>여러 번 빠르게 맞을 때: 피격 소리와 피격 연출(빨갛게 번쩍임)은 대상마다
+ *       {@link #FX_INTERVAL_TICKS}틱(0.1초)에 한 번까지만 낸다. 죽는 타격은 항상 낸다.
+ *       화면 흔들림은 클라이언트가 0.5초에 한 번으로 줄인다 ({@code client/view/HurtShake}).</li>
  * </ul>
  */
 @Mixin(LivingEntity.class)
