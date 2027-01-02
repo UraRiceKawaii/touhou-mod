@@ -22,10 +22,12 @@ import java.util.function.Supplier;
  *       공격 게이지가 {@link #MELEE_MIN_CHARGE} 이상 찼을 때만 들어간다. 덜 찬 평타는 데미지만 들어간다.
  *       맞는 대상마다 평타 넉백을 한 번 받으면 {@link #MELEE_COOLDOWN_SECONDS}초 동안 다른 평타 넉백을 받지 않는다.
  *       때린 사람이 달라도 같은 쿨타임을 쓴다. 넉백만 막고 데미지는 그대로 들어간다.</li>
- *   <li><b>스킬 데미지</b> (총알, 투사체, 궁극기 포함, {@code SkillTargets.hurt}): 기본 넉백이 없다.</li>
+ *   <li><b>평타가 아닌 플레이어의 데미지</b> (총알, 스킬, 궁극기): 맞은 사람의 움직임에 아무 영향이 없다. 밀려나지 않고,
+ *       느려지지 않고, 달리기와 점프도 그대로다. 넉백을 받지 못한 평타도 같다. 데미지를 주는 방법과 상관없이
+ *       {@code mixin/DefaultKnockbackMixin} 한 곳에서 막으므로 새 캐릭터에도 저절로 적용된다.</li>
  *   <li>스킬 효과로 밀거나 끌어당기는 강제 이동(그라운드 윙, 캐치 앤드 로즈 등)은 넉백이 아니라 직접 옮기는 것이라
  *       이 규칙과 상관없다.</li>
- *   <li>그 밖의 데미지(몹의 공격, 바닐라 화살, 환경 데미지 등)는 바닐라 넉백 그대로.</li>
+ *   <li>그 밖의 데미지(몹의 공격, 환경 데미지 등)는 바닐라 넉백 그대로.</li>
  * </ul>
  *
  * <p>상태는 서버 스레드에서만 쓴다 (평타 처리는 클라이언트에서도 불리지만 그쪽은 바닐라 그대로 둔다).
@@ -153,9 +155,27 @@ public final class Knockbacks {
 		}
 		Melee melee = meleeBy(player);
 		if (melee == null) {
-			return 1.0; // 평타도 스킬도 아닌 플레이어 데미지 (바닐라 화살 등)
+			return 0.0; // 평타가 아닌 플레이어 데미지도 모두 스킬로 본다
 		}
 		return melee.allows(target) ? MELEE_BASE_STRENGTH / VANILLA_BASE_STRENGTH : 0.0;
+	}
+
+	/**
+	 * 이 데미지가 맞은 대상의 움직임을 바꿀 수 있는지 (넉백이 있는지).
+	 *
+	 * <p>바닐라는 데미지를 줄 때마다 서버가 아는 속도를 맞은 플레이어에게 보낸다({@code markHurt}). 플레이어의 이동은
+	 * 클라이언트가 계산해서 서버가 아는 속도는 거의 0이므로, 넉백이 없어도 맞을 때마다 달리던 속도가 0이 된다.
+	 * 그래서 넉백이 없는 데미지에는 이것도 보내지 않는다.
+	 */
+	public static boolean movesTarget(Entity target, DamageSource source) {
+		return defaultKnockbackScale(target, source) > 0.0;
+	}
+
+	/** target이 바로 이번 틱에 평타 넉백을 받았는지 (그 속도는 이미 대상에게 보냈다). */
+	public static boolean justKnocked(Entity target) {
+		MinecraftServer server = target.level().getServer();
+		Integer last = LAST_MELEE_KNOCKBACK.get(target.getUUID());
+		return server != null && last != null && last == server.getTickCount();
 	}
 
 	/** 오래된 쿨타임 기록을 지운다. */

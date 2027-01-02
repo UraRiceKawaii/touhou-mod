@@ -37,7 +37,9 @@
 		"ItemLayerAccessor",
 		"BasicAttackInputMixin",
 		"FieldRainMixin",
-		"FieldPrecipitationMixin"
+		"FieldPrecipitationMixin",
+		"HurtShakeMixin",
+		"HealthLossShakeMixin"
 	],
 	"injectors": {
 		"defaultRequire": 1

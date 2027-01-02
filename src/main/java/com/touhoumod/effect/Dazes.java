@@ -1,5 +1,6 @@
 package com.touhoumod.effect;
 
+import com.touhoumod.combat.Knockbacks;
 import com.touhoumod.skill.DashManager;
 import com.touhoumod.skill.GroundWingSkill;
 import com.touhoumod.skill.GuardSkill;
@@ -40,6 +41,9 @@ public final class Dazes {
 		ModEffects.apply(target, ModEffects.DAZED, seconds);
 		target.setDeltaMovement(0.0, Math.min(0.0, target.getDeltaMovement().y), 0.0);
 		target.needsSync = true;
+		if (!Knockbacks.justKnocked(target)) { // 평타 넉백과 함께 걸렸으면(방패 타격) 이미 보낸 넉백을 덮지 않는다
+			target.syncVelocity = true; // 움직이던 관성을 클라이언트에서도 멈춘다 (스킬 데미지는 속도를 보내지 않는다)
+		}
 	}
 
 	/** 기절을 바로 푼다 (끌어당기기가 끝났을 때 등). */
