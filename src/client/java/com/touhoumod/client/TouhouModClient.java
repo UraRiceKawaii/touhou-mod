@@ -47,6 +47,7 @@ import com.touhoumod.client.fx.ReviveGuardIcons;
 import com.touhoumod.client.fx.StatusMarkersClient;
 import com.touhoumod.client.hatate.HatateClient;
 import com.touhoumod.client.fx.DustBlindView;
+import com.touhoumod.client.fx.KeystoneAim;
 import com.touhoumod.client.fx.LandingPreview;
 import com.touhoumod.client.hud.MatchClientState;
 import com.touhoumod.client.hud.MatchHud;
@@ -87,6 +88,7 @@ public class TouhouModClient implements ClientModInitializer {
 		GazeEyes.register();
 		HatateClient.register();
 		LandingPreview.register();
+		KeystoneAim.register();
 		DustBlindView.register();
 		ZoneClientState.register();
 		ZoneWorldMarkers.register();

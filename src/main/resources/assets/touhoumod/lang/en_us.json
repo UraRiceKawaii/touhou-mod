@@ -167,7 +167,7 @@
 	"tooltip.touhoumod.skill.hoshino_ultimate": "For up to %1$ss, raise a giant shield that blocks projectiles and lasers while you advance slowly. Press again to lower it.",
 	"tooltip.touhoumod.skill.hoshino_breakthrough": "Pick a spot and press again to leap up and slam down on it. Landing puts you in Defense Mode.",
 	"tooltip.touhoumod.skill.tenshi_hisou_sword": "Your basic attacks change with the weather, which is set for each match.",
-	"tooltip.touhoumod.skill.tenshi_keystone": "Hold to set the distance, release to raise a stone pillar that launches enemies high. Launched enemies cannot use skills until they land.",
+	"tooltip.touhoumod.skill.tenshi_keystone": "Hold to move the marker from %2$sm to %3$sm over %1$ss, release to raise a stone pillar at the marker that launches enemies high. Launched enemies cannot use skills until they land.",
 	"tooltip.touhoumod.skill.tenshi_hisouten": "Split the sky, and after %1$ss a giant beam pours out of the rift.",
 	"tooltip.touhoumod.skill.lemuen_guardian_rifle": "Tap to fire one spreading shot. Hold to aim at %2$sx zoom and left-click for a precise shot. Magazine: %1$s.",
 	"tooltip.touhoumod.skill.lemuen_auto_wheelchair": "Drive the wheelchair for %1$ss with super armor, pushing enemies you hit. Sneak brakes, or drifts when held with left or right at high speed. Release sneak, end the drift with the opposite key, then quickly press forward again for a boost. Use again to stop.",

@@ -97,8 +97,8 @@ public final class SpawnZones {
 		return false;
 	}
 
-	/** 이 플레이어가 box 자리에 가면 상대 팀 부활 지역에 들어가게 되는지 (돌진 경로 검사용). 개인전 경계 밖으로 나가는 것도 막는다 ({@link FfaWalls#blocks}). */
-	public static boolean blocks(ServerPlayer player, AABB box) {
+	/** 이 플레이어가 box 자리에 가면 상대 팀 부활 지역에 들어가게 되는지 (돌진 경로 검사용). 개인전 경계 밖으로 나가는 것도 막는다 ({@link FfaWalls#blocks}). 클라이언트에서도 쓴다. */
+	public static boolean blocks(Player player, AABB box) {
 		if (FfaWalls.blocks(player, box)) {
 			return true;
 		}
