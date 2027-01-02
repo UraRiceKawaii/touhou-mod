@@ -3,6 +3,7 @@ package com.touhoumod.skill.gun;
 import com.touhoumod.effect.ItemLocks;
 import com.touhoumod.effect.ModEffects;
 import com.touhoumod.item.SkillItem;
+import com.touhoumod.match.MatchEvents;
 import com.touhoumod.network.GunHitPayload;
 import com.touhoumod.network.GunShotPayload;
 import com.touhoumod.network.GunStatePayload;
@@ -69,7 +70,9 @@ import java.util.function.Predicate;
  *   <li><b>산탄</b> ({@link #pellets}): 한 번에 여러 발이 정한 각도로 나가 즉시 맞는다. 탄은 한 발만 쓰고, 연타해도
  *       발사 간격보다 빨리 나가지 않는다.</li>
  *   <li><b>조준경</b> ({@link #scoped}): 연사하지 않는다. 우클릭을 짧게 누르면 탄퍼짐이 있는 한 발, 오래 누르면 조준 상태가 되고
- *       조준 중 좌클릭하면 퍼지지 않고 조준점으로 정확히 한 발 나간다. 두 방식은 발사 간격을 같이 쓴다.</li>
+ *       조준 중 좌클릭하면 퍼지지 않고 조준점으로 정확히 한 발 나간다. 두 방식은 발사 간격을 같이 쓴다.
+ *       다음 발사까지 남은 시간을 매 틱 총 주인에게 보내 핫바와 조준경에 표시한다 (발사 판정과 같은 계산, {@link #waitLeft}).
+ *       바닐라 아이템 쿨타임은 우클릭(조준)까지 막으므로 쓰지 않는다.</li>
  *   <li><b>왼손 권총</b> ({@link #offhand}): 유지형 스킬이 아니라 {@link #fireOnce}로 한 발씩 쏜다. 탄 수는 따로 표시된다.</li>
  *   <li><b>표시</b>: 탄 수와 장전 진행은 총 주인에게만 보낸다 ({@link GunStatePayload}, 화면 오른쪽 아래).
  *       총구 화염, 궤적, 발사음은 주변 모두에게 틱마다 패킷 하나로 보내고 클라이언트가 그린다 ({@link GunShotPayload}).</li>
@@ -199,6 +202,14 @@ public final class GunSkill implements Skill {
 		DeathCleanup.EVENT.register(entity -> {
 			if (entity instanceof ServerPlayer player) {
 				resetAll(player); // 죽으면 장전 취소, 탄창 가득 (아이템 잠금은 사망 정리가 지운다)
+			}
+		});
+		// 게임이 끝나면 조준경 총의 발사 간격과 장전도 끝난다 (남은 시간 표시가 남지 않게)
+		MatchEvents.ENDED.register((server, winner, forced) -> {
+			for (GunSkill gun : ALL) {
+				if (gun.scope != null) {
+					server.getPlayerList().getPlayers().forEach(gun::reset);
+				}
 			}
 		});
 		ServerPlayerEvents.LEAVE.register(player -> {
@@ -436,9 +447,32 @@ public final class GunSkill implements Skill {
 		return true;
 	}
 
+	private long intervalTicks(ServerPlayer player) {
+		return Math.round(Ticks.PER_SECOND / fireRate(player));
+	}
+
 	private boolean intervalPassed(ServerPlayer player, Magazine m) {
-		long interval = Math.round(Ticks.PER_SECOND / fireRate(player));
-		return player.level().getServer().getTickCount() - m.lastShotTick >= interval;
+		return player.level().getServer().getTickCount() - m.lastShotTick >= intervalTicks(player);
+	}
+
+	/** 다음 발사까지 남은 비율 (1 → 0). 정확히 0일 때 {@link #intervalPassed}가 참이고 장전 중이 아니다. */
+	private double waitLeft(ServerPlayer player, Magazine m) {
+		if (m.reloading) {
+			return 1.0 - m.reloadProgress;
+		}
+		long interval = intervalTicks(player);
+		long left = interval - (player.level().getServer().getTickCount() - m.lastShotTick);
+		return left <= 0 ? 0.0 : (double) left / interval;
+	}
+
+	/** {@link #waitLeft}가 한 틱에 줄어드는 양. */
+	private double waitStep(ServerPlayer player, Magazine m) {
+		return m.reloading ? reloadPerTick(player) : 1.0 / Math.max(1L, intervalTicks(player));
+	}
+
+	/** 장전이 한 틱에 진행되는 양. */
+	private double reloadPerTick(ServerPlayer player) {
+		return reloadSpeed(player) / Math.max(1.0, spec.reloadSeconds() * Ticks.PER_SECOND);
 	}
 
 	private void sendShots(ServerPlayer player, GunVisual shotVisual, List<GunShotPayload.Shot> shots) {
@@ -529,6 +563,9 @@ public final class GunSkill implements Skill {
 		cancelReload(player, m);
 		endAim(player, m);
 		m.refill();
+		if (scope != null) {
+			m.lastShotTick = Integer.MIN_VALUE / 2; // 발사 간격도 처음부터
+		}
 		m.triggerHeld = false;
 		m.primed = false;
 	}
@@ -646,7 +683,7 @@ public final class GunSkill implements Skill {
 			}
 			Magazine m = magazine(player);
 			if (m.reloading && player.isAlive()) {
-				m.reloadProgress += reloadSpeed(player) / Math.max(1.0, spec.reloadSeconds() * Ticks.PER_SECOND);
+				m.reloadProgress += reloadPerTick(player);
 				if (m.reloadProgress >= 1.0) {
 					m.reloading = false;
 					m.reloadProgress = 0.0;
@@ -668,8 +705,9 @@ public final class GunSkill implements Skill {
 				m.idleTicks = 0;
 			}
 
+			double wait = scope == null ? 0.0 : waitLeft(player, m);
 			GunStatePayload state = new GunStatePayload(offhandWhen != null, true, m.ammo, m.capacity, m.reloading,
-					(float) Math.min(1.0, m.reloadProgress));
+					(float) Math.min(1.0, m.reloadProgress), (float) wait, wait > 0.0 ? (float) waitStep(player, m) : 0f);
 			if (!state.equals(lastSent.get(id))) {
 				lastSent.put(id, state);
 				send(player, state);
