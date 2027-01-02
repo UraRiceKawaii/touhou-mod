@@ -6,7 +6,6 @@ import com.touhoumod.effect.ModEffects;
 import com.touhoumod.effect.MotionGuard;
 import com.touhoumod.match.MatchEvents;
 import com.touhoumod.network.DriveControlPayload;
-import com.touhoumod.network.DriveTuningPayload;
 import com.touhoumod.network.DriveView;
 import com.touhoumod.network.DriveViewPayload;
 import com.touhoumod.respawn.DeathCleanup;
@@ -16,6 +15,7 @@ import com.touhoumod.skill.SkillContext;
 import com.touhoumod.skill.SkillDescription;
 import com.touhoumod.skill.SkillTargets;
 import com.touhoumod.skill.fx.SoundLayers;
+import com.touhoumod.tuning.TuningFile;
 import com.touhoumod.util.Ticks;
 import net.fabricmc.fabric.api.entity.event.v1.ServerPlayerEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
@@ -152,22 +152,11 @@ public final class DriveSkill implements Skill {
 				player.removeEffect(ModEffects.DRIVING);
 				player.removeEffect(ModEffects.SUPER_ARMOR);
 			}
-			sendTuning(player);
 		});
-		ServerLifecycleEvents.SERVER_STARTING.register(server -> DriveTuning.loadOrDefault());
+		TuningFile.register(DriveTuning.FILE);
 		ServerLifecycleEvents.SERVER_STOPPING.register(server -> stopAll());
 	}
 
-	private static void sendTuning(ServerPlayer player) {
-		if (ServerPlayNetworking.canSend(player, DriveTuningPayload.TYPE)) {
-			ServerPlayNetworking.send(player, new DriveTuningPayload(DriveTuning.current().values()));
-		}
-	}
-
-	/** 다시 읽은 주행 수치를 모두에게 보낸다. 주행 중이어도 바로 바뀐다. */
-	public static void broadcastTuning(MinecraftServer server) {
-		server.getPlayerList().getPlayers().forEach(DriveSkill::sendTuning);
-	}
 
 	@Override
 	public void describe(SkillDescription description) {

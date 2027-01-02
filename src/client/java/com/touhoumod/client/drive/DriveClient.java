@@ -3,7 +3,6 @@ package com.touhoumod.client.drive;
 import com.touhoumod.client.race.RaceClient;
 import com.touhoumod.effect.ModEffects;
 import com.touhoumod.network.DriveControlPayload;
-import com.touhoumod.network.DriveTuningPayload;
 import com.touhoumod.network.DriveView;
 import com.touhoumod.skill.lemuen.DrivePhysics;
 import com.touhoumod.skill.lemuen.DriveSkill;
@@ -66,8 +65,6 @@ public final class DriveClient {
 	}
 
 	public static void register() {
-		ClientPlayNetworking.registerGlobalReceiver(DriveTuningPayload.TYPE,
-				(payload, context) -> DriveTuning.accept(payload.values()));
 		ClientTickEvents.START_CLIENT_TICK.register(DriveClient::update);
 		ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> client.execute(() -> {
 			physics = null;

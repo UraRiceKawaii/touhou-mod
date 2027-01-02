@@ -10,6 +10,7 @@ import com.touhoumod.skill.fx.Cutscene;
 import com.touhoumod.skill.fx.SoundFx;
 import com.touhoumod.skill.fx.SoundLayers;
 import com.touhoumod.skill.tenshi.KeystoneSkill;
+import com.touhoumod.skill.tenshi.KeystoneTuning;
 import com.touhoumod.skill.tenshi.RiftBeam;
 import com.touhoumod.skill.tenshi.RiftBeamSkill;
 import com.touhoumod.skill.tenshi.WeatherSwordSkill;
@@ -42,9 +43,9 @@ public final class Tenshi {
 
 	// ===================== 스킬 =====================
 
-	/** 요석: Stats(최대 충전 시간(초), 최소 거리, 최대 거리, 지름, 높이, 띄우는 높이, 서 있는 시간(초)) */
+	/** 요석: Stats(지름, 높이, 띄우는 높이, 서 있는 시간(초)). 충전 시간과 사거리는 {@link KeystoneTuning}(설정 파일)에 있다. */
 	public static final KeystoneSkill KEYSTONE = new KeystoneSkill(
-			new KeystoneSkill.Stats(2.5, 3.0, 15.0, 1.5, 2.0, 10.0, 1.0),
+			new KeystoneSkill.Stats(1.5, 2.0, 10.0, 1.0),
 			SoundLayers.of(SoundFx.of(SoundEvents.ANVIL_LAND, 0.6f, 0.6f),
 					SoundFx.of(SoundEvents.GENERIC_EXPLODE, 0.5f, 1.4f)),
 			SoundLayers.of(SoundFx.of(SoundEvents.STONE_BREAK, 1.2f, 0.6f),
@@ -99,9 +100,9 @@ public final class Tenshi {
 				.skill("tenshi_hisou_sword", new SkillStats(1.0, 0.0, 0.0), SkillTiming.normal().internalCooldown(0.0),
 						new WeatherSwordSkill())
 
-				// 요석 (충전, 최대 2.5초): 거리 3 → 15에 돌기둥 (공격력 × 1.0, 띄워짐). 내부 쿨타임 1초
+				// 요석 (충전, 최대 1.8초): 거리 3 → 15에 돌기둥 (공격력 × 1.0, 띄워짐). 내부 쿨타임 1초
 				.skill("tenshi_keystone", new SkillStats(1.0, 1.0, 0.0),
-						SkillTiming.charge(KEYSTONE.stats().chargeSeconds()).fx(CastFx.DEFAULT.silent()).internalCooldown(1.0), KEYSTONE)
+						SkillTiming.charge(() -> KeystoneTuning.current().chargeSeconds()).fx(CastFx.DEFAULT.silent()).internalCooldown(1.0), KEYSTONE)
 
 				// 전 인류의 비상천 (궁극기, 게이지 100): 1초 뒤 균열에서 빔 (공격력 × 3.0)
 				.ultimate("tenshi_hisouten", new SkillStats(1.0, 3.0, 0.0), HISOUTEN)
