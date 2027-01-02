@@ -1,5 +1,10 @@
 {
-	"itemGroup.touhoumod.characters": "동방 캐릭터",
+	"itemGroup.touhoumod.characters": "캐릭터",
+
+	"origin.touhoumod.touhou": "동방 프로젝트",
+	"origin.touhoumod.arknights": "명일방주",
+	"origin.touhoumod.blue_archive": "블루 아카이브",
+	"origin.touhoumod.none": "없음 (테스트용)",
 
 	"item.touhoumod.test_character": "테스트 캐릭터",
 	"item.touhoumod.test_skill_1": "테스트 스킬 1 (대시)",
@@ -104,6 +109,7 @@
 	"message.touhoumod.selected": "%s 선택됨",
 	"message.touhoumod.change_locked": "지금은 캐릭터를 바꿀 수 없습니다",
 
+	"tooltip.touhoumod.origin": "출신 작품: %s",
 	"tooltip.touhoumod.max_health": "최대 체력: %s (하트 %s칸)",
 	"tooltip.touhoumod.attack": "공격력: %s",
 	"tooltip.touhoumod.speed": "이동속도: ×%s",

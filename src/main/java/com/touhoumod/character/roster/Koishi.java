@@ -2,6 +2,7 @@ package com.touhoumod.character.roster;
 
 import com.touhoumod.TouhouMod;
 import com.touhoumod.character.CharacterDefinition;
+import com.touhoumod.character.Origin;
 import com.touhoumod.skill.GazeCurseSkill;
 import com.touhoumod.skill.ProjectileSpec;
 import com.touhoumod.skill.RopePullSkill;
@@ -118,7 +119,7 @@ public final class Koishi {
 	// 사용 방식: SkillTiming.normal() = 우클릭하면 바로 발동 / SkillTiming.channel() = 누르고 있는 동안 계속, 떼면 끝 (유지형)
 	// .movable() = 유지 중에도 이동, 점프 가능. .internalCooldown(초) = 내부 쿨타임 (1초 이상이면 핫바에 표시)
 	public static CharacterDefinition create() {
-		return CharacterDefinition.builder("koishi")
+		return CharacterDefinition.builder("koishi", Origin.TOUHOU)
 				.maxHealth(14)
 				.attack(4)
 				.speedMultiplier(1.2)

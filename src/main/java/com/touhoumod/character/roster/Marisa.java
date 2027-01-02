@@ -2,6 +2,7 @@ package com.touhoumod.character.roster;
 
 import com.touhoumod.TouhouMod;
 import com.touhoumod.character.CharacterDefinition;
+import com.touhoumod.character.Origin;
 import com.touhoumod.skill.BeamSkill;
 import com.touhoumod.skill.GroundWingSkill;
 import com.touhoumod.skill.ProjectileSkill;
@@ -156,7 +157,7 @@ public final class Marisa {
 	// 사용 방식: SkillTiming.normal() = 우클릭하면 바로 발동 / SkillTiming.charge(최대 충전 초) = 누르고 있다가 떼면 발동
 	// .internalCooldown(초) = 내부 쿨타임 (다시 쓸 수 있을 때까지, 표시 없음. 충전 스킬은 동작이 끝난 뒤부터). 기본 0.8초
 	public static CharacterDefinition create() {
-		return CharacterDefinition.builder("marisa")
+		return CharacterDefinition.builder("marisa", Origin.TOUHOU)
 				.maxHealth(15)
 				.attack(4)
 				.speedMultiplier(0.9)

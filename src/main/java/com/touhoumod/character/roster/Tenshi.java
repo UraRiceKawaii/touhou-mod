@@ -2,6 +2,7 @@ package com.touhoumod.character.roster;
 
 import com.touhoumod.TouhouMod;
 import com.touhoumod.character.CharacterDefinition;
+import com.touhoumod.character.Origin;
 import com.touhoumod.skill.SkillStats;
 import com.touhoumod.skill.SkillTiming;
 import com.touhoumod.skill.CastFx;
@@ -87,7 +88,7 @@ public final class Tenshi {
 
 	// 수치 순서: SkillStats(평타 배율, 스킬 배율, 고정 데미지)
 	public static CharacterDefinition create() {
-		return CharacterDefinition.builder(ID)
+		return CharacterDefinition.builder(ID, Origin.TOUHOU)
 				.maxHealth(20)
 				.attack(6)
 				.speedMultiplier(1.0)

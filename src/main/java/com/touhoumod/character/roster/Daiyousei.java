@@ -2,6 +2,7 @@ package com.touhoumod.character.roster;
 
 import com.touhoumod.TouhouMod;
 import com.touhoumod.character.CharacterDefinition;
+import com.touhoumod.character.Origin;
 import com.touhoumod.skill.AllyBlinkSkill;
 import com.touhoumod.skill.HealAuraSkill;
 import com.touhoumod.skill.ReviveGuardSkill;
@@ -123,7 +124,7 @@ public final class Daiyousei {
 	// 사용 방식: SkillTiming.normal() = 우클릭하면 바로 발동 / SkillTiming.channel() = 누르고 있는 동안 계속, 떼면 끝 (유지형)
 	// .internalCooldown(초) = 내부 쿨타임. 유지형은 유지가 끝난 순간부터 센다
 	public static CharacterDefinition create() {
-		return CharacterDefinition.builder("daiyousei")
+		return CharacterDefinition.builder("daiyousei", Origin.TOUHOU)
 				.maxHealth(24)
 				.attack(4)
 				.speedMultiplier(1.0)

@@ -13,7 +13,7 @@ import java.util.List;
 import java.util.Objects;
 
 /**
- * 캐릭터 하나의 정의. {@link Characters}에서 {@link #builder(String)}로 만든다.
+ * 캐릭터 하나의 정의. {@link Characters}에서 {@link #builder(String, Origin)}로 만든다.
  * 아이템(선택 아이템, 스킬 아이템)은 {@link com.touhoumod.item.ModItems}가 이 정의를 보고 자동으로 등록한다.
  */
 public final class CharacterDefinition {
@@ -28,6 +28,7 @@ public final class CharacterDefinition {
 	}
 
 	private final Identifier id;
+	private final Origin origin;
 	private final double maxHealth;
 	private final double attack;
 	private final double speedMultiplier;
@@ -42,6 +43,7 @@ public final class CharacterDefinition {
 
 	private CharacterDefinition(Builder builder) {
 		this.id = TouhouMod.id(builder.id);
+		this.origin = builder.origin;
 		this.maxHealth = builder.maxHealth;
 		this.attack = builder.attack;
 		this.speedMultiplier = builder.speedMultiplier;
@@ -51,12 +53,18 @@ public final class CharacterDefinition {
 		this.skillSpecs = List.copyOf(builder.skills);
 	}
 
-	public static Builder builder(String id) {
-		return new Builder(id);
+	/** 출신 작품은 꼭 정해야 한다 (빠뜨리면 컴파일되지 않고, null이면 시작할 때 오류). */
+	public static Builder builder(String id, Origin origin) {
+		return new Builder(id, origin);
 	}
 
 	public Identifier id() {
 		return id;
+	}
+
+	/** 출신 작품. */
+	public Origin origin() {
+		return origin;
 	}
 
 	/** 최대 체력 (2 = 하트 1칸). */
@@ -119,6 +127,7 @@ public final class CharacterDefinition {
 
 	public static final class Builder {
 		private final String id;
+		private final Origin origin;
 		private double maxHealth = 20.0;
 		private double attack = 1.0;
 		private double speedMultiplier = 1.0;
@@ -128,8 +137,9 @@ public final class CharacterDefinition {
 		private boolean teamOnly;
 		private final List<SkillSpec> skills = new ArrayList<>();
 
-		private Builder(String id) {
+		private Builder(String id, Origin origin) {
 			this.id = id;
+			this.origin = Objects.requireNonNull(origin, () -> "캐릭터의 출신 작품이 없음: " + id);
 		}
 
 		public Builder maxHealth(double maxHealth) {
