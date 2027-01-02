@@ -2,6 +2,7 @@ package com.touhoumod.character.roster;
 
 import com.touhoumod.TouhouMod;
 import com.touhoumod.character.CharacterDefinition;
+import com.touhoumod.character.Origin;
 import com.touhoumod.skill.HungerBeamSkill;
 import com.touhoumod.skill.HungerPassiveSkill;
 import com.touhoumod.skill.SkillStats;
@@ -104,7 +105,7 @@ public final class Junko {
 
 	// 수치 순서: SkillStats(평타 배율, 스킬 배율, 고정 데미지). 모든 아이템의 좌클릭은 공통 평타 (공격력 × 1.0)
 	public static CharacterDefinition create() {
-		return CharacterDefinition.builder(ID)
+		return CharacterDefinition.builder(ID, Origin.BLUE_ARCHIVE)
 				.maxHealth(16)
 				.attack(4)
 				.speedMultiplier(1.0)

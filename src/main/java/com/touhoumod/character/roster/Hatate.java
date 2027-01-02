@@ -2,6 +2,7 @@ package com.touhoumod.character.roster;
 
 import com.touhoumod.TouhouMod;
 import com.touhoumod.character.CharacterDefinition;
+import com.touhoumod.character.Origin;
 import com.touhoumod.skill.PanoramaShotSkill;
 import com.touhoumod.skill.PhotoShotSkill;
 import com.touhoumod.skill.SkillStats;
@@ -91,7 +92,7 @@ public final class Hatate {
 	// 사용 방식: SkillTiming.normal() = 우클릭하면 바로 발동. .internalCooldown(초) = 내부 쿨타임 (1초 이상이면 핫바에 표시)
 	// .movement() = 이동 스킬 (속박 중 사용 불가)
 	public static CharacterDefinition create() {
-		return CharacterDefinition.builder(ID)
+		return CharacterDefinition.builder(ID, Origin.TOUHOU)
 				.maxHealth(18)
 				.attack(5)
 				.speedMultiplier(1.0)

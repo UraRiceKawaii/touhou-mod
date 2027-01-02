@@ -41,6 +41,8 @@ public class CharacterSelectItem extends Item {
 	@SuppressWarnings("deprecation") // 바닐라도 아직 쓰는 메서드라 정상 동작함
 	public void appendHoverText(ItemStack stack, TooltipContext context, TooltipDisplay display,
 			Consumer<Component> tooltip, TooltipFlag flag) {
+		tooltip.accept(Component.translatable("tooltip.touhoumod.origin", character.origin().displayName())
+				.withStyle(ChatFormatting.GRAY));
 		tooltip.accept(Component.translatable("tooltip.touhoumod.max_health",
 				SkillItem.format(character.maxHealth()), SkillItem.format(character.maxHealth() / 2.0))
 				.withStyle(ChatFormatting.GRAY));

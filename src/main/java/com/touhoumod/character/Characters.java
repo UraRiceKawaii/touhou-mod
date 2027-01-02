@@ -21,7 +21,7 @@ import java.util.Map;
 
 /**
  * 모든 캐릭터 목록. 새 캐릭터는
- * 1) character/roster/에 캐릭터 파일(스탯, 스킬, 이펙트)을 만들고
+ * 1) character/roster/에 캐릭터 파일(출신 작품, 스탯, 스킬, 이펙트)을 만들고
  * 2) 여기에 한 줄 등록한 뒤
  * 3) 아이템 모델(assets/touhoumod/items/)과 번역(lang/)을 추가하면 된다.
  * 크리에이티브 탭에는 등록 순서대로 나온다.
