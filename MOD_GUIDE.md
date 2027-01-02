@@ -210,6 +210,7 @@
 - 공격이 날아온 방향 기준으로 판단한다. 옆과 뒤에서 온 공격, 위치를 지정해 바로 나오는 공격(하타테 스킬, 요석)은 못 막는다. 몸으로 하는 돌진도 막지 않는다. 아군 공격은 통과한다.
 - `Projectiles`와 `GunSkill`을 쓰는 공격은 자동으로 막힌다. 새 레이저나 검기는 `ProjectileShields`의 `cutsFor`(또는 `approaching`)로 가려진 부분을 구하고 `sendCuts`로 클라이언트에 알린다.
 - 벽에 막히는 새 공격은 `level.clip` 대신 `KeystonePillars.clip`을 써야 텐시의 요석 기둥에도 막힌다.
+- 클라이언트 이펙트에서 `level.getEntity(id)`는 대상이 멀면 null이다. 꼭 검사한다. 광선은 `KeystonePillars.clip(level, from, to, 엔티티)`가 null을 처리한다. 패킷 처리 중에 오류가 나면 접속이 끊기고, 그리는 중에 나면 게임이 꺼진다.
 
 ### 스킬 설명 툴팁
 

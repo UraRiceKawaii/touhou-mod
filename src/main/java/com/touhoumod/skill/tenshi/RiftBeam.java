@@ -4,7 +4,6 @@ import com.touhoumod.skill.shield.ShieldCut;
 import java.util.List;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
@@ -123,8 +122,7 @@ public record RiftBeam(Vec3 center, Vec3 forward, double downAngle, double lengt
 			skipped = (from.y - (ceiling - CEILING_GAP)) / (from.y - to.y);
 		}
 		Vec3 start = from.lerp(to, skipped);
-		HitResult hit = KeystonePillars.clip(level, new ClipContext(start, to, ClipContext.Block.COLLIDER,
-				ClipContext.Fluid.NONE, caster));
+		HitResult hit = KeystonePillars.clip(level, start, to, caster);
 		return hit.getType() == HitResult.Type.MISS ? 1.0
 				: Math.min(1.0, hit.getLocation().distanceTo(from) / from.distanceTo(to));
 	}

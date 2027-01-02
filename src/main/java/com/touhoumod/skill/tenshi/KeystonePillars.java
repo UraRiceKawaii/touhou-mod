@@ -32,6 +32,7 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
@@ -174,6 +175,17 @@ public final class KeystonePillars {
 	}
 
 	// ===================== 공격 =====================
+
+	/**
+	 * from → to가 블록과 기둥에 막히는 곳 ({@link #clip(Level, ClipContext)}).
+	 *
+	 * @param by 쏜 엔티티. 클라이언트에서는 너무 멀어 불러오지 않은 엔티티일 수 있으므로 null이어도 된다
+	 *           (바닐라 {@link ClipContext}에 null 엔티티를 그대로 넘기면 오류가 난다)
+	 */
+	public static BlockHitResult clip(Level level, Vec3 from, Vec3 to, Entity by) {
+		return clip(level, new ClipContext(from, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE,
+				by == null ? CollisionContext.empty() : CollisionContext.of(by)));
+	}
 
 	/** 블록과 기둥에 막히는 광선: {@code level.clip}에 기둥을 더한 것. 기둥 안에서 시작하면 그 기둥은 막지 않는다. */
 	public static BlockHitResult clip(Level level, ClipContext context) {
