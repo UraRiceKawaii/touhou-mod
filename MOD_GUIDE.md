@@ -60,6 +60,7 @@
 | `skill/gun` | 총기 공통 | `GunSkill`, `GunSpec`(수치), `GunVisual`, `GunHold`(총구 위치) |
 | `skill/shield` | 방패 방어 공통 | `ProjectileShields` |
 | `skill/hoshino`, `skill/tenshi` | 두 캐릭터 전용 | `HoshinoModes`, `BreakthroughSkill`, `KeystonePillars`, `TenshiWeather` |
+| `tuning` | 게임을 켠 채 고치는 수치 파일 공통 | `TuningFile`(파일 읽기, 모두에게 보내기). `DriveTuning`(주행)과 `KeystoneTuning`(요석)이 쓰고, 명령어는 `TuningCommand` |
 | `skill/lemuen` | 르무엔 전용 | `DriveSkill`(휠체어 주행), `DrivePhysics`(주행 물리), `DriveTuning`(주행 수치), `MemorialSkill`(궁극기) |
 | `skill/fx` | 이펙트 모습 설정, 소리, 컷신 | `...Visual`, `SoundLayers`, `Cutscene`, `UltimateFx`, `UltimateTitles` |
 | `effect` | 상태 효과와 CC | `ModEffects`(등록), `StatusDisplay`(표시 규칙), `MotionGuard`(강제 이동 검사), `ForcedMoves`(밀려날 때 점령, 충전, 유지형 끊기), `Stuns`, `Binds`, `Dazes`, `Silences`, `Launches`, `ItemLocks` |
@@ -479,9 +480,10 @@
   - 장마: 1m 더 밀려남
   - 오로라: 맞힐 때마다 위 4개 중 하나 랜덤
 
-**요석** (충전 최대 2.5초, 내부 쿨타임 1초)
-- 위치 표시가 3m에서 15m까지 2.5초에 걸쳐 일정한 속도(초당 4.8m)로 나아가고, 끝에 닿으면 뗄 때까지 15m에 머문다. 떼면 바라보는 수평 방향의 그 자리에 지름 1.5m, 높이 2m 기둥이 솟는다. 위치 표시는 본인만 보인다.
+**요석** (충전 최대 1.5초, 내부 쿨타임 1초)
+- 위치 표시가 3m에서 15m까지 1.5초에 걸쳐 일정한 속도(초당 8m)로 나아가고, 끝에 닿으면 뗄 때까지 15m에 머문다. 떼면 바라보는 수평 방향의 그 자리에 지름 1.5m, 높이 2m 기둥이 솟는다. 위치 표시는 본인만 보인다.
 - 위치 표시는 클라이언트(`KeystoneAim`)가 매 프레임 계산하고, 떼는 순간 마지막으로 보인 조준을 서버에 보낸다. 서버는 범위를 확인한 뒤 같은 계산(`KeystoneSkill.spot`)으로 세우므로 보인 자리와 솟는 자리가 같다.
+- 충전 시간, 최소 사거리, 최대 사거리는 `KeystoneTuning`에 있다. 서버의 `config/touhoumod_keystone.properties`를 고치고 `/touhou keystone reload`를 쓰면 게임을 켠 채 접속한 모두에게 바로 적용된다. 충전 중이던 요석은 시작할 때의 수치로 끝나고 다음 충전부터 바뀐다. 파일이 이미 있으면 코드의 기본값을 바꿔도 파일의 값이 쓰인다.
 - 벽 너머와 호시노 방패 뒤에도 가능. 층이 여러 개면 텐시와 높이가 가장 비슷한 바닥. 상대 부활 구역과 바닥이 없는 곳은 불가.
 - `1.0ad`와 함께 높이 10m까지 띄운다. (띄워짐) 솟는 자리의 아군과 텐시는 데미지 없이 기둥 위로 올려진다.
 - 기둥은 1초 동안 모든 플레이어의 이동과 벽에 막히는 공격(총알, 투사체, 공복의 분노, 비상천)을 막고 사라진다. 마스터 스파크와 성불득탈참처럼 벽을 뚫는 공격은 통과한다. 충전 중 맞아 취소되면 쿨타임은 돌지 않는다.
@@ -602,7 +604,7 @@
 | 개인전 (관리자) | `ffa setup`, `pos1`, `pos2`, `generate`, `list`, `tp <번호>`, `next`, `reroll <번호>/all`, `move <번호>`, `approve`, `cancel`, `save <이름>`, `load <이름>` |
 | 레이싱 (누구나) | `race join`, `race leave`, `race record`(내 기록과 상위 10명) |
 | 레이싱 (관리자) | `race start`, `race stop`, `race map create`, `race map reset`, `race map remove` |
-| 주행 (관리자) | `drive reload`(르무엔 휠체어 주행 수치 다시 읽기) |
+| 수치 파일 (관리자) | `drive reload`(르무엔 휠체어 주행 수치 다시 읽기), `keystone reload`(텐시 요석 충전 시간과 사거리 다시 읽기) |
 | 기타 | `clearmobs`(몹 없애기), `lock on/off`(캐릭터 변경 금지) |
 | 테스트 | `weather clear/dust/snow/rain/aurora/off`(텐시 날씨), `cctest <CC>/all` |
 
@@ -756,7 +758,7 @@
 
 ### 밸런스 관찰 중 (아직 안 바꿈)
 
-- 요석: 맞히기 어려워서 최대 충전 시간을 1초에서 2.5초로 늘렸다. 이제 최대 사거리까지 2.5초가 걸리므로 너무 느리지 않은지 본다.
+- 요석: 최대 충전 시간을 1초에서 2.5초로 늘렸다가(맞히기 어려워서) 느려서 1.5초로 줄였다. 맞히기 쉬운지, 너무 느리지 않은지 본다. `keystone reload`로 바로 바꿔 볼 수 있다.
 - 엑시아 궁극기: 적 3명이 근처에 있고 전부 맞히면 초당 약 12.4 데미지.
 - 준코: 불사 쿨타임이 60초로 늘어서 궁극기 직후 쉽게 죽을 수 있다. 심하면 45초 안이 있다.
 - 호시노: 딱 붙으면 샷건과 방패 타격이 동시에 들어가 한순간 15.6 데미지. 너무 자주 통하면 샷건을 발당 0.3ad로 낮추는 안이 있다.

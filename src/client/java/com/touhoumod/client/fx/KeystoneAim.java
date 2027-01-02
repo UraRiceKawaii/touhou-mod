@@ -6,6 +6,7 @@ import com.touhoumod.item.SkillItem;
 import com.touhoumod.network.KeystoneAimPayload;
 import com.touhoumod.network.KeystoneReleasePayload;
 import com.touhoumod.skill.tenshi.KeystoneSkill;
+import com.touhoumod.skill.tenshi.KeystoneTuning;
 import com.touhoumod.util.Ticks;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
@@ -23,6 +24,8 @@ import net.minecraft.world.phys.Vec3;
 public final class KeystoneAim {
 	/** 지금 충전 번호. 표시하지 않으면 {@link KeystoneAimPayload#HIDE}. */
 	private static int castId = KeystoneAimPayload.HIDE;
+	/** 이번 충전이 쓰는 충전 시간과 사거리 (서버가 충전을 시작할 때 보낸 값). */
+	private static KeystoneTuning tuning = KeystoneTuning.current();
 	/** 클라이언트 틱 수와, 표시를 처음 그린 시각 (틱, 아직이면 NaN). */
 	private static long ticks;
 	private static double startedAt;
@@ -33,7 +36,10 @@ public final class KeystoneAim {
 	}
 
 	public static void register() {
-		ClientPlayNetworking.registerGlobalReceiver(KeystoneAimPayload.TYPE, (payload, context) -> start(payload.castId()));
+		ClientPlayNetworking.registerGlobalReceiver(KeystoneAimPayload.TYPE, (payload, context) -> {
+			tuning = payload.tuning();
+			start(payload.castId());
+		});
 		ClientPlayConnectionEvents.DISCONNECT.register((handler, client) ->
 				client.execute(() -> start(KeystoneAimPayload.HIDE)));
 		ClientTickEvents.END_CLIENT_TICK.register(client -> {
@@ -71,7 +77,7 @@ public final class KeystoneAim {
 		}
 		Vec3 origin = player.getPosition(frame.partialTick());
 		float yaw = player.getYRot();
-		double range = skill.rangeAfter((now - startedAt) / Ticks.PER_SECOND);
+		double range = tuning.rangeAfter((now - startedAt) / Ticks.PER_SECOND);
 		shown = new KeystoneReleasePayload(castId, origin, yaw, range);
 		Vec3 base = skill.spot(player, origin, yaw, range);
 		if (base != null) {

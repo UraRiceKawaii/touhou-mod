@@ -50,18 +50,20 @@ public final class SkillCasts {
 	private static final class Charge {
 		final SkillItem item;
 		final SkillContext context;
+		/** 최대 충전 시간 (틱). 충전 도중에 수치를 다시 불러와도 시작할 때의 값을 쓴다. */
+		final int fullTicks;
 		int age;
 		boolean full;
 
 		Charge(SkillItem item, SkillContext context) {
 			this.item = item;
 			this.context = context;
+			this.fullTicks = item.timing().fullChargeTicks();
 		}
 
 		/** 충전 정도 (0~1). 최대 충전 시간이 0이면 바로 1. */
 		double progress() {
-			int full = item.timing().fullChargeTicks();
-			return full <= 0 ? 1.0 : Math.min(1.0, (double) age / full);
+			return fullTicks <= 0 ? 1.0 : Math.min(1.0, (double) age / fullTicks);
 		}
 	}
 

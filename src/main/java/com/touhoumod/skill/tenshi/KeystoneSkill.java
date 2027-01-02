@@ -17,6 +17,7 @@ import com.touhoumod.skill.SkillDescription;
 import com.touhoumod.skill.SkillTargets;
 import com.touhoumod.skill.fx.SoundLayers;
 import com.touhoumod.team.Relations;
+import com.touhoumod.tuning.TuningFile;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -52,16 +53,14 @@ import net.minecraft.world.phys.Vec3;
  */
 public final class KeystoneSkill implements Skill {
 	/**
-	 * @param chargeSeconds 최소 거리에서 최대 거리까지 나아가는 시간 (초) = 최대 충전 시간
-	 * @param minRange      충전하지 않았을 때 거리 (블록)
-	 * @param maxRange      최대로 충전했을 때 거리
+	 * 충전 시간과 사거리는 {@link KeystoneTuning}에 있다.
+	 *
 	 * @param diameter      기둥 지름
 	 * @param height        기둥 높이
 	 * @param launchHeight  맞은 적이 떠오르는 높이
 	 * @param standSeconds  기둥이 서 있는 시간 (초)
 	 */
-	public record Stats(double chargeSeconds, double minRange, double maxRange, double diameter, double height,
-			double launchHeight, double standSeconds) {
+	public record Stats(double diameter, double height, double launchHeight, double standSeconds) {
 	}
 
 	private static final Vec3 UP = new Vec3(0.0, 1.0, 0.0);
@@ -95,20 +94,13 @@ public final class KeystoneSkill implements Skill {
 
 	@Override
 	public void describe(SkillDescription description) {
-		description.text(stats.chargeSeconds(), stats.minRange(), stats.maxRange());
+		KeystoneTuning tuning = KeystoneTuning.current();
+		description.text(tuning.chargeSeconds(), tuning.minRange(), tuning.maxRange());
 		description.damage();
 	}
 
 	// ===================== 자리 =====================
 
-	/** 충전을 시작한 뒤 seconds초가 지났을 때의 거리: 최소 거리에서 최대 거리까지 일정한 속도로 나아가고, 끝에서 멈춘다. */
-	public double rangeAfter(double seconds) {
-		return rangeAt(seconds / stats.chargeSeconds());
-	}
-
-	private double rangeAt(double charge) {
-		return stats.minRange() + (stats.maxRange() - stats.minRange()) * Math.clamp(charge, 0.0, 1.0);
-	}
 
 	/**
 	 * origin에서 yaw 쪽으로 range만큼 떨어진 곳에 기둥이 솟을 바닥 (없으면 null).
@@ -142,6 +134,8 @@ public final class KeystoneSkill implements Skill {
 	/** 충전 한 번. release = 클라이언트가 떼면서 보낸 조준 (아직 없으면 null). */
 	private static final class Aim {
 		final int castId = ModNetworking.nextCastId();
+		/** 충전을 시작할 때의 수치. 시전자 화면도 같은 값을 받아 쓴다. */
+		final KeystoneTuning tuning = KeystoneTuning.current();
 		KeystoneReleasePayload release;
 	}
 
@@ -156,6 +150,7 @@ public final class KeystoneSkill implements Skill {
 		});
 		ServerPlayerEvents.LEAVE.register(player -> AIMS.remove(player.getUUID()));
 		ServerLifecycleEvents.SERVER_STOPPED.register(server -> AIMS.clear());
+		TuningFile.register(KeystoneTuning.FILE);
 	}
 
 	@Override
@@ -163,13 +158,13 @@ public final class KeystoneSkill implements Skill {
 		if (context.charge() <= 0.0) { // 충전을 시작한 순간
 			Aim aim = new Aim();
 			AIMS.put(context.player().getUUID(), aim);
-			send(context.player(), new KeystoneAimPayload(aim.castId));
+			send(context.player(), new KeystoneAimPayload(aim.castId, aim.tuning));
 		}
 	}
 
 	@Override
 	public void endPreview(ServerPlayer player) {
-		send(player, new KeystoneAimPayload(KeystoneAimPayload.HIDE));
+		send(player, KeystoneAimPayload.hide());
 	}
 
 	private static void send(ServerPlayer player, KeystoneAimPayload payload) {
@@ -185,14 +180,15 @@ public final class KeystoneSkill implements Skill {
 	private Vec3 releasedSpot(ServerPlayer player, double charge) {
 		Aim aim = AIMS.remove(player.getUUID());
 		KeystoneReleasePayload shown = aim == null ? null : aim.release;
+		KeystoneTuning tuning = aim == null ? KeystoneTuning.current() : aim.tuning;
 		if (shown == null || !Float.isFinite(shown.yaw()) || !Double.isFinite(shown.range())) {
-			return spot(player, player.position(), player.getYRot(), rangeAt(charge));
+			return spot(player, player.position(), player.getYRot(), tuning.rangeAt(charge));
 		}
 		Vec3 offset = shown.origin().subtract(player.position());
 		boolean near = offset.horizontalDistance() <= ORIGIN_SLACK && Math.abs(offset.y) <= ORIGIN_FALL_SLACK;
-		double farthest = rangeAt(charge + CHARGE_SLACK_SECONDS / stats.chargeSeconds());
+		double farthest = tuning.rangeAt(charge + CHARGE_SLACK_SECONDS / tuning.chargeSeconds());
 		return spot(player, near ? shown.origin() : player.position(), shown.yaw(),
-				Math.clamp(shown.range(), stats.minRange(), farthest));
+				Math.clamp(shown.range(), tuning.minRange(), farthest));
 	}
 
 	// ===================== 발동 =====================

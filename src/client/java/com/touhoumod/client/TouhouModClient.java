@@ -68,12 +68,16 @@ import com.touhoumod.client.zone.SpawnAreaClientSync;
 import com.touhoumod.client.zone.ZoneClientState;
 import com.touhoumod.client.zone.ZoneWaypointHud;
 import com.touhoumod.client.zone.ZoneWorldMarkers;
+import com.touhoumod.network.TuningPayload;
+import com.touhoumod.tuning.TuningFile;
 import net.fabricmc.api.ClientModInitializer;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 
 public class TouhouModClient implements ClientModInitializer {
 	@Override
 	public void onInitializeClient() {
 		FieldWeatherView.register(); // 하늘을 물들이므로 다른 이펙트보다 먼저 그려지도록 맨 앞에
+		ClientPlayNetworking.registerGlobalReceiver(TuningPayload.TYPE, (payload, context) -> TuningFile.accept(payload));
 		ClientFx.register();
 		SkillTooltips.register();
 		StatusMarkersClient.register();

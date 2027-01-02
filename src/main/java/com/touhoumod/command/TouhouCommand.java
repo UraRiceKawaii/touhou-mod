@@ -3,6 +3,8 @@ package com.touhoumod.command;
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.context.CommandContext;
 import com.touhoumod.character.CharacterRules;
+import com.touhoumod.skill.lemuen.DriveTuning;
+import com.touhoumod.skill.tenshi.KeystoneTuning;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.minecraft.ChatFormatting;
 import net.minecraft.commands.CommandSourceStack;
@@ -30,7 +32,8 @@ import java.util.List;
  *   <li>/touhou settings ... ({@link SettingsCommand#node()})</li>
  *   <li>/touhou map build &lt;번호&gt; ({@link MapCommand#node()})</li>
  *   <li>/touhou weather ... : 텐시의 날씨 ({@link WeatherCommand#node()})</li>
- *   <li>/touhou drive reload : 르무엔 주행 수치 다시 불러오기 ({@link DriveCommand#node()})</li>
+ *   <li>/touhou drive reload : 르무엔 주행 수치 다시 불러오기 ({@link TuningCommand#node})</li>
+ *   <li>/touhou keystone reload : 텐시 요석 수치 다시 불러오기 ({@link TuningCommand#node})</li>
  *   <li>/touhou race ... : 르무엔 레이싱 ({@link RaceCommand#node()})</li>
  *   <li>/touhou clearmobs : 모든 몹 없애기</li>
  *   <li>/touhou lock [on|off] : 캐릭터 변경 금지 / 허용</li>
@@ -87,6 +90,7 @@ public final class TouhouCommand {
 			new HelpEntry("/touhou lock on|off", "help.touhoumod.lock", true),
 			new HelpEntry("/touhou weather clear|dust|snow|rain|aurora|off", "help.touhoumod.weather", true),
 			new HelpEntry("/touhou drive reload", "help.touhoumod.drive_reload", true),
+			new HelpEntry("/touhou keystone reload", "help.touhoumod.keystone_reload", true),
 			new HelpEntry("/touhou race join", "help.touhoumod.race_join", false),
 			new HelpEntry("/touhou race leave", "help.touhoumod.race_leave", false),
 			new HelpEntry("/touhou race record", "help.touhoumod.race_record", false),
@@ -119,7 +123,8 @@ public final class TouhouCommand {
 				.then(FixViewCommand.node())
 				.then(MapCommand.node())
 				.then(WeatherCommand.node())
-				.then(DriveCommand.node())
+				.then(TuningCommand.node(DriveTuning.FILE))
+				.then(TuningCommand.node(KeystoneTuning.FILE))
 				.then(RaceCommand.node())
 				.then(CcTestCommand.node())
 				.then(Commands.literal("clearmobs")
