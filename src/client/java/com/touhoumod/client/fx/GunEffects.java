@@ -1,6 +1,7 @@
 package com.touhoumod.client.fx;
 
 import com.touhoumod.client.cutscene.CameraControl;
+import com.touhoumod.client.scope.ShotWait;
 import com.touhoumod.network.GunShotPayload;
 import com.touhoumod.network.GunStatePayload;
 import com.touhoumod.skill.fx.FxVisual;
@@ -49,6 +50,7 @@ public final class GunEffects {
 			if (payload.offhand()) {
 				offhandState = payload;
 			} else {
+				ShotWait.update(state, payload);
 				state = payload;
 			}
 		});

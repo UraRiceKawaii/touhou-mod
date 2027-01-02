@@ -39,7 +39,8 @@
 		"FieldRainMixin",
 		"FieldPrecipitationMixin",
 		"HurtShakeMixin",
-		"HealthLossShakeMixin"
+		"HealthLossShakeMixin",
+		"ItemShotWaitMixin"
 	],
 	"injectors": {
 		"defaultRequire": 1

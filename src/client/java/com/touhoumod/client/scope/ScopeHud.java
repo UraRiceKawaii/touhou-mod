@@ -15,6 +15,19 @@ public final class ScopeHud {
 	/** 화면의 짧은 쪽에서 원이 차지하는 비율. {@code shaders/post/scope_blur.fsh}와 같아야 한다. */
 	private static final double SCREEN_PART = 0.92;
 
+	// ===================== 다음 발사까지 남은 시간 막대 (크기는 원의 반지름 비율) =====================
+
+	/** 가운데 조준점에서 아래로 떨어진 거리, 막대 길이. */
+	private static final double BAR_DOWN = 0.39;
+	private static final double BAR_LENGTH = 0.42;
+	/** 막대 굵기 (GUI 픽셀). */
+	private static final double BAR_THICKNESS = 1.5;
+	private static final int BAR_BACKGROUND = 0x903A1030;
+	private static final int BAR_FILL = 0xE0FFB8DC;
+	/** 다 찼을 때 밝아지는 색 (흰색)과 둘레 빛. */
+	private static final int READY_RGB = 0xFFFFFF;
+	private static final int READY_GLOW_RGB = 0xFF7CC0;
+
 	private ScopeHud() {
 	}
 
@@ -32,5 +45,28 @@ public final class ScopeHud {
 		double radius = Math.min(cx, cy) * SCREEN_PART;
 
 		canvas.image(RETICLE, cx, cy, radius / CIRCLE);
+		drawWait(canvas, cx, cy + radius * BAR_DOWN, radius * BAR_LENGTH);
+	}
+
+	/** 왼쪽부터 차오르고, 다 차면(쏠 수 있는 순간) 잠깐 밝아졌다가 사라진다. */
+	private static void drawWait(HudCanvas canvas, double cx, double y, double length) {
+		double left = ShotWait.left();
+		if (left > 0.0) {
+			double filled = length * (1.0 - left);
+			canvas.rect(cx, y, length + 2.0, BAR_THICKNESS + 2.0, 0.0, BAR_BACKGROUND);
+			if (filled > 0.0) {
+				canvas.rect(cx - (length - filled) / 2.0, y, filled, BAR_THICKNESS, 0.0, BAR_FILL);
+			}
+			return;
+		}
+		double flash = ShotWait.flash();
+		if (flash > 0.0) {
+			canvas.rect(cx, y, length + 6.0, BAR_THICKNESS + 5.0, 0.0, alpha(0.45 * flash) | READY_GLOW_RGB);
+			canvas.rect(cx, y, length + 2.0, BAR_THICKNESS + 1.0, 0.0, alpha(flash) | READY_RGB);
+		}
+	}
+
+	private static int alpha(double alpha) {
+		return (int) Math.round(255.0 * alpha) << 24;
 	}
 }
