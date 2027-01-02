@@ -1,5 +1,6 @@
 package com.touhoumod.skill;
 
+import com.touhoumod.effect.HiddenBodies;
 import com.touhoumod.team.Relations;
 import com.touhoumod.effect.ItemLocks;
 import com.touhoumod.effect.ModEffects;
@@ -236,6 +237,7 @@ public final class FiringFrenzySkill implements Skill {
 		int enemies = 0;
 		for (ServerPlayer other : player.level().players()) {
 			if (other != player && other.isAlive() && !other.isSpectator() && !Relations.isAlly(player, other)
+					&& !HiddenBodies.untargetable(other)
 					&& other.distanceToSqr(player) <= r2) {
 				enemies++;
 			}

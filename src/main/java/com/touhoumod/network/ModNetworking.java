@@ -37,6 +37,7 @@ public final class ModNetworking {
 		PayloadTypeRegistry.serverboundPlay().register(KeystoneReleasePayload.TYPE, KeystoneReleasePayload.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(ScopePayload.TYPE, ScopePayload.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(DriveControlPayload.TYPE, DriveControlPayload.CODEC);
+		PayloadTypeRegistry.serverboundPlay().register(BreakthroughInputPayload.TYPE, BreakthroughInputPayload.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(DriveViewPayload.TYPE, DriveViewPayload.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(DriveTuningPayload.TYPE, DriveTuningPayload.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(MemorialPayload.TYPE, MemorialPayload.CODEC);
@@ -45,7 +46,8 @@ public final class ModNetworking {
 		PayloadTypeRegistry.clientboundPlay().register(RaceResultPayload.TYPE, RaceResultPayload.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(ShieldWallPayload.TYPE, ShieldWallPayload.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(ShieldCutPayload.TYPE, ShieldCutPayload.CODEC);
-		PayloadTypeRegistry.clientboundPlay().register(LeapMarkPayload.TYPE, LeapMarkPayload.CODEC);
+		PayloadTypeRegistry.clientboundPlay().register(BreakthroughPayload.TYPE, BreakthroughPayload.CODEC);
+		PayloadTypeRegistry.clientboundPlay().register(BreakthroughMovePayload.TYPE, BreakthroughMovePayload.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(PillarPayload.TYPE, PillarPayload.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(RiftBeamPayload.TYPE, RiftBeamPayload.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(FxCancelPayload.TYPE, FxCancelPayload.CODEC);

@@ -1,5 +1,7 @@
 package com.touhoumod.client.fx;
 
+import com.touhoumod.effect.HiddenBodies;
+import com.touhoumod.effect.ModEffects;
 import com.touhoumod.network.StatusMarkersPayload;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
@@ -27,9 +29,21 @@ public final class StatusMarkersClient {
 			for (StatusMarkersPayload.Entry entry : payload.markers()) {
 				map.put(entry.effect(), entry.entityIds());
 			}
+			// 몸이 사라진 엔티티에는 몸 주변 표시(부활 보호 아이콘 등)도 그리지 않는다
+			List<Integer> hidden = map.get(id(ModEffects.HIDDEN_BODY));
+			if (hidden != null) {
+				map.replaceAll((effect, ids) -> effect.equals(id(ModEffects.HIDDEN_BODY)) || effect.equals(id(ModEffects.UNTARGETABLE))
+						? ids : ids.stream().filter(entity -> !hidden.contains(entity)).toList());
+			}
 			holders = map;
 		});
+		HiddenBodies.setClient((entity, hidden) ->
+				holders(hidden ? ModEffects.HIDDEN_BODY : ModEffects.UNTARGETABLE).contains(entity.getId()));
 		ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> client.execute(() -> holders = Map.of()));
+	}
+
+	private static Identifier id(Holder<MobEffect> effect) {
+		return effect.unwrapKey().orElseThrow().identifier();
 	}
 
 	/** 이 효과를 가진 엔티티 id (없으면 빈 목록). */

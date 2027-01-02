@@ -20,6 +20,7 @@
 		"StatusEffectHooksMixin",
 		"ServerLevelMixin",
 		"InvisibleTraceMixin",
+		"HiddenBodyMixin",
 		"InvisibleStepsMixin",
 		"PlayerInvisibleStepsMixin",
 		"EnemyHitMixin",

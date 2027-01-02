@@ -11,7 +11,6 @@ import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.Mth;
-import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.HitResult;
@@ -54,7 +53,7 @@ public final class CutsceneDirector {
 	 */
 	private record Active(Cutscene cutscene, int castId, ClientLevel level, int playerId, long startTime,
 			int durationTicks, double ticksPerSecond, double endTicks, Vec3 origin, Vec3 right, Vec3 forward,
-			Vec3 eye, Vec3 look, Component title, Vec3 pivot, Vec3 diveBack) {
+			Vec3 eye, Vec3 look, Component title, Vec3 pivot) {
 		Vec3 local(Cutscene.Point p) {
 			return origin.add(right.scale(p.right())).add(0.0, p.up(), 0.0).add(forward.scale(p.forward()));
 		}
@@ -72,16 +71,6 @@ public final class CutsceneDirector {
 	private static final double STAGE_RADIUS = 8.0;
 	private static final double STAGE_MAX_SCALE = 6.0;
 	private static Stage stage;
-
-	/**
-	 * 시전자 대신 하늘에서 떨어지는 에너지.
-	 *
-	 * @param position  위치 (월드 좌표)
-	 * @param direction 떨어지는 방향 (단위 벡터)
-	 * @param charge    떨어지기 전 하늘에 모인 정도 (0~1, 떨어지는 동안은 1)
-	 */
-	public record Fall(Vec3 position, Vec3 direction, double charge) {
-	}
 
 	/** 원점이 도착 지점일 때 카메라 막힘을 검사하는 기준 높이. */
 	private static final double ANCHOR_PIVOT_HEIGHT = 1.5;
@@ -126,7 +115,6 @@ public final class CutsceneDirector {
 		Vec3 anchor = payload.anchor();
 		Vec3 origin = anchor != null ? anchor : player.position();
 		Vec3 pivot = anchor != null ? anchor.add(0.0, ANCHOR_PIVOT_HEIGHT, 0.0) : player.getEyePosition();
-		Vec3 back = forward.scale(-1.0);
 		Active best = null;
 		double bestReach = -1.0;
 		// 도착 지점을 비추는 연출은 카메라가 벽에 막히지 않는 쪽을 고른다: 앞, 오른쪽, 왼쪽, 뒤
@@ -138,7 +126,7 @@ public final class CutsceneDirector {
 			Vec3 r = right.scale(cos).add(forward.scale(-sin));
 			Active candidate = new Active(cutscene, payload.castId(), level, player.getId(), level.getGameTime(),
 					payload.chargeTicks(), ticksPerSecond, endTicks, origin, r, f, player.getEyePosition(),
-					player.getViewVector(1f).normalize(), Component.translatable(payload.titleKey()), pivot, back);
+					player.getViewVector(1f).normalize(), Component.translatable(payload.titleKey()), pivot);
 			double reach = turns.length == 1 ? 1.0 : clearReach(candidate, player);
 			if (reach > bestReach + 0.05) {
 				bestReach = reach;
@@ -202,32 +190,6 @@ public final class CutsceneDirector {
 			worst = Math.min(worst, reached.distanceTo(a.pivot()) / Math.max(1.0E-3, camera.distanceTo(a.pivot())));
 		}
 		return worst;
-	}
-
-	/** 연출이 시전자를 숨기는 중인지 (시전자 대신 떨어지는 에너지를 보여 준다). */
-	public static boolean hidesBody(Entity entity, float partialTick) {
-		Active a = current();
-		return a != null && a.cutscene().dive() != null && entity.getId() == a.playerId()
-				&& age(a, partialTick) < a.durationTicks();
-	}
-
-	/** 내 연출에서 원점으로 떨어지는 에너지의 지금 모습, 없으면 null. */
-	public static Fall fall(float partialTick) {
-		Active a = current();
-		if (a == null || a.cutscene().dive() == null) {
-			return null;
-		}
-		double age = age(a, partialTick);
-		if (age >= a.durationTicks()) {
-			return null;
-		}
-		Cutscene.Dive dive = a.cutscene().dive();
-		Vec3 offset = a.diveBack().scale(dive.back()).add(0.0, dive.height(), 0.0);
-		double time = age / a.ticksPerSecond();
-		double k = Math.clamp((time - dive.time()) / Math.max(1.0E-3, a.cutscene().length() - dive.time()), 0.0, 1.0);
-		double left = 1.0 - Math.pow(k, 1.5); // 점점 빨라진다
-		return new Fall(a.origin().add(offset.scale(left)), offset.normalize().scale(-1.0),
-				Math.min(1.0, time / Math.max(1.0E-3, dive.time())));
 	}
 
 	/** 시전 취소 패킷: 같은 시전의 연출이면 바로 끝낸다. */

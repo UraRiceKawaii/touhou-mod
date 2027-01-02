@@ -22,7 +22,7 @@ import java.util.UUID;
 /**
  * 몸 주변에 표시가 보이는 효과를 누가 가졌는지 모든 클라이언트에 알린다 (상대 팀 포함, 플레이어와 몹 모두).
  * 클라이언트가 표시를 그린다: 부활 보호 → 주변을 도는 부활 아이콘, 기절 → 머리 위를 도는 별, 방어 태세 → 몸 앞의 방패,
- * 투명화 → 상대 화면에서 숨김 / 아지랑이, 무의식의 시선 → 머리 위의 큰 눈, 불사 → 붉게 빛나는 몸, 아이템 잠금 → 양손 총의 3인칭 장전 모션.
+ * 투명화 → 상대 화면에서 숨김 / 아지랑이, 몸 숨김 → 모두에게서 숨김, 무의식의 시선 → 머리 위의 큰 눈, 불사 → 붉게 빛나는 몸, 아이템 잠금 → 양손 총의 3인칭 장전 모션.
  *
  * <p>효과가 걸리는 순간 {@code StatusEffectHooksMixin}이 {@link #track}으로 알려 주고, 매 틱 아직 그 효과가 있는지 확인해
  * 목록이 바뀌었으면 보낸다. 새 효과에 표시를 붙이려면 {@link #EFFECTS}에 넣고 클라이언트에서 그리면 된다.
@@ -32,7 +32,7 @@ public final class StatusMarkers {
 	private static final List<Holder<MobEffect>> EFFECTS = List.of(ModEffects.REVIVE_GUARD, ModEffects.DAZED,
 			ModEffects.DEFENSE_STANCE, ModEffects.INVISIBLE, ModEffects.UNCONSCIOUS_GAZE, ModEffects.FIRING_FRENZY,
 			ModEffects.UNDYING, ModEffects.ITEM_LOCK, ModEffects.MEMORIAL_WINGS,
-			ModEffects.DRIVING);
+			ModEffects.DRIVING, ModEffects.UNTARGETABLE, ModEffects.HIDDEN_BODY);
 
 	/** 효과 → 그 효과가 걸렸던 엔티티 (매 틱 아직 있는지 확인해 뺀다). */
 	private static final Map<Holder<MobEffect>, Set<LivingEntity>> HOLDERS = new LinkedHashMap<>();

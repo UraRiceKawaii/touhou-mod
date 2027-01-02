@@ -2,6 +2,7 @@ package com.touhoumod.client.mixin;
 
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
+import com.touhoumod.client.breakthrough.BreakthroughClient;
 import com.touhoumod.client.drive.DriveClient;
 import com.touhoumod.client.scope.ScopeClient;
 import com.touhoumod.client.SidearmInput;
@@ -84,6 +85,14 @@ public abstract class BasicAttackInputMixin {
 	/** 샷건을 누르고 있는 동안의 좌클릭: 바닐라는 아이템을 쓰는 동안의 클릭을 버리므로 먼저 처리한다. */
 	@Inject(method = "handleKeybinds", at = @At("HEAD"))
 	private void touhoumod$attackWhileHoldingGun(CallbackInfo ci) {
+		if (BreakthroughClient.active()) { // 집중 돌파 중: 좌클릭은 버리고, 우클릭은 착륙 지점을 고정한다
+			while (options.keyAttack.consumeClick()) {
+			}
+			while (options.keyUse.consumeClick()) {
+				BreakthroughClient.requestFix();
+			}
+			return;
+		}
 		if (player != null && DriveClient.driving()) { // 휠체어 주행 중: 좌클릭은 버리고, 우클릭은 주행을 끝낸다
 			while (options.keyAttack.consumeClick()) {
 			}
@@ -106,7 +115,8 @@ public abstract class BasicAttackInputMixin {
 	@WrapOperation(method = "handleKeybinds", at = @At(value = "INVOKE", ordinal = 1,
 			target = "Lnet/minecraft/client/Minecraft;startUseItem()V"))
 	private void touhoumod$needFreshPress(Minecraft self, Operation<Void> original) {
-		if (!SidearmInput.needsFreshPress(player.getMainHandItem()) && !DriveClient.driving()) {
+		if (!SidearmInput.needsFreshPress(player.getMainHandItem()) && !DriveClient.driving()
+				&& !BreakthroughClient.active()) {
 			original.call(self);
 		}
 	}

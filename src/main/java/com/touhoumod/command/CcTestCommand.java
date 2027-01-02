@@ -2,6 +2,7 @@ package com.touhoumod.command;
 
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
+import com.touhoumod.skill.hoshino.BreakthroughSkill;
 import com.touhoumod.team.Relations;
 import com.touhoumod.TouhouMod;
 import com.touhoumod.character.roster.Exia;
@@ -93,19 +94,11 @@ public final class CcTestCommand {
 		HOSHINO_RELOAD("hoshino_reload", p -> Hoshino.EYE_OF_HORUS.beginReload(p)),
 		// 호시노 방어태세 강화: 방패를 세운 채 죽는다 (방패, 슈퍼아머, 행동 제한이 남으면 실패)
 		HOSHINO_SHIELD("hoshino_shield", p -> Hoshino.SHIELD_WALL.raise(p)),
-		// 호시노 집중 돌파: 공격모드에서 조준 중, 준비 중(고정됨), 도약 중 죽는다 (도착 지점으로 끌려가거나 효과가 남으면 실패)
-		HOSHINO_AIM("hoshino_aim", p -> {
-			HoshinoModes.change(p, HoshinoModes.Mode.ATTACK);
-			Hoshino.BREAKTHROUGH.startTestAim(p);
-		}, HoshinoModes::isHoshino),
-		HOSHINO_WINDUP("hoshino_windup", p -> {
-			HoshinoModes.change(p, HoshinoModes.Mode.ATTACK);
-			Hoshino.BREAKTHROUGH.startTest(p, 6.0, false);
-		}, HoshinoModes::isHoshino),
-		HOSHINO_LEAP("hoshino_leap", p -> {
-			HoshinoModes.change(p, HoshinoModes.Mode.ATTACK);
-			Hoshino.BREAKTHROUGH.startTest(p, 6.0, true);
-		}, HoshinoModes::isHoshino),
+		// 호시노 집중 돌파: 공격모드에서 준비 중(고정됨), 하늘에 떠서 표시를 움직이는 중(몸 숨김), 표시가 고정되어 떨어지는 중 죽는다
+		// (착륙 지점으로 끌려가거나 무적, 숨김, 중력 끄기가 남으면 실패)
+		HOSHINO_WINDUP("hoshino_windup", p -> breakthrough(p, BreakthroughSkill.TestStage.WINDUP), HoshinoModes::isHoshino),
+		HOSHINO_AIR("hoshino_air", p -> breakthrough(p, BreakthroughSkill.TestStage.AIR), HoshinoModes::isHoshino),
+		HOSHINO_DIVE("hoshino_dive", p -> breakthrough(p, BreakthroughSkill.TestStage.FIXED), HoshinoModes::isHoshino),
 		// 띄워짐 (텐시 요석): 떠오르자마자 죽는다 (효과가 남거나 다시 떠오르면 실패)
 		LAUNCHED("launched", p -> Launches.apply(p, 10.0)),
 		// 텐시 전 인류의 비상천: 시전 중 (고정됨, 무적, 공중에 뜸) 죽는다 (효과가 남거나 죽은 자리로 끌려가면 실패)
@@ -133,6 +126,11 @@ public final class CcTestCommand {
 			this.apply = apply;
 			this.ready = ready;
 		}
+	}
+
+	private static void breakthrough(ServerPlayer player, BreakthroughSkill.TestStage stage) {
+		HoshinoModes.change(player, HoshinoModes.Mode.ATTACK);
+		Hoshino.BREAKTHROUGH.startTest(player, stage);
 	}
 
 	/** 진행 중인 테스트 하나. */

@@ -1,5 +1,6 @@
 package com.touhoumod.skill;
 
+import com.touhoumod.effect.HiddenBodies;
 import com.touhoumod.team.Relations;
 import com.touhoumod.respawn.SpawnZones;
 import com.touhoumod.skill.fx.ParticleFx;
@@ -101,7 +102,8 @@ public final class AllyBlinkSkill implements Skill {
 		ServerPlayer best = null;
 		double bestDistance = Double.MAX_VALUE;
 		for (ServerPlayer ally : level.players()) {
-			if (ally == player || !Relations.isAlly(player, ally) || !ally.isAlive() || ally.isSpectator()) {
+			if (ally == player || !Relations.isAlly(player, ally) || !ally.isAlive() || ally.isSpectator()
+					|| HiddenBodies.hidden(ally)) {
 				continue;
 			}
 			AABB box = ally.getBoundingBox().inflate(aimMargin);

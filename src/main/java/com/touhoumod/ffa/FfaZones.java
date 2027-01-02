@@ -1,5 +1,6 @@
 package com.touhoumod.ffa;
 
+import com.touhoumod.effect.HiddenBodies;
 import com.touhoumod.match.MatchEvents;
 import com.touhoumod.match.MatchModes;
 import com.touhoumod.network.FfaStatePayload;
@@ -85,7 +86,7 @@ public final class FfaZones {
 		ServerLevel level = FfaArenas.arenaLevel(server);
 		List<ServerPlayer> players = new ArrayList<>();
 		for (ServerPlayer p : MatchModes.onlineParticipants(server)) {
-			if (p.isAlive() && !p.isSpectator() && p.level() == level) {
+			if (p.isAlive() && !p.isSpectator() && p.level() == level && !HiddenBodies.untargetable(p)) {
 				players.add(p);
 			}
 		}

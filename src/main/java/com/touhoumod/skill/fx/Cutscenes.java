@@ -64,6 +64,17 @@ public final class Cutscenes {
 		send(context, cutscene, castId, chargeTicks, direction, anchor, List.of());
 	}
 
+	/** 한 궁극기의 이어지는 장면: 이름은 처음에 이미 띄웠으므로 다시 띄우지 않는다. */
+	public static void playUntitled(SkillContext context, Cutscene cutscene, int castId, int ticks, Vec3 direction,
+			Vec3 anchor) {
+		if (cutscene != null && enabled(context.player())) {
+			CutscenePayload payload = new CutscenePayload(castId, cutscene.id(), "", direction, ticks, anchor, List.of());
+			if (ServerPlayNetworking.canSend(context.player(), payload.type())) {
+				ServerPlayNetworking.send(context.player(), payload);
+			}
+		}
+	}
+
 	/** 둘째 장면({@link Cutscene.Scene})이 points를 모두 비추는 연출. */
 	public static void playScene(SkillContext context, Cutscene cutscene, int castId, int chargeTicks, Vec3 direction,
 			List<Vec3> points) {

@@ -1,5 +1,6 @@
 package com.touhoumod.skill;
 
+import com.touhoumod.effect.HiddenBodies;
 import com.touhoumod.team.Relations;
 import com.touhoumod.contribution.Contributions;
 import com.touhoumod.effect.ModEffects;
@@ -85,7 +86,7 @@ public final class HealAuraSkill implements Skill {
 		boolean pulse = age > 0 && age % healIntervalTicks == 0;
 		Set<UUID> now = new HashSet<>();
 		for (ServerPlayer target : level.players()) {
-			if (!isAlly(caster, target) || !target.isAlive() || target.isSpectator()
+			if (!isAlly(caster, target) || !target.isAlive() || target.isSpectator() || HiddenBodies.hidden(target)
 					|| target.position().distanceTo(caster.position()) > radius) {
 				continue;
 			}

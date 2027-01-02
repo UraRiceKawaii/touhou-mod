@@ -1,5 +1,6 @@
 package com.touhoumod.client.hatate;
 
+import com.touhoumod.effect.HiddenBodies;
 import com.touhoumod.team.Relations;
 import com.touhoumod.TouhouMod;
 import com.touhoumod.character.roster.Hatate;
@@ -141,6 +142,7 @@ public final class HatateClient {
 		}
 		for (Player other : mc.level.players()) {
 			if (other != player && !other.isSpectator() && other.isAlive() && !Relations.isAlly(player, other)
+					&& !HiddenBodies.untargetable(other)
 					&& fitted.captures(mc.level, player, eye, look, other)) {
 				HIGHLIGHTED.add(other.getId());
 			}

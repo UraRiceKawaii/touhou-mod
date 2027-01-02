@@ -28,7 +28,7 @@ import java.util.List;
  * 화면 복구: {@code /touhou fixview}와 화면 복구 키(기본 F9, 조작 설정에서 변경)가 같은 일을 한다.
  *
  * <ul>
- *   <li>바로 되돌리는 것: 카메라 연출과 점령, 방패 시점, 조준경 확대와 감도, 시네마틱 카메라, 카메라 주인, 1인칭,
+ *   <li>바로 되돌리는 것: 카메라 연출과 점령, 방패, 집중 돌파 시점, 조준경 확대와 감도, 시네마틱 카메라, 카메라 주인, 1인칭,
  *       눌린 채 남은 키(실제로 누르고 있는 키는 그대로), 마우스 입력(놓았다 다시 잡음).</li>
  *   <li>서버에 다시 물어보는 것: 상태 효과와 점령 시점. 서버에 없는데 내 화면에만 남은 효과(시야 잠금 등)만 지운다.
  *       기절처럼 진짜로 걸린 효과와 그 시점(방어태세 강화 등)은 풀리지 않는다.</li>
@@ -121,13 +121,18 @@ public final class ViewReset {
 		return released;
 	}
 
-	/** 쌓인 이동량과 부드러운 회전을 비우고, 게임 화면이면 마우스를 놓았다 다시 잡아 이동 신호를 새로 받는다. */
-	private static void resetMouse(Minecraft mc) {
+	/** 쌓인 마우스 이동량과 부드러운 회전을 비운다. 시점이 바뀔 때 앞 시점의 회전이 이어지지 않게. */
+	public static void flushMouse(Minecraft mc) {
 		MouseHandlerAccessor mouse = (MouseHandlerAccessor) mc.mouseHandler;
 		mouse.touhoumod$setAccumulatedDX(0.0);
 		mouse.touhoumod$setAccumulatedDY(0.0);
 		mouse.touhoumod$smoothTurnX().reset();
 		mouse.touhoumod$smoothTurnY().reset();
+	}
+
+	/** 마우스 회전을 비우고({@link #flushMouse}), 게임 화면이면 마우스를 놓았다 다시 잡아 이동 신호를 새로 받는다. */
+	private static void resetMouse(Minecraft mc) {
+		flushMouse(mc);
 		if (mc.gui.screen() == null && mc.isWindowActive()) {
 			mc.mouseHandler.releaseMouse();
 			mc.mouseHandler.grabMouse();

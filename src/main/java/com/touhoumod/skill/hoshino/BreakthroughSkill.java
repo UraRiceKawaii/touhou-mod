@@ -1,17 +1,20 @@
 package com.touhoumod.skill.hoshino;
 
+import com.touhoumod.effect.HiddenBodies;
 import com.touhoumod.effect.ItemLocks;
 import com.touhoumod.effect.ModEffects;
 import com.touhoumod.effect.MotionGuard;
 import com.touhoumod.effect.StatusDisplay;
 import com.touhoumod.item.SkillItem;
+import com.touhoumod.match.MatchEvents;
+import com.touhoumod.network.BreakthroughInputPayload;
+import com.touhoumod.network.BreakthroughMovePayload;
+import com.touhoumod.network.BreakthroughPayload.Phase;
+import com.touhoumod.network.BreakthroughPayload;
 import com.touhoumod.network.FxCancelPayload;
-import com.touhoumod.network.LandingPreviewPayload;
-import com.touhoumod.network.LeapMarkPayload;
 import com.touhoumod.network.ModNetworking;
 import com.touhoumod.respawn.DeathCleanup;
 import com.touhoumod.skill.DashManager;
-import com.touhoumod.skill.LedgeAim;
 import com.touhoumod.skill.Skill;
 import com.touhoumod.skill.SkillCasts;
 import com.touhoumod.skill.SkillContext;
@@ -25,10 +28,11 @@ import com.touhoumod.skill.fx.UltimateFx;
 import com.touhoumod.ultimate.UltimateGauge;
 import com.touhoumod.util.Ticks;
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
+import net.fabricmc.fabric.api.entity.event.v1.ServerPlayerEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
-import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -36,6 +40,7 @@ import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.PositionMoveRotation;
 import net.minecraft.world.entity.Relative;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.HashMap;
@@ -44,65 +49,81 @@ import java.util.Map;
 import java.util.UUID;
 
 /**
- * 집중 돌파 (호시노 공격모드 궁극기): 조준 → 준비 → 도약 → 착륙. 두 번 눌러 쓴다.
+ * 집중 돌파 (호시노 공격모드 궁극기): 준비 → 하늘로 사라져 착륙 지점을 움직임 → 고정 → 착륙.
  *
  * <ol>
- *   <li>조준 (첫 우클릭): 본인 화면에만 도착 지점이 보인다 ({@link LedgeAim}). 이동과 점프는 자유. 시간이 지나거나, 다른 칸으로
- *       바꾸거나, CC에 걸리거나(속박 제외), 죽으면 취소되고 게이지는 그대로.</li>
- *   <li>준비 (두 번째 우클릭): 게이지를 쓰고 위치와 시야가 고정된다. 이때부터 도착 지점이 모두에게 보인다.
- *       컷신을 붙이면 이때부터 착륙까지 재생된다 ({@link #cutscene}).</li>
- *   <li>도약: 포물선으로 날아간다. 서버가 매 틱 위치를 정하므로 블록에 걸리지 않는다.</li>
- *   <li>착륙: 범위 안의 적에게 한 번 데미지, 태세 변화를 쓴 것처럼 방어모드가 된다 (내부 쿨타임 포함).</li>
+ *   <li>준비: 누르면 바로 게이지를 쓰고 위치와 시야가 고정된다. 바닥에 서 있을 때만 쓸 수 있다.</li>
+ *   <li>사라짐: 몸이 모두에게 보이지 않고({@link HiddenBodies}) 바닥에 착륙 표시만 남는다. 호시노의 이동 키로 표시가 지형을 따라
+ *       움직인다 ({@link BreakthroughPath}). 실제 몸은 뛰어오른 자리에 그대로 있다.</li>
+ *   <li>고정: 시간이 다 되거나 우클릭하면 표시가 멈추고, 잠시 뒤 그 자리에 떨어진다.</li>
+ *   <li>착륙: 같은 층의 적에게 한 번 데미지, 태세 변화를 쓴 것처럼 방어모드가 된다 (내부 쿨타임 포함).</li>
  * </ol>
- * 준비부터 착륙까지 {@link ModEffects#BREAKTHROUGH}: 무적, CC 면역, 다른 행동 불가.
+ * 준비부터 착륙까지 {@link ModEffects#BREAKTHROUGH}(무적, CC 면역, 다른 행동 불가)와 {@link ModEffects#UNTARGETABLE}.
+ * 도중에 끝나면(게임 끝, 나감, 죽음, 캐릭터 변경) 착륙하지 않고 몸이 있던 자리에서 모두 풀린다.
  */
 public final class BreakthroughSkill implements Skill {
 	/**
-	 * @param aimSeconds    조준할 수 있는 시간 (초)
-	 * @param range         사거리 (블록, 눈에서)
-	 * @param radius        착륙 데미지 반지름 (블록)
-	 * @param height        착륙 데미지 높이 (바닥에서 위로, 블록)
-	 * @param windupSeconds 준비 시간 (초)
-	 * @param leapSeconds   도약 시간 (초)
-	 * @param arc           두 지점을 잇는 직선보다 가장 높이 뜨는 높이 (블록)
+	 * @param radius          착륙 데미지 반지름 (블록)
+	 * @param above           데미지 높이: 착륙한 바닥에서 위로 (블록)
+	 * @param below           데미지 높이: 착륙한 바닥에서 아래로 (블록)
+	 * @param windupSeconds   준비 시간 (초)
+	 * @param airSeconds      표시를 움직일 수 있는 시간 (초)
+	 * @param speedMultiplier 표시의 이동 속도 계수 (달리기 포함, 더 곱하지 않는다)
+	 * @param fixedSeconds    고정된 뒤 착륙까지 (초)
 	 */
-	public record Stats(double aimSeconds, double range, double radius, double height, double windupSeconds,
-			double leapSeconds, double arc) {
+	public record Stats(double radius, double above, double below, double windupSeconds, double airSeconds,
+			double speedMultiplier, double fixedSeconds) {
+		/** 표시가 한 틱에 가는 거리 (블록). 클라이언트의 미리 보기도 쓴다. */
+		public double distancePerTick() {
+			return speedMultiplier * WALK_SPEED / Ticks.PER_SECOND;
+		}
 	}
 
-	public record Effects(SoundLayers aim, SoundLayers windup, SoundLayers leap, SoundLayers land) {
+	public record Effects(SoundLayers windup, SoundLayers leap, SoundLayers fixed, SoundLayers land) {
 	}
 
-	private record Aim(SkillItem item, ServerLevel level, int endTick) {
+	/** CC 사망 테스트에서 죽일 단계. */
+	public enum TestStage {
+		WINDUP, AIR, FIXED
 	}
 
-	private static final Map<UUID, Aim> AIMING = new HashMap<>();
-	private static final Map<UUID, Leap> LEAPING = new HashMap<>();
-	/** 준비와 도약 중 아이템 잠금 이유. */
+	private static final Map<UUID, Dive> DIVING = new HashMap<>();
+	/** 준비부터 착륙까지 아이템 잠금 이유. */
 	private static final String ITEM_LOCK = "breakthrough";
 	private static final Vec3 UP = new Vec3(0.0, 1.0, 0.0);
-	/** 아래층의 머리가 바닥에 닿는 것까지 맞지 않게 판정을 띄우는 높이. */
-	private static final double FLOOR_GAP = 0.05;
+	/** 이동 속도 계수 1.0의 걷는 속도 (블록/초). */
+	private static final double WALK_SPEED = 4.32;
+	/** 천장이 없을 때 떨어지기 시작하는 높이 (블록). */
+	private static final double SKY = 18.0;
+	/** 입력이 늦게 도착해도 기다려 주는 시간, 앞당겨 도착해도 받아 주는 개수 (틱). */
+	private static final int INPUT_GRACE = 6;
+	/** 몸을 착륙 지점으로 미리 옮기는 시간 (틱). 몸이 다시 보일 때 다른 사람 화면에서 미끄러져 오지 않게. */
+	private static final int ARRIVE_EARLY = 4;
 
 	private final Stats stats;
 	private final Effects fx;
-	/** 준비부터 착륙까지 시전자 화면에서 재생할 연출 (없으면 null). */
-	private Cutscene cutscene;
+	private Cutscene windupScene;
+	private Cutscene diveScene;
 
 	public BreakthroughSkill(Stats stats, Effects fx) {
 		this.stats = stats;
 		this.fx = fx;
 	}
 
-	/** 준비부터 착륙까지 시전자 화면에서만 보이는 카메라 연출을 붙인다. 로컬 좌표의 원점은 도착 지점이다. */
-	public BreakthroughSkill cutscene(Cutscene cutscene) {
-		FxVisual.register(cutscene);
-		this.cutscene = cutscene;
+	/** 시전자 화면에서만 보이는 카메라 연출: 준비하는 동안(원점은 시전자)과 떨어지는 동안(원점은 착륙 지점). */
+	public BreakthroughSkill cutscenes(Cutscene windup, Cutscene dive) {
+		FxVisual.register(windup);
+		FxVisual.register(dive);
+		this.windupScene = windup;
+		this.diveScene = dive;
 		return this;
 	}
 
+	public Stats stats() {
+		return stats;
+	}
+
 	public static void register() {
-		ServerTickEvents.END_SERVER_TICK.register(BreakthroughSkill::tickAim);
 		DeathCleanup.EVENT.register(entity -> {
 			if (entity instanceof ServerPlayer player) {
 				cancel(player);
@@ -110,146 +131,107 @@ public final class BreakthroughSkill implements Skill {
 		});
 		ServerLivingEntityEvents.ALLOW_DAMAGE.register((entity, source, amount) ->
 				!entity.hasEffect(ModEffects.BREAKTHROUGH) || source.is(DamageTypeTags.BYPASSES_INVULNERABILITY));
-		ServerLifecycleEvents.SERVER_STOPPING.register(server -> {
-			AIMING.clear();
-			for (Leap leap : List.copyOf(LEAPING.values())) {
-				leap.release();
+		ServerPlayNetworking.registerGlobalReceiver(BreakthroughInputPayload.TYPE, (payload, context) -> {
+			Dive dive = DIVING.get(context.player().getUUID());
+			if (dive != null) {
+				UltimateFx.run(() -> dive.input(payload));
 			}
 		});
-	}
-
-	@Override
-	public boolean isFollowUpUse(ServerPlayer player) {
-		return AIMING.containsKey(player.getUUID());
-	}
-
-	/** 조준만 끝낸다 (게이지는 아직 쓰지 않았다). 이미 시작한 도약은 그대로 착륙한다. */
-	@Override
-	public boolean endInSpawnZone(ServerPlayer player) {
-		boolean active = isFollowUpUse(player);
-		stopAiming(player);
-		return active;
+		MatchEvents.ENDED.register((server, winner, forced) -> List.copyOf(DIVING.values()).forEach(Dive::abort));
+		ServerLifecycleEvents.SERVER_STOPPING.register(server -> List.copyOf(DIVING.values()).forEach(Dive::release));
+		// 떠 있는 동안 서버가 강제로 꺼져 그대로 저장됐을 때
+		ServerPlayerEvents.JOIN.register(player -> {
+			if (player.hasEffect(ModEffects.HIDDEN_BODY)) {
+				player.setNoGravity(false);
+				HiddenBodies.show(player);
+			}
+			player.removeEffect(ModEffects.BREAKTHROUGH);
+			player.removeEffect(ModEffects.UNTARGETABLE);
+		});
 	}
 
 	@Override
 	public boolean use(SkillContext context) {
 		ServerPlayer player = context.player();
-		if (!isFollowUpUse(player)) {
-			if (!(context.stack().getItem() instanceof SkillItem item) || StatusDisplay.hasCrowdControl(player)) {
-				return false;
-			}
-			AIMING.put(player.getUUID(), new Aim(item, player.level(),
-					player.level().getServer().getTickCount() + Ticks.fromSecondsAtLeastOne(stats.aimSeconds())));
-			fx.aim().playOnlyTo(player);
-			return true;
-		}
-		Vec3 landing = LedgeAim.aim(player, stats.range());
-		if (landing == null || player.isPassenger()) {
-			return false; // 지정할 수 없는 곳: 조준을 계속한다
-		}
-		stopAiming(player);
-		UltimateGauge.consume(player);
-		start(context, landing);
-		return true;
-	}
-
-	private void start(SkillContext context, Vec3 landing) {
-		Leap leap = new Leap(context, landing);
-		LEAPING.put(context.player().getUUID(), leap);
-		leap.begin();
-		SkillTasks.add(leap);
-	}
-
-	/** CC 사망 테스트용: 조준을 시작한다. */
-	public void startTestAim(ServerPlayer player) {
-		SkillItem item = HoshinoModes.itemOf(player, StanceUltimateSkill.class);
-		if (item != null) {
-			AIMING.put(player.getUUID(), new Aim(item, player.level(), Integer.MAX_VALUE));
-		}
-	}
-
-	/** CC 사망 테스트용: 지금 자리에서 앞 distance블록 지점으로 준비(leaping이면 도약 중간)를 시작한다. 호시노가 아니면 false. */
-	public boolean startTest(ServerPlayer player, double distance, boolean leaping) {
-		SkillItem item = HoshinoModes.itemOf(player, StanceUltimateSkill.class);
-		if (item == null) {
+		if (StatusDisplay.hasCrowdControl(player) || player.isPassenger()) {
 			return false;
 		}
-		SkillContext context = new SkillContext(player, player.level(), new net.minecraft.world.item.ItemStack(item),
-				item.character(), item.stats(), 1.0);
-		start(context, player.position().add(Vec3.directionFromRotation(0.0f, player.getYRot()).scale(distance)));
-		if (leaping) {
-			LEAPING.get(player.getUUID()).skipToLeap();
+		if (!player.onGround()) {
+			player.sendOverlayMessage(Component.translatable("message.touhoumod.breakthrough.ground_only"));
+			return false;
 		}
+		UltimateGauge.consume(player);
+		start(context);
 		return true;
 	}
 
-	// ===================== 조준 =====================
-
-	private static void tickAim(MinecraftServer server) {
-		for (Map.Entry<UUID, Aim> entry : List.copyOf(AIMING.entrySet())) {
-			Aim aim = entry.getValue();
-			ServerPlayer player = server.getPlayerList().getPlayer(entry.getKey());
-			if (player == null) {
-				AIMING.remove(entry.getKey());
-				continue;
-			}
-			if (!player.isAlive() || player.level() != aim.level || player.getMainHandItem().getItem() != aim.item
-					|| server.getTickCount() >= aim.endTick || StatusDisplay.hasCrowdControl(player)) {
-				stopAiming(player); // 게이지는 아직 쓰지 않았으므로 그대로
-				continue;
-			}
-			if (aim.item.skill() instanceof StanceUltimateSkill skill) {
-				BreakthroughSkill self = skill.attack();
-				Vec3 landing = LedgeAim.aim(player, self.stats.range());
-				preview(player, landing == null ? LandingPreviewPayload.hide()
-						: new LandingPreviewPayload(landing, self.stats.radius()));
-			}
-		}
+	private Dive start(SkillContext context) {
+		cancel(context.player());
+		Dive dive = new Dive(context);
+		DIVING.put(context.player().getUUID(), dive);
+		dive.begin();
+		SkillTasks.add(dive);
+		return dive;
 	}
 
-	private static void stopAiming(ServerPlayer player) {
-		if (AIMING.remove(player.getUUID()) != null) {
-			preview(player, LandingPreviewPayload.hide());
+	/** CC 사망 테스트용: 게이지 없이 시작해 stage 단계까지 넘긴다. */
+	public void startTest(ServerPlayer player, TestStage stage) {
+		SkillItem item = HoshinoModes.itemOf(player, StanceUltimateSkill.class);
+		if (item == null) {
+			return;
 		}
+		UltimateFx.run(() -> {
+			Dive dive = start(new SkillContext(player, player.level(), new ItemStack(item), item.character(), item.stats(), 1.0));
+			if (stage != TestStage.WINDUP) {
+				dive.takeOff();
+			}
+			if (stage == TestStage.FIXED) {
+				dive.fix();
+			}
+		});
 	}
 
-	private static void preview(ServerPlayer player, LandingPreviewPayload payload) {
-		if (ServerPlayNetworking.canSend(player, payload.type())) {
-			ServerPlayNetworking.send(player, payload);
-		}
-	}
-
-	/** 조준, 준비, 도약을 모두 끝낸다 (죽음, 캐릭터 변경, 나감). 착륙하지 않는다. */
+	/** 도중에 끝낸다 (죽음, 캐릭터 변경, 나감). 착륙하지 않는다. */
 	public static void cancel(ServerPlayer player) {
-		stopAiming(player);
-		Leap leap = LEAPING.get(player.getUUID());
-		if (leap != null) {
-			leap.abort();
+		Dive dive = DIVING.get(player.getUUID());
+		if (dive != null) {
+			dive.abort();
 		}
 	}
 
-	// ===================== 준비, 도약, 착륙 =====================
-
-	private final class Leap implements SkillTasks.Task {
+	private final class Dive implements SkillTasks.Task {
 		private final SkillContext context;
 		private final ServerPlayer player;
 		private final ServerLevel level;
 		private final int life;
 		private final int castId = ModNetworking.nextCastId();
-		private final Vec3 landing;
+		/** 뛰어오른 자리. 떠 있는 동안 실제 몸은 여기에 있다. */
+		private final Vec3 origin;
+		private final float facing;
 		private final int windupTicks = Ticks.fromSecondsAtLeastOne(stats.windupSeconds());
-		private final int leapTicks = Ticks.fromSecondsAtLeastOne(stats.leapSeconds());
+		private final int airTicks = Ticks.fromSecondsAtLeastOne(stats.airSeconds());
+		private final int fixedTicks = Ticks.fromSecondsAtLeastOne(stats.fixedSeconds());
+
+		private Phase phase = Phase.WINDUP;
+		/** 이 단계가 시작된 뒤 (틱). */
 		private int age;
-		/** 도약을 시작한 자리 (아직 준비 중이면 null). */
-		private Vec3 from;
+		private Vec3 mark;
+		private float viewYaw;
+		/** 마지막으로 받은 입력 번호, 실제로 움직인 횟수. */
+		private int sequence;
+		private int moves;
+		private boolean arrived;
 		private boolean done;
 
-		Leap(SkillContext context, Vec3 landing) {
+		Dive(SkillContext context) {
 			this.context = context;
 			this.player = context.player();
 			this.level = context.level();
 			this.life = MotionGuard.life(player);
-			this.landing = landing;
+			this.origin = player.position();
+			this.facing = player.getYRot();
+			this.mark = origin;
+			this.viewYaw = facing;
 		}
 
 		void begin() {
@@ -257,21 +239,13 @@ public final class BreakthroughSkill implements Skill {
 			// 고정됨을 먼저 건다: CC 면역이 걸린 뒤에는 스스로 거는 고정됨도 막힌다
 			ModEffects.apply(player, ModEffects.ROOTED, stats.windupSeconds() + 0.5);
 			ModEffects.applyUntilRemoved(player, ModEffects.BREAKTHROUGH);
+			ModEffects.applyUntilRemoved(player, ModEffects.UNTARGETABLE);
 			ItemLocks.set(player, ITEM_LOCK, true);
 			UltimateFx.run(() -> {
-				ModNetworking.sendAround(level, landing, new LeapMarkPayload(castId, player.getId(), landing,
-						(float) stats.radius(), windupTicks + leapTicks));
-				fx.windup().play(level, player.position());
+				announce(windupTicks);
+				fx.windup().play(level, origin);
 			});
-			Vec3 toward = landing.subtract(player.position());
-			Cutscenes.play(context, cutscene, castId, windupTicks + leapTicks,
-					toward.lengthSqr() < 1.0E-6 ? player.getLookAngle() : toward.normalize(), landing);
-		}
-
-		void skipToLeap() {
-			age = windupTicks;
-			takeOff();
-			move(leapTicks / 2);
+			Cutscenes.play(context, windupScene, castId, windupTicks, Vec3.directionFromRotation(0.0f, facing), origin);
 		}
 
 		@Override
@@ -280,68 +254,123 @@ public final class BreakthroughSkill implements Skill {
 				return true;
 			}
 			// 죽었거나 그 사이 부활했으면 아무 데도 옮기지 않고 버린다 (공통 검사)
-			if (player.isRemoved() || !MotionGuard.stillSameLife(player, life) || player.level() != level
-					|| !player.hasEffect(ModEffects.BREAKTHROUGH)) {
+			if (!valid()) {
 				abort();
 				return true;
 			}
 			age++;
-			if (age < windupTicks) {
-				return false;
-			}
-			if (from == null) {
-				if (!LedgeAim.canStand(player, landing)) {
-					abort(); // 준비하는 사이 도착 지점이 막혔다: 끼이지 않게 뛰지 않는다
-					return true;
+			switch (phase) {
+				case WINDUP -> {
+					if (age >= windupTicks) {
+						takeOff();
+					}
 				}
-				takeOff();
-				return false;
+				case AIR -> {
+					stay();
+					ModNetworking.sendAround(level, mark, new BreakthroughMovePayload(castId, sequence, mark));
+					if (sequence >= airTicks || age >= airTicks + INPUT_GRACE) {
+						fix();
+					}
+				}
+				case FIXED -> {
+					if (age >= fixedTicks) {
+						land();
+						return true;
+					}
+					if (age >= fixedTicks - ARRIVE_EARLY) {
+						arrive();
+					} else {
+						stay();
+					}
+				}
+				case LAND -> {
+				}
 			}
-			int flown = age - windupTicks;
-			if (flown < leapTicks) {
-				move(flown);
-				return false;
-			}
-			land();
-			return true;
+			return done;
+		}
+
+		private boolean valid() {
+			return !player.isRemoved() && MotionGuard.stillSameLife(player, life) && player.level() == level
+					&& player.hasEffect(ModEffects.BREAKTHROUGH);
+		}
+
+		/** 지금 단계를 모두에게 알린다. */
+		private void announce(int ticks) {
+			ModNetworking.sendAround(level, mark, new BreakthroughPayload(castId, player.getId(), phase, mark,
+					(float) stats.radius(), ticks, (float) BreakthroughPath.headroom(level, mark, SKY), facing));
 		}
 
 		private void takeOff() {
+			phase = Phase.AIR;
+			age = 0;
 			player.removeEffect(ModEffects.ROOTED);
 			player.setNoGravity(true);
-			from = player.position();
-			fx.leap().play(level, from);
-			place(from, at(1).subtract(from));
+			player.setDeltaMovement(Vec3.ZERO);
+			HiddenBodies.hide(player);
+			announce(airTicks);
+			fx.leap().play(level, origin);
+			dust(origin);
 		}
 
-		private void move(int flown) {
-			place(at(flown), at(flown + 1).subtract(at(flown)));
+		/** 시전자의 입력 하나: 표시를 한 틱 움직인다. */
+		void input(BreakthroughInputPayload input) {
+			if (phase != Phase.AIR || input.castId() != castId || input.sequence() <= sequence
+					|| input.sequence() > airTicks || !Float.isFinite(input.yaw()) || !valid()) {
+				return;
+			}
+			sequence = input.sequence();
+			viewYaw = input.yaw();
+			if (moves < age + INPUT_GRACE) { // 시간보다 빨리 움직일 수 없다
+				moves++;
+				mark = BreakthroughPath.step(level, player, mark, input.keys(), input.yaw(), stats.distancePerTick());
+			}
+			if (input.fix()) {
+				fix();
+			}
 		}
 
-		/** 도약한 지 t틱 뒤의 위치 (직선 + 포물선 높이). */
-		private Vec3 at(int t) {
-			double k = Math.min(1.0, (double) t / leapTicks);
-			return from.lerp(landing, k).add(0.0, stats.arc() * 4.0 * k * (1.0 - k), 0.0);
+		private void fix() {
+			phase = Phase.FIXED;
+			age = 0;
+			announce(fixedTicks);
+			fx.fixed().play(level, mark);
+			Cutscenes.playUntitled(context, diveScene, castId, fixedTicks, Vec3.directionFromRotation(0.0f, viewYaw), mark);
 		}
 
-		/** 위치는 서버가 정하고 시선은 그대로 둔다. velocity는 다음 틱에 갈 만큼 (화면이 부드럽게 이어지게). */
-		private void place(Vec3 position, Vec3 velocity) {
-			player.connection.teleport(new PositionMoveRotation(position, velocity, 0.0f, 0.0f), Relative.ROTATION);
+		/** 물살 등에 밀렸으면 뛰어오른 자리로 되돌린다. */
+		private void stay() {
+			if (player.position().distanceToSqr(origin) > 0.01) {
+				place(origin);
+			}
+		}
+
+		private void arrive() {
+			if (!arrived) {
+				arrived = true;
+				place(mark);
+			}
+		}
+
+		/** 위치는 서버가 정하고 시선은 그대로 둔다. */
+		private void place(Vec3 position) {
+			player.connection.teleport(new PositionMoveRotation(position, Vec3.ZERO, 0.0f, 0.0f), Relative.ROTATION);
 			player.resetFallDistance();
 			player.needsSync = true;
 		}
 
 		private void land() {
-			place(landing, Vec3.ZERO);
+			arrive();
+			phase = Phase.LAND;
 			release();
-			fx.land().play(level, landing);
-			// 큰 폭발은 클라이언트가 그린다 (LeapMarkEffect). 여기서는 땅에 깔리는 먼지만
-			UltimateFx.particles(level, ParticleTypes.CLOUD, true, landing.x, landing.y + 0.1, landing.z, 16,
-					stats.radius() * 0.45, 0.05, stats.radius() * 0.45, 0.05);
+			announce(0);
+			fx.land().play(level, mark);
+			dust(mark); // 큰 폭발은 클라이언트가 그린다 (BreakthroughEffect)
 			float damage = context.skillDamage();
-			for (LivingEntity target : SkillTargets.inCylinder(level, player, landing.add(0.0, FLOOR_GAP, 0.0), UP,
-					stats.radius(), stats.height() - FLOOR_GAP)) {
-				SkillTargets.hurt(context, target, damage);
+			for (LivingEntity target : SkillTargets.inCylinder(level, player, mark.add(0.0, -stats.below(), 0.0), UP,
+					stats.radius(), stats.above() + stats.below())) {
+				if (BreakthroughPath.sameFloor(level, mark, target.getBoundingBox())) {
+					SkillTargets.hurt(context, target, damage);
+				}
 			}
 			// 태세 변화를 쓴 것과 같게: 방어모드, 스킬 1 들기, 내부 쿨타임
 			if (MotionGuard.stillSameLife(player, life)
@@ -352,19 +381,26 @@ public final class BreakthroughSkill implements Skill {
 			}
 		}
 
+		private void dust(Vec3 at) {
+			UltimateFx.particles(level, ParticleTypes.CLOUD, true, at.x, at.y + 0.1, at.z, 16,
+					stats.radius() * 0.45, 0.05, stats.radius() * 0.45, 0.05);
+		}
+
 		private void abort() {
 			if (!done) {
 				release();
-				UltimateFx.run(() -> ModNetworking.sendAround(level, landing, new FxCancelPayload(castId)));
+				UltimateFx.run(() -> ModNetworking.sendAround(level, mark, new FxCancelPayload(castId)));
 			}
 		}
 
-		/** 무적과 고정을 풀고 중력을 되돌린다. */
+		/** 무적, 숨김, 고정을 풀고 중력을 되돌린다. */
 		void release() {
 			done = true;
-			LEAPING.remove(player.getUUID(), this);
+			DIVING.remove(player.getUUID(), this);
 			player.removeEffect(ModEffects.ROOTED);
 			player.removeEffect(ModEffects.BREAKTHROUGH);
+			player.removeEffect(ModEffects.UNTARGETABLE);
+			HiddenBodies.show(player);
 			ItemLocks.set(player, ITEM_LOCK, false);
 			player.setNoGravity(false);
 		}

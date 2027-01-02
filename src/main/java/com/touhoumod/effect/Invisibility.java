@@ -50,17 +50,21 @@ public final class Invisibility {
 	 * 클라이언트 판정은 StatusMarkers 목록으로 따로 한다.
 	 */
 	public static boolean hiddenFrom(LivingEntity entity, Entity viewer) {
+		if (HiddenBodies.hidden(entity)) {
+			return viewer != entity; // 몸이 사라진 상태: 같은 팀과 관전자에게도
+		}
 		return isInvisible(entity) && viewer != entity && !Relations.isAlly(entity, viewer)
 				&& !(viewer instanceof Player p && p.isSpectator());
 	}
 
 	/** 서버에서, 투명화 중이라 발소리를 내지 않아야 하는지 (InvisibleStepsMixin). */
 	public static boolean silentOnServer(Entity entity) {
-		return !entity.level().isClientSide() && entity instanceof LivingEntity living && isInvisible(living);
+		return !entity.level().isClientSide() && entity instanceof LivingEntity living
+				&& (isInvisible(living) || HiddenBodies.hidden(living));
 	}
 
 	/** 위치 표시 바 연결을 다시 만든다 (투명화가 바뀌면 상대에게 보이고 안 보이게). */
-	private static void refreshWaypoint(ServerPlayer player) {
+	static void refreshWaypoint(ServerPlayer player) {
 		if (player.level() instanceof ServerLevel level) {
 			level.getWaypointManager().remakeConnections(player);
 		}

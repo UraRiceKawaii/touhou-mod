@@ -1,6 +1,7 @@
 package com.touhoumod.skill.lemuen;
 
 import com.touhoumod.TouhouMod;
+import com.touhoumod.effect.HiddenBodies;
 import com.touhoumod.effect.ItemLocks;
 import com.touhoumod.effect.ModEffects;
 import com.touhoumod.effect.MotionGuard;
@@ -169,7 +170,7 @@ public final class MemorialSkill implements Skill {
 		List<Vec3> marks = new ArrayList<>();
 		for (ServerPlayer enemy : caster.level().players()) {
 			if (enemy == caster || !enemy.isAlive() || enemy.isSpectator() || !Relations.isEnemy(caster, enemy)
-					|| SpawnZones.isSafeFrom(enemy, caster)) {
+					|| HiddenBodies.untargetable(enemy) || SpawnZones.isSafeFrom(enemy, caster)) {
 				continue;
 			}
 			Vec3 ground = ground(enemy);
