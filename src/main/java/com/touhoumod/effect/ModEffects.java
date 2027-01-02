@@ -484,7 +484,10 @@ public final class ModEffects {
 		return NO_FOV_SPEED_IDS.stream().noneMatch(modifier::is);
 	}
 
-	/** 모드 상태 효과를 모두 제거한다 (캐릭터 변경 시 등). */
+	/**
+	 * 모드 상태 효과를 모두 제거한다 (캐릭터 변경 시 등).
+	 * 아이템 잠금은 {@link ItemLocks}가, 텐시의 날씨 표시는 {@code TenshiWeather}가 따로 관리하므로 여기서 지우지 않는다.
+	 */
 	public static void clearAll(LivingEntity target) {
 		target.removeEffect(ROOTED);
 		target.removeEffect(GUARD);
@@ -505,6 +508,8 @@ public final class ModEffects {
 		target.removeEffect(SILENCED);
 		target.removeEffect(UNCONSCIOUS_GAZE);
 		target.removeEffect(STALKING);
+		target.removeEffect(CHASHU_APPLE_PIE);
+		target.removeEffect(FIRING_FRENZY);
 		target.removeEffect(UNDYING);
 		target.removeEffect(DEFENSE_MODE); // 아직 호시노면 다음 틱에 다시 걸린다 (HoshinoModes)
 		target.removeEffect(ATTACK_MODE);

@@ -220,6 +220,13 @@ public final class FiringFrenzySkill implements Skill {
 		ItemLocks.set(player, LOCK, false);
 	}
 
+	/** 궁극기 중이면 장전 없이 바로 끝낸다 (캐릭터 변경, 해제). 아니면 아무 일도 없다. */
+	public void cancel(ServerPlayer player) {
+		if (active.remove(player.getUUID())) {
+			finish(player, false);
+		}
+	}
+
 	/** 발포 중독증 중이면 baseRate + 주변 적 플레이어 수 × perEnemy. */
 	private double fireRateMultiplier(ServerPlayer player) {
 		if (!active.contains(player.getUUID()) || !player.hasEffect(ModEffects.FIRING_FRENZY)) {
