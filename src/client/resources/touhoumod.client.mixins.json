@@ -26,6 +26,8 @@
 		"MouseHandlerMixin",
 		"MouseHandlerAccessor",
 		"ViewWatchMixin",
+		"UnknownKeyMixin",
+		"UnknownKeyLogMixin",
 		"PlayerDriveMixin",
 		"RaceDuskMixin",
 		"RaceSkyMixin",
