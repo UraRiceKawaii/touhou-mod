@@ -63,7 +63,12 @@ public final class LandingPreview {
 			landing = null;
 			return;
 		}
-		Vec3 center = landing.add(0.0, LIFT, 0.0).subtract(frame.camera());
+		draw(frame, landing, radius);
+	}
+
+	/** 바닥 위치 at에 반경 radius의 표시를 그린다. */
+	static void draw(FxFrame frame, Vec3 at, double radius) {
+		Vec3 center = at.add(0.0, LIFT, 0.0).subtract(frame.camera());
 		int fill = FxCanvas.argb(FILL_RGB, FILL_ALPHA);
 		int edge = FxCanvas.argb(EDGE_RGB, EDGE_ALPHA);
 		frame.draw(FxLayer.GLOW, canvas -> {

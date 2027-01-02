@@ -45,6 +45,7 @@ import com.touhoumod.skill.hoshino.HoshinoModes;
 import com.touhoumod.skill.hoshino.ShieldWallSkill;
 import com.touhoumod.effect.Launches;
 import com.touhoumod.skill.tenshi.KeystonePillars;
+import com.touhoumod.skill.tenshi.KeystoneSkill;
 import com.touhoumod.skill.tenshi.RiftBeamSkill;
 import com.touhoumod.skill.lemuen.DriveSkill;
 import com.touhoumod.skill.lemuen.MemorialSkill;
@@ -114,6 +115,7 @@ public class TouhouMod implements ModInitializer {
 		BreakthroughSkill.register();
 		Launches.register();
 		KeystonePillars.register();
+		KeystoneSkill.register();
 		RiftBeamSkill.register();
 		TenshiWeather.register();
 		DriveSkill.register();

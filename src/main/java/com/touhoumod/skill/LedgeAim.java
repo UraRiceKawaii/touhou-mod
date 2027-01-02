@@ -9,6 +9,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Pose;
 import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
@@ -78,7 +79,7 @@ public final class LedgeAim {
 	}
 
 	/** 블록 pos에서 (x, z)를 덮는 충돌 모양의 윗면 높이. 없거나 배리어면 NaN. */
-	private static double top(ServerLevel level, BlockPos pos, double x, double z) {
+	private static double top(Level level, BlockPos pos, double x, double z) {
 		BlockState state = level.getBlockState(pos);
 		double best = Double.NaN;
 		if (state.is(Blocks.BARRIER)) {
@@ -131,9 +132,9 @@ public final class LedgeAim {
 
 	/**
 	 * (x, z)에서 y와 높이가 가장 비슷한 바닥의 윗면 높이. 머리 위로 headroom만큼 빈 곳만 바닥으로 친다.
-	 * 맵 바깥 담장(위로 배리어가 이어진 벽)과 배리어 위는 뺀다. 바닥이 없으면 NaN.
+	 * 맵 바깥 담장(위로 배리어가 이어진 벽)과 배리어 위는 뺀다. 바닥이 없으면 NaN. 클라이언트에서도 쓴다 (요석 위치 표시).
 	 */
-	public static double nearestFloor(ServerLevel level, double x, double z, double y, double headroom) {
+	public static double nearestFloor(Level level, double x, double z, double y, double headroom) {
 		BlockPos.MutableBlockPos cursor = new BlockPos.MutableBlockPos(Mth.floor(x), 0, Mth.floor(z));
 		double best = Double.NaN;
 		for (int blockY = level.getHeight(Heightmap.Types.MOTION_BLOCKING, cursor.getX(), cursor.getZ());

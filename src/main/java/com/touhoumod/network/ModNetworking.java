@@ -34,6 +34,7 @@ public final class ModNetworking {
 		PayloadTypeRegistry.serverboundPlay().register(ViewSyncRequestPayload.TYPE, ViewSyncRequestPayload.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(ViewfinderFitPayload.TYPE, ViewfinderFitPayload.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(SidearmFirePayload.TYPE, SidearmFirePayload.CODEC);
+		PayloadTypeRegistry.serverboundPlay().register(KeystoneReleasePayload.TYPE, KeystoneReleasePayload.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(ScopePayload.TYPE, ScopePayload.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(DriveControlPayload.TYPE, DriveControlPayload.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(DriveViewPayload.TYPE, DriveViewPayload.CODEC);
@@ -64,6 +65,7 @@ public final class ModNetworking {
 		PayloadTypeRegistry.clientboundPlay().register(TeamEffectsPayload.TYPE, TeamEffectsPayload.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(SpawnAreaSyncPayload.TYPE, SpawnAreaSyncPayload.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(LandingPreviewPayload.TYPE, LandingPreviewPayload.CODEC);
+		PayloadTypeRegistry.clientboundPlay().register(KeystoneAimPayload.TYPE, KeystoneAimPayload.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(RopeFxPayload.TYPE, RopeFxPayload.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(SlashFxPayload.TYPE, SlashFxPayload.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(GunShotPayload.TYPE, GunShotPayload.CODEC);

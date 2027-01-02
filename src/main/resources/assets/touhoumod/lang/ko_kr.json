@@ -167,7 +167,7 @@
 	"tooltip.touhoumod.skill.hoshino_ultimate": "최대 %1$s초 동안 투사체와 레이저를 막는 거대한 방패를 세우고 천천히 전진한다. 한 번 더 누르면 해제된다.",
 	"tooltip.touhoumod.skill.hoshino_breakthrough": "지점을 정하고 한 번 더 누르면 뛰어올라 그곳을 내려찍는다. 착륙하면 방어모드가 된다.",
 	"tooltip.touhoumod.skill.tenshi_hisou_sword": "게임마다 정해지는 날씨에 따라 평타가 달라진다.",
-	"tooltip.touhoumod.skill.tenshi_keystone": "꾹 눌러 거리를 정하고 떼면 돌기둥이 솟아 적을 높이 띄운다. 뜬 적은 착지할 때까지 스킬을 쓸 수 없다.",
+	"tooltip.touhoumod.skill.tenshi_keystone": "꾹 누르면 위치 표시가 %1$s초에 걸쳐 %2$sm에서 %3$sm까지 나아간다. 떼면 표시된 자리에 돌기둥이 솟아 적을 높이 띄운다. 뜬 적은 착지할 때까지 스킬을 쓸 수 없다.",
 	"tooltip.touhoumod.skill.tenshi_hisouten": "하늘을 가르고 %1$s초 뒤 균열에서 거대한 빔을 쏟아낸다.",
 	"tooltip.touhoumod.skill.lemuen_guardian_rifle": "짧게 누르면 퍼지는 한 발을 쏜다. 꾹 누르면 %2$s배로 조준하고, 좌클릭으로 정확히 쏜다. 탄창 %1$s발.",
 	"tooltip.touhoumod.skill.lemuen_auto_wheelchair": "%1$s초 동안 휠체어를 몬다. 슈퍼아머를 얻고 부딪힌 적을 밀어낸다. 쉬프트는 브레이크, 빠를 때 좌우 키와 함께 누르면 드리프트. 쉬프트를 떼고 반대 키로 드리프트를 끝낸 직후 앞 키를 새로 누르면 순간 부스트. 다시 쓰면 끝난다.",
