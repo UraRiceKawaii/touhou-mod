@@ -12,7 +12,6 @@ import net.minecraft.util.ARGB;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
@@ -64,6 +63,7 @@ final class BulletTracerEffect extends ClientEffect {
 
 	/**
 	 * @param muzzle    모습이 출발하는 총구 위치 (월드 좌표)
+	 * @param shooter   쏜 사람. 너무 멀어 불러오지 않았으면 null
 	 * @param origin    판정 출발 위치 (눈)
 	 * @param direction 날아가는 방향 (단위 벡터)
 	 * @param speed     틱당 블록
@@ -100,8 +100,7 @@ final class BulletTracerEffect extends ClientEffect {
 	private static double stopDistance(ClientLevel level, Entity shooter, Vec3 origin, Vec3 direction, double range,
 			double size) {
 		Vec3 far = origin.add(direction.scale(range));
-		BlockHitResult block = KeystonePillars.clip(level, new ClipContext(origin, far, ClipContext.Block.COLLIDER,
-				ClipContext.Fluid.NONE, shooter));
+		BlockHitResult block = KeystonePillars.clip(level, origin, far, shooter);
 		double best = block.getType() == HitResult.Type.BLOCK ? origin.distanceTo(block.getLocation()) : range;
 		double half = size / 2.0;
 
@@ -150,8 +149,7 @@ final class BulletTracerEffect extends ClientEffect {
 		}
 		Vec3 up = shooter.getUpVector(1f);
 		Vec3 level = aimEnd.add(up.scale(muzzle.subtract(origin).dot(up)));
-		BlockHitResult block = KeystonePillars.clip(this.level, new ClipContext(muzzle, level, ClipContext.Block.COLLIDER,
-				ClipContext.Fluid.NONE, shooter));
+		BlockHitResult block = KeystonePillars.clip(this.level, muzzle, level, shooter);
 		return block.getType() == HitResult.Type.BLOCK ? block.getLocation() : level;
 	}
 
